@@ -75,6 +75,7 @@ def test_recordar_predeterminada_guarda_la_anterior(tmp_path):
     recordar_predeterminada("EPSON L355 Series", archivo)
     recordar_predeterminada("Printable", archivo)  # al iniciar sesión otra vez ya es Printable: no pisa
     recordar_predeterminada(None, archivo)
+    recordar_predeterminada("clawPDF", archivo)  # el MSI de clawPDF tampoco pisa la real
     assert archivo.read_text(encoding="utf-8") == "EPSON L355 Series"
 
 
@@ -85,6 +86,8 @@ def test_elegir_predeterminada_al_desinstalar():
     assert elegir_predeterminada("EPSON L355 Series", impresoras) == "EPSON L355 Series"
     assert elegir_predeterminada("Impresora que ya no existe", impresoras) == "HP DeskJet 2130"
     assert elegir_predeterminada(None, ["Printable", "Microsoft Print to PDF"]) is None
+    # el MSI de clawPDF puede dejar «clawPDF» como predeterminada justo antes de recordarla
+    assert elegir_predeterminada("clawPDF", impresoras + ["clawPDF"]) == "HP DeskJet 2130"
 
 
 def test_comando_quitar_impresora_printable():

@@ -62,6 +62,7 @@ def datos() -> None:
 
     call_command("migrate", interactive=False, verbosity=0)
     print(f"Datos listos en {d}")
+    _recordar_predeterminada_actual()  # antes de que el MSI de clawPDF la cambie
 
 
 def _setuphelper() -> Path | None:
@@ -85,15 +86,24 @@ def impresora() -> None:
 ARCHIVO_PREDETERMINADA = "predeterminada_anterior.txt"
 
 
+def _recordar_predeterminada_actual() -> None:
+    try:
+        import win32print
+
+        recordar_predeterminada(win32print.GetDefaultPrinter(), carpeta_datos() / ARCHIVO_PREDETERMINADA)
+    except Exception as e:  # noqa: BLE001 — sin predeterminada o sin permiso: no impide instalar
+        print("No se pudo recordar la predeterminada:", e)
+
+
 def recordar_predeterminada(actual: str | None, archivo: Path) -> None:
     """Guarda la predeterminada que había antes de Printable, para devolverla al desinstalar."""
-    if actual and actual != NOMBRE_IMPRESORA:
+    if actual and es_impresora_real(actual):
         archivo.parent.mkdir(parents=True, exist_ok=True)
         archivo.write_text(actual, encoding="utf-8")
 
 
 def elegir_predeterminada(guardada: str | None, impresoras: list[str]) -> str | None:
-    if guardada and guardada in impresoras and guardada != NOMBRE_IMPRESORA:
+    if guardada and guardada in impresoras and es_impresora_real(guardada):
         return guardada
     return next((n for n in impresoras if es_impresora_real(n)), None)
 
@@ -117,10 +127,7 @@ def clawpdf() -> None:
         winreg.SetValueEx(clave, "LegacyDefaultPrinterMode", 0, winreg.REG_DWORD, 1)
     import win32print
 
-    try:
-        recordar_predeterminada(win32print.GetDefaultPrinter(), carpeta_datos() / ARCHIVO_PREDETERMINADA)
-    except Exception as e:  # noqa: BLE001 — sin predeterminada o sin permiso: no impide configurar
-        print("No se pudo recordar la predeterminada:", e)
+    _recordar_predeterminada_actual()
     win32print.SetDefaultPrinter(NOMBRE_IMPRESORA)
     print("clawPDF configurado")
 

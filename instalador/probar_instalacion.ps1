@@ -88,3 +88,4 @@ Write-Host "Predeterminada después de desinstalar: $pred"
 if ($pred -eq "Printable") { throw "La desinstalación dejó Printable como predeterminada" }
 if (schtasks /Query /TN "Printable\Vigilante" 2>$null) { throw "La desinstalación dejó la tarea del vigilante" }
 Write-Host "`nPrueba de instalación: OK"
+exit 0  # schtasks /Query devuelve 1 cuando la tarea ya no existe, que es lo esperado
