@@ -14,7 +14,7 @@
   <small>{{ est.detalles|length }} página{{ est.detalles|length|pluralize }} × {{ est.copias }} copia{{ est.copias|pluralize }}, perfil {{ perfil.nombre }}</small>
   {% if tarifas_en_cero %}<div class="aviso">Los precios de este perfil están en 0, por eso sale RD$ 0. Llénalos en <a href="{% url 'perfiles:editar' perfil.pk %}#precios">el perfil</a>.</div>{% endif %}
   <table style="margin:1rem 0">
-    <tr><th>Pág.</th><th>Tramo</th><th class="numero">Color</th><th class="numero">Precio</th>{% if user.is_superuser %}<th class="numero" title="Tinta + papel, según Tarifas. Solo lo ves tú.">Costo aprox.</th>{% endif %}</tr>
+    <tr><th>Pág.</th><th>Tramo</th><th class="numero">% tinta</th><th class="numero">Precio</th>{% if user.is_superuser %}<th class="numero" title="Tinta + papel, según Tarifas. Solo lo ves tú.">Costo aprox.</th>{% endif %}</tr>
     {% for det, uri, color in miniaturas %}
     <tr>
       <td>{{ det.numero }}</td>
