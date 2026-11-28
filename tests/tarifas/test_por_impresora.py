@@ -54,13 +54,15 @@ def test_calibracion_por_impresora(epson, hp):
     assert sugerir_costo_cm2(epson, "K") is None
 
 
-def test_estimar_usa_tarifas_de_la_impresora_del_perfil(crear_perfil, hp, tmp_path):
+def test_costo_aprox_usa_costos_de_la_impresora_del_perfil(crear_perfil, hp, tmp_path):
+    """El precio sale del tramo del perfil; el costo (referencia del dueño) de la impresora."""
     ruta = tmp_path / "n.png"
     Image.new("RGB", (300, 300), "black").save(ruta)
     doc = Documento(ruta, "imagen", 1)
     CostoHoja.objects.filter(impresora=hp, tipo_papel__nombre="Bond", tamano="Carta").update(
         costo=Decimal("40"), precio_minimo=Decimal("0")
     )
-    epson_total = estimar(doc, crear_perfil("E"), [1], 1, "ajustar").total
-    hp_total = estimar(doc, crear_perfil("H", impresora=hp), [1], 1, "ajustar").total
-    assert hp_total > epson_total
+    epson = estimar(doc, crear_perfil("E"), [1], 1, "ajustar")
+    hp_ = estimar(doc, crear_perfil("H", impresora=hp), [1], 1, "ajustar")
+    assert hp_.detalles[0].precio.costo > epson.detalles[0].precio.costo
+    assert hp_.total == epson.total  # mismos tramos de arranque

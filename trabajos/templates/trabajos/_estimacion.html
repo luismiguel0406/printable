@@ -12,15 +12,16 @@
   <small>Total a cobrar</small>
   <div class="total">RD$ {{ est.total }}</div>
   <small>{{ est.detalles|length }} página{{ est.detalles|length|pluralize }} × {{ est.copias }} copia{{ est.copias|pluralize }}, perfil {{ perfil.nombre }}</small>
-  {% if tarifas_en_cero %}<div class="aviso">Las tarifas de esta impresora están en 0, por eso el precio sale RD$ 0. Llénalas en <a href="/admin/tarifas/">Tarifas</a>.</div>{% endif %}
+  {% if tarifas_en_cero %}<div class="aviso">Los precios de este perfil están en 0, por eso sale RD$ 0. Llénalos en <a href="{% url 'perfiles:editar' perfil.pk %}#precios">el perfil</a>.</div>{% endif %}
   <table style="margin:1rem 0">
-    <tr><th>Pág.</th><th class="numero">Papel</th><th class="numero">Tinta</th><th class="numero">Precio</th></tr>
+    <tr><th>Pág.</th><th>Tramo</th><th class="numero">Color</th><th class="numero">Precio</th>{% if user.is_superuser %}<th class="numero" title="Tinta + papel, según Tarifas. Solo lo ves tú.">Costo aprox.</th>{% endif %}</tr>
     {% for det, uri, color in miniaturas %}
-    <tr title="Cobertura de tinta: cian {% widthratio det.cobertura.c 1 100 %}%, magenta {% widthratio det.cobertura.m 1 100 %}%, amarillo {% widthratio det.cobertura.y 1 100 %}%, negro {% widthratio det.cobertura.k 1 100 %}%">
+    <tr>
       <td>{{ det.numero }}</td>
-      <td class="numero">{{ det.precio.papel|floatformat:2 }}</td>
-      <td class="numero">{{ det.precio.tinta|floatformat:2 }}</td>
+      <td>{{ det.tramo }} <small>({{ det.con_color|yesno:"color,negro" }})</small></td>
+      <td class="numero">{{ det.porcentaje|floatformat:0 }} %</td>
       <td class="numero">{{ det.precio.precio }}</td>
+      {% if user.is_superuser %}<td class="numero">{% if det.precio.costo is not None %}{{ det.precio.costo|floatformat:2 }}{% else %}—{% endif %}</td>{% endif %}
     </tr>
     {% endfor %}
   </table>
@@ -36,7 +37,7 @@
   {% for det, uri, color in miniaturas %}
   <figure style="margin:0;text-align:center">
     <img src="{{ uri }}" alt="Página {{ det.numero }} tal como se imprimirá">
-    <figcaption><small>Pág. {{ det.numero }}, {% if color is True %}<b class="etq-color">Color</b>{% elif color is False %}<span>B/N</span>{% endif %}, RD$ {{ det.precio.precio }}</small></figcaption>
+    <figcaption><small>Pág. {{ det.numero }}, {% if det.con_color %}<b class="etq-color">Color</b>{% else %}<span>B/N</span>{% endif %} · {{ det.tramo }}, RD$ {{ det.precio.precio }}</small></figcaption>
   </figure>
   {% endfor %}
 </div>

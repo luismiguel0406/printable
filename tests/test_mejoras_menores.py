@@ -91,6 +91,7 @@ def test_colores_claros_reales_son_color(rgb):
 
 # 6. Aviso de tarifas en cero
 def test_aviso_tarifas_en_cero(client, settings, tmp_path, perfil_hp):
+    perfil_hp.tramos.update(precio=0)
     settings.MEDIA_ROOT = tmp_path / "media"
     from django.core.files.uploadedfile import SimpleUploadedFile
 
@@ -99,7 +100,7 @@ def test_aviso_tarifas_en_cero(client, settings, tmp_path, perfil_hp):
     html = client.post(reverse("trabajos:estimacion", args=[t.pk]), {
         "impresora": perfil_hp.impresora_id, "perfil": perfil_hp.pk, "perfil_manual": "1",
         "copias": 1, "paginas": "", "escala": "ajustar"}).content.decode()
-    assert "tarifas de esta impresora están en 0" in html
+    assert "precios de este perfil están en 0" in html
 
 
 # 7. SQLite aguanta escrituras del vigilante y del servidor a la vez
