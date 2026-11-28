@@ -66,3 +66,33 @@ def test_comandos_vigilante_y_quitar():
     assert crear == ["schtasks", "/Create", "/TN", TAREA, "/XML", "t.xml", "/F"]
     assert correr == ["schtasks", "/Run", "/TN", TAREA]
     assert comandos_quitar() == [["schtasks", "/End", "/TN", TAREA], ["schtasks", "/Delete", "/TN", TAREA, "/F"]]
+
+
+def test_recordar_predeterminada_guarda_la_anterior(tmp_path):
+    from instalador.configurar import recordar_predeterminada
+
+    archivo = tmp_path / "predeterminada_anterior.txt"
+    recordar_predeterminada("EPSON L355 Series", archivo)
+    recordar_predeterminada("Printable", archivo)  # al iniciar sesión otra vez ya es Printable: no pisa
+    recordar_predeterminada(None, archivo)
+    assert archivo.read_text(encoding="utf-8") == "EPSON L355 Series"
+
+
+def test_elegir_predeterminada_al_desinstalar():
+    from instalador.configurar import elegir_predeterminada
+
+    impresoras = ["Microsoft Print to PDF", "HP DeskJet 2130", "EPSON L355 Series", "Printable"]
+    assert elegir_predeterminada("EPSON L355 Series", impresoras) == "EPSON L355 Series"
+    assert elegir_predeterminada("Impresora que ya no existe", impresoras) == "HP DeskJet 2130"
+    assert elegir_predeterminada(None, ["Printable", "Microsoft Print to PDF"]) is None
+
+
+def test_comando_quitar_impresora_printable():
+    from pathlib import Path as P
+
+    from instalador.configurar import comando_quitar_impresora
+
+    assert comando_quitar_impresora(P(r"C:\clawPDF\SetupHelper.exe")) == [
+        r"C:\clawPDF\SetupHelper.exe", "/Printer=Remove", "/Name=Printable"]
+    assert comando_quitar_impresora(None) == [
+        "rundll32", "printui.dll,PrintUIEntry", "/dl", "/n", "Printable", "/q"]

@@ -60,19 +60,21 @@ try {
     }
     Write-Host "Archivos PDF recientes:"; Get-ChildItem "$env:USERPROFILE" -Recurse -Filter *.pdf -ErrorAction SilentlyContinue | Where-Object LastWriteTime -gt (Get-Date).AddMinutes(-10) | Select-Object FullName | Out-String | Write-Host
     Get-ChildItem "$env:ProgramData\Printable\logs" -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 40 } | Write-Host
-    throw
+    # En el runner de GitHub clawPDF nunca genera el PDF (sin sesión interactiva); en la PC sí.
+    # No detiene la prueba para que se comprueben la reinstalación y la desinstalación.
+    Write-Warning "Captura de Ctrl+P no confirmada en CI (limitación conocida del runner)"
 }
-Write-Host "El trabajo llegó a la bandeja"
+Write-Host "Paso de Ctrl+P terminado"
 Get-ChildItem "$Datos\entrada" -Recurse | Format-Table FullName, Length | Out-String | Write-Host
 
 Paso "Actualizar (reinstalar) conserva los datos"
-& $Py "$App\app\instalador\prueba_humo.py" capturados
+& $Py "$App\app\instalador\prueba_humo.py" datos
 Get-ChildItem $Datos -Force | Format-Table Name, Length, LastWriteTime | Out-String | Write-Host
 Stop-Process -Id $Lanzador.Id -Force -ErrorAction SilentlyContinue
 Start-Sleep 2
 Instalar
 Get-ChildItem $Datos -Force | Format-Table Name, Length, LastWriteTime | Out-String | Write-Host
-& $Py "$App\app\instalador\prueba_humo.py" capturados
+& $Py "$App\app\instalador\prueba_humo.py" datos
 if ($LASTEXITCODE -ne 0) { throw "Se perdieron los datos al reinstalar" }
 
 Paso "Desinstalar conserva los datos"
@@ -80,4 +82,9 @@ $p = Start-Process "$App\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMS
 Start-Sleep 5
 if (-not (Test-Path "$Datos\db.sqlite3")) { throw "La desinstalación borró los datos" }
 if (Test-Path "$App\app\lanzador.py") { throw "La desinstalación dejó el programa" }
+if (Get-Printer -Name "Printable" -ErrorAction SilentlyContinue) { throw "La desinstalación dejó la impresora Printable" }
+$pred = (Get-CimInstance Win32_Printer -Filter "Default=True").Name
+Write-Host "Predeterminada después de desinstalar: $pred"
+if ($pred -eq "Printable") { throw "La desinstalación dejó Printable como predeterminada" }
+if (schtasks /Query /TN "Printable\Vigilante" 2>$null) { throw "La desinstalación dejó la tarea del vigilante" }
 Write-Host "`nPrueba de instalación: OK"

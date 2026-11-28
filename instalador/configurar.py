@@ -7,7 +7,7 @@
   python.exe instalador\\configurar.py permisos    todos los usuarios pueden escribir en los datos
   python.exe instalador\\configurar.py registro    activa el registro de impresiones de Windows
   python.exe instalador\\configurar.py vigilante   tarea «Printable\\Vigilante» que corre como SYSTEM
-  python.exe instalador\\configurar.py quitar      quita esa tarea (al desinstalar)
+  python.exe instalador\\configurar.py quitar      al desinstalar: quita la tarea y la impresora Printable y devuelve la predeterminada
   python.exe instalador\\configurar.py verificar   muestra el estado en JSON (código 1 si falta algo)
 """
 
@@ -82,6 +82,28 @@ def impresora() -> None:
     print("Impresora Printable lista")
 
 
+ARCHIVO_PREDETERMINADA = "predeterminada_anterior.txt"
+
+
+def recordar_predeterminada(actual: str | None, archivo: Path) -> None:
+    """Guarda la predeterminada que había antes de Printable, para devolverla al desinstalar."""
+    if actual and actual != NOMBRE_IMPRESORA:
+        archivo.parent.mkdir(parents=True, exist_ok=True)
+        archivo.write_text(actual, encoding="utf-8")
+
+
+def elegir_predeterminada(guardada: str | None, impresoras: list[str]) -> str | None:
+    if guardada and guardada in impresoras and guardada != NOMBRE_IMPRESORA:
+        return guardada
+    return next((n for n in impresoras if es_impresora_real(n)), None)
+
+
+def comando_quitar_impresora(ayudante: Path | None) -> list[str]:
+    if ayudante is not None:
+        return [str(ayudante), "/Printer=Remove", f"/Name={NOMBRE_IMPRESORA}"]
+    return ["rundll32", "printui.dll,PrintUIEntry", "/dl", "/n", NOMBRE_IMPRESORA, "/q"]
+
+
 def clawpdf() -> None:
     import winreg
 
@@ -95,6 +117,10 @@ def clawpdf() -> None:
         winreg.SetValueEx(clave, "LegacyDefaultPrinterMode", 0, winreg.REG_DWORD, 1)
     import win32print
 
+    try:
+        recordar_predeterminada(win32print.GetDefaultPrinter(), carpeta_datos() / ARCHIVO_PREDETERMINADA)
+    except Exception as e:  # noqa: BLE001 — sin predeterminada o sin permiso: no impide configurar
+        print("No se pudo recordar la predeterminada:", e)
     win32print.SetDefaultPrinter(NOMBRE_IMPRESORA)
     print("clawPDF configurado")
 
@@ -163,8 +189,22 @@ def vigilante() -> None:
 
 
 def quitar() -> None:
+    """Al desinstalar: deja las impresoras como estaban antes de Printable."""
     for comando in comandos_quitar():
         _ejecutar(comando, obligatorio=False)
+    if NOMBRE_IMPRESORA in _impresoras():
+        _ejecutar(comando_quitar_impresora(_setuphelper()), obligatorio=False)
+    archivo = carpeta_datos() / ARCHIVO_PREDETERMINADA
+    guardada = archivo.read_text(encoding="utf-8").strip() if archivo.exists() else None
+    destino = elegir_predeterminada(guardada, _impresoras())
+    if destino:
+        import win32print
+
+        try:
+            win32print.SetDefaultPrinter(destino)
+            print("Predeterminada:", destino)
+        except Exception as e:  # noqa: BLE001
+            print("No se pudo poner la predeterminada:", e)
 
 
 def verificar() -> int:
