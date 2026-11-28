@@ -79,3 +79,24 @@ class PerfilImpresion(models.Model):
             )
         except ErrorImpresora:
             return True
+
+
+class TramoPrecio(models.Model):
+    """«Hasta X % de la hoja con tinta → precio», en la tabla Negro o Color de un perfil."""
+
+    TIPOS = [("negro", "Negro"), ("color", "Color")]
+
+    perfil = models.ForeignKey(PerfilImpresion, on_delete=models.CASCADE, related_name="tramos")
+    tipo = models.CharField(max_length=5, choices=TIPOS)
+    nombre = models.CharField(max_length=60)
+    hasta = models.PositiveSmallIntegerField("hasta (%)")
+    precio = models.DecimalField(max_digits=10, decimal_places=2)
+
+    class Meta:
+        ordering = ["perfil", "tipo", "hasta"]
+        verbose_name = "tramo de precio"
+        verbose_name_plural = "tramos de precio"
+        constraints = [models.UniqueConstraint(fields=["perfil", "tipo", "hasta"], name="tramo_unico")]
+
+    def __str__(self):
+        return f"{self.nombre} (hasta {self.hasta} %)"
