@@ -24,8 +24,8 @@ def cobrar(cliente, **lineas):
 
 # --- Catálogo ---------------------------------------------------------------
 def test_dueno_agrega_articulo(client, db):
-    r = client.post(reverse("papeleria:articulos"), {"nombre": "Folder", "precio": "15"})
-    assert r.status_code == 302 and Articulo.objects.get(nombre="Folder").precio == Decimal("15")
+    r = client.post(reverse("papeleria:articulos"), {"nombre": "Carpeta de anillos", "precio": "15"})
+    assert r.status_code == 302 and Articulo.objects.get(nombre="Carpeta de anillos").precio == Decimal("15")
 
 
 @pytest.mark.parametrize("nombre,precio,mensaje", [("", "5", "obligatorio"), ("Lápiz", "5", "ya existe"), ("Regla", "-1", "mayor o igual")])
