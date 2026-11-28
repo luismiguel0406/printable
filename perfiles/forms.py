@@ -40,3 +40,50 @@ class NuevoPerfilForm(EditarPerfilForm):
         super().__init__(*args, **kwargs)
         self.fields["impresora"].queryset = Impresora.disponibles()
         self.fields["impresora"].initial = Impresora.predeterminada_o_primera()
+
+
+from django.core.validators import MaxValueValidator, MinValueValidator  # noqa: E402
+from django.forms import BaseInlineFormSet, inlineformset_factory  # noqa: E402
+
+from .models import PerfilImpresion, TramoPrecio  # noqa: E402
+
+
+class TramoForm(forms.ModelForm):
+    hasta = forms.IntegerField(label="Hasta (%)", validators=[MinValueValidator(1), MaxValueValidator(100)])
+    precio = forms.DecimalField(label="Precio", min_value=0, max_digits=10, decimal_places=2)
+
+    class Meta:
+        model = TramoPrecio
+        fields = ["nombre", "hasta", "precio"]
+
+
+class BaseTramos(BaseInlineFormSet):
+    def __init__(self, *args, tipo: str, **kwargs):
+        self.tipo = tipo
+        kwargs.setdefault("queryset", TramoPrecio.objects.filter(tipo=tipo))
+        super().__init__(*args, prefix=tipo, **kwargs)
+
+    def clean(self):
+        super().clean()
+        vistos = set()
+        for f in self.forms:
+            if not hasattr(f, "cleaned_data") or not f.cleaned_data or f.cleaned_data.get("DELETE"):
+                continue
+            hasta = f.cleaned_data.get("hasta")
+            if hasta in vistos:
+                raise forms.ValidationError("Dos tramos no pueden tener el mismo «hasta %».")
+            vistos.add(hasta)
+
+    def save(self, commit=True):
+        for f in self.forms:
+            f.instance.tipo = self.tipo
+        return super().save(commit)
+
+
+TramosFormSet = inlineformset_factory(
+    PerfilImpresion, TramoPrecio, form=TramoForm, formset=BaseTramos, extra=2, can_delete=True
+)
+
+
+def tablas_de(perfil) -> list[str]:
+    return ["negro", "color"] if perfil.color else ["negro"]

@@ -86,10 +86,18 @@ def test_rango_invalido_muestra_error(client, trabajo_cuatro_paginas, perfil_glo
     assert "Imprimir —" not in r.content.decode()
 
 
-def test_sin_tarifa_muestra_error(client, trabajo_cuatro_paginas, crear_perfil):
+def test_perfil_sin_precios_muestra_error(client, trabajo_cuatro_paginas, crear_perfil):
     p = crear_perfil("Raro", ancho_mm=100, alto_mm=100)
+    p.tramos.all().delete()
     r = estimar(client, trabajo_cuatro_paginas, p)
-    assert "Agrégala en Tarifas" in r.content.decode()
+    assert "no tiene precios de" in r.content.decode() and "Imprimir —" not in r.content.decode()
+
+
+def test_tabla_muestra_tramo_y_costo_solo_al_dueno(client, cliente_empleado, trabajo_cuatro_paginas, perfil):
+    html = estimar(client, trabajo_cuatro_paginas, perfil).content.decode()
+    assert "Texto B/N" in html and "Costo aprox." in html
+    html = estimar(cliente_empleado, trabajo_cuatro_paginas, perfil).content.decode()
+    assert "Texto B/N" in html and "Costo aprox." not in html
 
 
 def test_imprimir_envia_paginas_por_copias(client, trabajo_estimado_2_copias, controlador_falso):

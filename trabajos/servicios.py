@@ -9,7 +9,7 @@ from PIL import Image
 from perfiles.models import PerfilImpresion
 from tarifas.precio import PrecioPagina, cargar_tarifas, precio_pagina
 
-from .cobertura import Cobertura, medir_cobertura
+from .cobertura import Cobertura, medir_cobertura, porcentaje_con_tinta
 from .conversion import Documento
 from .raster import Escala, rasterizar
 
@@ -22,6 +22,9 @@ class DetallePagina:
     cobertura: Cobertura
     precio: PrecioPagina
     miniatura: Image.Image
+    tramo: str = ""
+    porcentaje: float = 0.0
+    con_color: bool = False
 
 
 @dataclass
@@ -39,16 +42,27 @@ def _miniatura(img: Image.Image) -> Image.Image:
 def estimar(
     doc: Documento, perfil: PerfilImpresion, paginas: list[int], copias: int, escala: Escala
 ) -> Estimacion:
+    from perfiles.tramos import tramo_para
+
+    from .color import es_color
+
     tarifas = cargar_tarifas(perfil.impresora)
     area = perfil.area_cm2()
     detalles = []
     imagenes = rasterizar(doc, perfil.info_papel(), escala, settings.DPI_MEDICION, paginas)
     for numero, img in zip(paginas, imagenes):
         cob = medir_cobertura(img, monocromo=not perfil.color)
-        precio = precio_pagina(
-            cob, area, perfil.tipo_papel.nombre, perfil.tamano, perfil.factor_calidad, tarifas
-        )
-        detalles.append(DetallePagina(numero, cob, precio, _miniatura(img)))
+        con_color = perfil.color and es_color(img)
+        pct = porcentaje_con_tinta(img)
+        tramo = tramo_para(perfil, pct, con_color)
+        try:  # costo real de tinta y papel: solo referencia para el dueño
+            costo = precio_pagina(
+                cob, area, perfil.tipo_papel.nombre, perfil.tamano, perfil.factor_calidad, tarifas
+            )
+            precio = PrecioPagina(costo.papel, costo.tinta, costo.costo, tramo.precio)
+        except KeyError:
+            precio = PrecioPagina(None, None, None, tramo.precio)
+        detalles.append(DetallePagina(numero, cob, precio, _miniatura(img), tramo.nombre, pct, con_color))
     total = sum((d.precio.precio for d in detalles), Decimal(0)) * copias
     return Estimacion(detalles, copias, total)
 
@@ -116,10 +130,8 @@ def miniaturas_paginas(trabajo) -> list[str]:
 
 
 def tarifas_en_cero(perfil: PerfilImpresion) -> bool:
-    """Sin costo de tinta ni de hoja: el precio saldría RD$ 0."""
-    t = cargar_tarifas(perfil.impresora)
-    costo, minimo = t.costo_hoja.get((perfil.tipo_papel.nombre, perfil.tamano), (0, 0))
-    return not any(t.costo_cm2.values()) and not costo and not minimo
+    """Todos los tramos del perfil en 0: el precio saldría RD$ 0."""
+    return not perfil.tramos.exclude(precio=0).exists()
 
 
 def documento_de(trabajo) -> Documento:

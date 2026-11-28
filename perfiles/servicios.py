@@ -46,12 +46,19 @@ def configurar_en_driver(perfil: PerfilImpresion) -> bool:
 
 
 def duplicar(perfil: PerfilImpresion, nombre: str) -> PerfilImpresion:
+    from .models import TramoPrecio
+
     copia = PerfilImpresion.objects.get(pk=perfil.pk)
     copia.pk = None
     copia.nombre = nombre
     copia.predeterminado = False
     copia.uso_sugerido = ""
+    copia._sin_tramos_iniciales = True  # se copian los del original
     copia.save()
+    TramoPrecio.objects.bulk_create([
+        TramoPrecio(perfil=copia, tipo=t.tipo, nombre=t.nombre, hasta=t.hasta, precio=t.precio)
+        for t in perfil.tramos.all()
+    ])
     return copia
 
 

@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from config.permisos import solo_dueno
@@ -7,7 +8,7 @@ from impresora.base import ErrorImpresora
 from impresora.papeles import PERSONALIZADO
 
 from . import servicios
-from .forms import EditarPerfilForm, NuevoPerfilForm
+from .forms import EditarPerfilForm, NuevoPerfilForm, TramosFormSet, tablas_de
 from .models import PerfilImpresion
 
 
@@ -49,11 +50,39 @@ def editar(request, pk):
         form.save()
         messages.info(request, "Perfil guardado.")
         return redirect("perfiles:lista")
+    return _pantalla(request, perfil, form)
+
+
+TITULOS_TABLA = {"negro": "Páginas sin color (negro)", "color": "Páginas con color"}
+
+
+def _pantalla(request, perfil, form=None, formset_con_error=None, status=200):
+    tablas = []
+    for tipo in tablas_de(perfil):
+        fs = formset_con_error if formset_con_error and formset_con_error.tipo == tipo else TramosFormSet(instance=perfil, tipo=tipo)
+        tablas.append((TITULOS_TABLA[tipo], fs))
     return render(
         request,
         "perfiles/form.html",
-        {"form": form, "perfil": perfil, "personalizado": perfil.tamano == PERSONALIZADO},
+        {"form": form or EditarPerfilForm(instance=perfil), "perfil": perfil, "tablas": tablas,
+         "personalizado": perfil.tamano == PERSONALIZADO},
+        status=status,
     )
+
+
+@solo_dueno
+@require_POST
+def tramos(request, pk):
+    perfil = get_object_or_404(PerfilImpresion, pk=pk)
+    tipo = request.POST.get("tabla")
+    if tipo not in tablas_de(perfil):
+        return redirect("perfiles:editar", perfil.pk)
+    fs = TramosFormSet(request.POST, instance=perfil, tipo=tipo)
+    if not fs.is_valid():
+        return _pantalla(request, perfil, formset_con_error=fs)
+    fs.save()
+    messages.info(request, "Precios guardados.")
+    return redirect(f"{reverse('perfiles:editar', args=[perfil.pk])}#precios")
 
 
 @solo_dueno

@@ -28,6 +28,18 @@ def _media(banda: Image.Image) -> float:
     return round(ImageStat.Stat(banda).mean[0] / 255, 4)
 
 
+BLANCO = 245  # un píxel con sus tres canales por encima de esto se considera papel sin tinta
+
+
+def porcentaje_con_tinta(img: Image.Image) -> float:
+    """% de la hoja que lleva tinta (sin importar lo intensa), como CyberPlanet sin «intensidad»."""
+    rgb = _a_rgb(img)
+    r, g, b = rgb.split()
+    minimo = ImageChops.darker(ImageChops.darker(r, g), b)
+    con_tinta = sum(minimo.histogram()[:BLANCO])
+    return round(con_tinta * 100 / (rgb.width * rgb.height), 1)
+
+
 def medir_cobertura(img: Image.Image, monocromo: bool) -> Cobertura:
     rgb = _a_rgb(img)
     if monocromo:
