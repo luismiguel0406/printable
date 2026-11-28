@@ -15,9 +15,15 @@ def fuera(n=1, paginas=3, fecha=None):
                                          documento=f"doc{n}.docx", usuario="Caja", paginas=paginas)
 
 
-def test_banner_aparece_con_pendientes(client):
-    PeriodoSinVigilancia.objects.create(inicio=timezone.now() - timedelta(hours=1), fin=timezone.now())
+def test_banner_aparece_con_impresiones_fuera(client):
+    fuera()
     assert BANNER in client.get(reverse("consolas:lista")).content.decode()
+
+
+def test_vigilante_apagado_sin_impresiones_no_da_alerta(client):
+    """Suspender, apagar con inicio rápido o reiniciar dejan huecos; solo importa si algo se imprimió."""
+    PeriodoSinVigilancia.objects.create(inicio=timezone.now() - timedelta(hours=1), fin=timezone.now())
+    assert BANNER not in client.get(reverse("consolas:lista")).content.decode()
 
 
 def test_banner_no_aparece_sin_pendientes(client):

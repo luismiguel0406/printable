@@ -53,5 +53,7 @@ def registrar_eventos(eventos: list[EventoImpresion]) -> list[ImpresionFuera]:
 
 
 def pendientes() -> int:
-    return (PeriodoSinVigilancia.objects.filter(revisado=False).count()
-            + ImpresionFuera.objects.filter(revisado=False).count())
+    """Impresiones fuera del sistema sin revisar. Los periodos sin vigilancia no alertan por sí solos:
+    suspender la PC, apagarla con inicio rápido o reiniciar también los producen, y lo que importa
+    (si algo se imprimió mientras tanto) ya lo dice el registro de impresión de Windows."""
+    return ImpresionFuera.objects.filter(revisado=False).count()

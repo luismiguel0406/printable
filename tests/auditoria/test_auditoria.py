@@ -57,7 +57,7 @@ def test_pendientes_cuenta_no_revisados():
     servicios.latir(t0)
     servicios.latir(t0 + timedelta(minutes=5))
     ImpresionFuera.objects.filter(id_registro=1).update(revisado=True)
-    assert servicios.pendientes() == 2
+    assert servicios.pendientes() == 1  # los periodos sin vigilancia solo se informan en Historial
 
 
 XML = """<Eventos><Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event"><System>
