@@ -12,7 +12,7 @@ class Articulo(models.Model):
     creado = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ["nombre"]
+        ordering = [Lower("nombre")]
         constraints = [models.UniqueConstraint(Lower("nombre"), name="articulo_nombre_unico")]
 
     def __str__(self):
