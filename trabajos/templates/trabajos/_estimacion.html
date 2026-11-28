@@ -19,7 +19,7 @@
     <tr>
       <td>{{ det.numero }}</td>
       <td>{{ det.tramo }} <small>({{ det.con_color|yesno:"color,negro" }})</small></td>
-      <td class="numero">{{ det.porcentaje|floatformat:0 }} %</td>
+      <td class="numero">{{ det.porcentaje|floatformat:0 }}&nbsp;%</td>
       <td class="numero">{{ det.precio.precio }}</td>
       {% if user.is_superuser %}<td class="numero">{% if det.precio.costo is not None %}{{ det.precio.costo|floatformat:2 }}{% else %}—{% endif %}</td>{% endif %}
     </tr>
