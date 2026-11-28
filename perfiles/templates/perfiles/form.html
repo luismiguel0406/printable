@@ -23,4 +23,29 @@
   {% endfor %}
   <p><button>{% if perfil %}Guardar{% else %}Crear y configurar{% endif %}</button></p>
 </form>
+{% if perfil %}
+<h2 id="precios" style="margin-top:2rem">Precios por % de color</h2>
+<p><small>Cada página se cobra con el primer tramo cuyo «hasta %» cubra la parte de la hoja que lleva tinta.{% if perfil.color %} Las páginas sin color usan la tabla de negro.{% endif %}</small></p>
+{% for titulo, fs in tablas %}
+<form method="post" action="{% url 'perfiles:tramos' perfil.pk %}" class="tarjeta">{% csrf_token %}
+  <input type="hidden" name="tabla" value="{{ fs.tipo }}">
+  <h3 style="margin-top:0">{{ titulo }}</h3>
+  {{ fs.management_form }}
+  {% for e in fs.non_form_errors %}<p class="error">{{ e }}</p>{% endfor %}
+  <table>
+    <tr><th>Nombre</th><th>Hasta (%)</th><th>Precio (RD$)</th><th>Quitar</th></tr>
+    {% for f in fs %}
+    <tr>
+      <td>{{ f.id }}{{ f.nombre }}{% for e in f.nombre.errors %}<div class="error">{{ e }}</div>{% endfor %}</td>
+      <td>{{ f.hasta }}{% for e in f.hasta.errors %}<div class="error">{{ e }}</div>{% endfor %}</td>
+      <td>{{ f.precio }}{% for e in f.precio.errors %}<div class="error">{{ e }}</div>{% endfor %}</td>
+      <td>{% if f.instance.pk %}{{ f.DELETE }}{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  <p><small>Las filas vacías de abajo sirven para agregar tramos.</small></p>
+  <button>Guardar precios</button>
+</form>
+{% endfor %}
+{% endif %}
 {% endblock %}
