@@ -20,7 +20,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
 
-from instalador.clawpdf import NOMBRE_IMPRESORA, RAIZ_REGISTRO, valores_registro  # noqa: E402
+from instalador.clawpdf import GUID_PRINTABLE, NOMBRE_IMPRESORA, RAIZ_REGISTRO, valores_registro  # noqa: E402
 
 VIRTUALES = ["printable", "microsoft print to pdf", "microsoft xps document writer", "onenote", "fax", "clawpdf"]
 TAREA = r"Printable\Vigilante"
@@ -114,10 +114,31 @@ def comando_quitar_impresora(ayudante: Path | None) -> list[str]:
     return ["rundll32", "printui.dll,PrintUIEntry", "/dl", "/n", NOMBRE_IMPRESORA, "/q"]
 
 
+def _lista_registro(ruta: str, valor: str) -> list[str]:
+    """Lee una lista de clawPDF (numClasses y los elementos 0..n-1 bajo `ruta`) y devuelve `valor` de cada uno."""
+    import winreg
+
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RAIZ_REGISTRO + "\\" + ruta) as clave:
+            n = int(winreg.QueryValueEx(clave, "numClasses")[0])
+    except (OSError, ValueError):
+        return []
+    elementos = []
+    for i in range(n):
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, f"{RAIZ_REGISTRO}\\{ruta}\\{i}") as clave:
+                elementos.append(str(winreg.QueryValueEx(clave, valor)[0]))
+        except OSError:
+            elementos.append("")
+    return elementos
+
+
 def clawpdf() -> None:
     import winreg
 
-    for sub, valores in valores_registro(carpeta_datos() / "entrada").items():
+    perfiles = _lista_registro("ConversionProfiles", "Guid")
+    mapeos = _lista_registro(r"ApplicationSettings\PrinterMappings", "PrinterName")
+    for sub, valores in valores_registro(carpeta_datos() / "entrada", perfiles, mapeos).items():
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, RAIZ_REGISTRO + "\\" + sub) as clave:
             for nombre, valor in valores.items():
                 winreg.SetValueEx(clave, nombre, 0, winreg.REG_SZ, valor)
@@ -223,9 +244,14 @@ def verificar() -> int:
 
         estado["impresora_printable"] = NOMBRE_IMPRESORA in _impresoras()
         estado["predeterminada"] = win32print.GetDefaultPrinter()
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RAIZ_REGISTRO + r"\ConversionProfiles\0\AutoSave") as clave:
+        perfiles = _lista_registro("ConversionProfiles", "Guid")
+        i = perfiles.index(GUID_PRINTABLE) if GUID_PRINTABLE in perfiles else -1
+        estado["perfil_printable"] = i
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RAIZ_REGISTRO + rf"\ConversionProfiles\{i}\AutoSave") as clave:
             estado["autoguardado"] = winreg.QueryValueEx(clave, "Enabled")[0] == "True"
             estado["carpeta_autoguardado"] = winreg.QueryValueEx(clave, "TargetDirectory")[0]
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RAIZ_REGISTRO + r"\ApplicationProperties") as clave:
+            estado["version_clawpdf"] = winreg.QueryValueEx(clave, "ApplicationVersion")[0]
     except Exception as e:  # noqa: BLE001
         estado["error"] = str(e)
     try:
