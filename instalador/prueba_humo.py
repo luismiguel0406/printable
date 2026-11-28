@@ -25,6 +25,10 @@ def main(orden: str) -> int:
         n = Trabajo.objects.filter(origen="capturado").count()
         print(f"capturados={n}")
         return 0 if n > 0 else 1
+    if orden == "datos":
+        ok = User.objects.filter(username="ci").exists()
+        print(f"usuario_ci={ok}")
+        return 0 if ok else 1
     if orden == "latido":
         from django.utils import timezone
 
