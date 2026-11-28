@@ -1,23 +1,42 @@
 from pathlib import Path
 
-from instalador.clawpdf import RAIZ_REGISTRO, valores_registro
+from instalador.clawpdf import GUID_PRINTABLE, RAIZ_REGISTRO, valores_registro
 from instalador.configurar import comando_colas, es_impresora_real
 
 
-def test_valores_registro_autoguardado(tmp_path):
-    carpeta = Path(r"C:\ProgramData\Printable\entrada")
-    v = valores_registro(carpeta)
+def test_valores_registro_usuario_nuevo():
+    """Sin configuración previa: perfil propio de Printable en 0 y versión para que clawPDF no la reinicie."""
+    v = valores_registro(Path(r"C:\ProgramData\Printable\entrada"))
     assert RAIZ_REGISTRO == r"Software\clawSoft\clawPDF\Settings"
+    assert v["ApplicationProperties"] == {"ApplicationVersion": "90", "SettingsVersion": "5"}
+    assert v["ConversionProfiles"] == {"numClasses": "1"}
     perfil = v[r"ConversionProfiles\0"]
+    assert perfil["Guid"] == GUID_PRINTABLE and perfil["Name"] == "Printable"
     assert perfil["FileNameTemplate"] == "<Title>_<DateTime:yyyyMMddHHmmss>"
     assert perfil["OpenViewer"] == "False" and perfil["ShowProgress"] == "False"
     assert perfil["SkipPrintDialog"] == "True" and perfil["OutputFormat"] == "Pdf"
     auto = v[r"ConversionProfiles\0\AutoSave"]
     assert auto["Enabled"] == "True" and auto["EnsureUniqueFilenames"] == "True"
-    assert auto["TargetDirectory"] == "C:\\ProgramData\\Printable\\entrada\\"  # con barra final
-    mapeo = v[r"ApplicationSettings\PrinterMappings\0"]
-    assert mapeo == {"PrinterName": "Printable", "ProfileGuid": perfil["Guid"]}
-    assert v[r"ApplicationSettings\PrinterMappings"]["numClasses"] == "1"
+    # clawPDF guarda la ruta «escapada» (cada \ doble) y la desescapa al leer
+    assert auto["TargetDirectory"] == "C:\\\\ProgramData\\\\Printable\\\\entrada\\\\"
+    assert v[r"ApplicationSettings\PrinterMappings"] == {"numClasses": "1"}
+    assert v[r"ApplicationSettings\PrinterMappings\0"] == {"PrinterName": "Printable", "ProfileGuid": GUID_PRINTABLE}
+
+
+def test_valores_registro_no_toca_perfiles_ni_impresoras_de_otros():
+    """Con clawPDF ya en uso (p. ej. por CyberPlanet) se agrega al final y no se pisa el perfil predeterminado."""
+    v = valores_registro(Path(r"C:\d\entrada"), perfiles=["DefaultGuid", "OtroGuid"], mapeos=["clawPDF"])
+    assert v["ConversionProfiles"] == {"numClasses": "3"}
+    assert r"ConversionProfiles\0" not in v and v[r"ConversionProfiles\2"]["Guid"] == GUID_PRINTABLE
+    assert v[r"ApplicationSettings\PrinterMappings"] == {"numClasses": "2"}
+    assert v[r"ApplicationSettings\PrinterMappings\1"]["PrinterName"] == "Printable"
+
+
+def test_valores_registro_reusa_lo_de_printable():
+    v = valores_registro(Path(r"C:\d\entrada"), perfiles=["DefaultGuid", GUID_PRINTABLE], mapeos=["Printable", "clawPDF"])
+    assert v["ConversionProfiles"] == {"numClasses": "2"} and r"ConversionProfiles\1\AutoSave" in v
+    assert v[r"ApplicationSettings\PrinterMappings"] == {"numClasses": "2"}
+    assert v[r"ApplicationSettings\PrinterMappings\0"]["PrinterName"] == "Printable"
 
 
 def test_comando_colas():
