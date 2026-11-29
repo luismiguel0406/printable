@@ -262,9 +262,11 @@
     .zona-subida.cargando { pointer-events:none; opacity:.85; }
     @media (prefers-reduced-motion: reduce) { .spinner, #barra-carga.activa { animation-duration:2.5s; } }
   </style>
+{% block estilos %}{% endblock %}
 </head>
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
   <div id="barra-carga" aria-hidden="true"></div>
+  {% block cuerpo %}
   <aside class="lateral">
     <a class="marca" href="/"><span class="marca-tintas" aria-hidden="true"><i style="background:var(--cian)"></i><i style="background:var(--magenta)"></i><i style="background:var(--amarillo)"></i><i style="background:var(--tinta-negra)"></i></span>Printable</a>
     <nav>
@@ -309,6 +311,7 @@
     {% if messages %}{% for m in messages %}<div class="aviso">{{ m }}</div>{% endfor %}{% endif %}
     {% block contenido %}{% endblock %}
   </main>
+  {% endblock %}
 <script>
   // Cargando: barra arriba mientras haya peticiones (menos los refrescos automáticos) y botones con spinner al enviar.
   (function () {
