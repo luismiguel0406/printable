@@ -118,3 +118,15 @@ def test_comando_quitar_impresora_printable():
         r"C:\clawPDF\SetupHelper.exe", "/Printer=Remove", "/Name=Printable"]
     assert comando_quitar_impresora(None) == [
         "rundll32", "printui.dll,PrintUIEntry", "/dl", "/n", "Printable", "/q"]
+
+
+def test_ajustar_carta_fija_el_papel_letter():
+    from types import SimpleNamespace
+
+    from instalador.configurar import DM_FORMNAME, DM_PAPERLENGTH, DM_PAPERSIZE, DM_PAPERWIDTH, ajustar_carta
+
+    dm = SimpleNamespace(PaperSize=8, Fields=DM_PAPERLENGTH | DM_PAPERWIDTH | 0x1, FormName="A3")  # A3 y medidas propias
+    ajustar_carta(dm)
+    assert dm.PaperSize == 1 and dm.FormName == "Letter"
+    assert dm.Fields & DM_PAPERSIZE and dm.Fields & DM_FORMNAME and dm.Fields & 0x1
+    assert not dm.Fields & DM_PAPERLENGTH and not dm.Fields & DM_PAPERWIDTH

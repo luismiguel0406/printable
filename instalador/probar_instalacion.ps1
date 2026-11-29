@@ -27,6 +27,11 @@ Instalar
 & $Py "$App\app\instalador\configurar.py" verificar
 if ($LASTEXITCODE -ne 0) { throw "La verificación de la instalación falló" }
 
+Paso "Printable en papel Carta"
+$papel = (Get-PrintConfiguration -PrinterName "Printable").PaperSize
+Write-Host "Papel de Printable: $papel"
+if ("$papel" -ne "Letter") { throw "Printable no quedó en papel Carta ($papel)" }
+
 Paso "Vigilante como SYSTEM"
 function VigilanteSystem {
     $p = Get-CimInstance Win32_Process -Filter "Name='pythonw.exe'" | Where-Object { $_.CommandLine -like "*vigilante_servicio.py*" }

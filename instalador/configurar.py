@@ -80,10 +80,53 @@ def impresora() -> None:
         subprocess.run([str(ayudante), "/Printer=Add", f"/Name={NOMBRE_IMPRESORA}"], check=True, timeout=120)
     if NOMBRE_IMPRESORA not in _impresoras():
         raise SystemExit("clawPDF no creó la impresora Printable")
+    _carta(por_usuario=False)
     print("Impresora Printable lista")
 
 
+def _carta(por_usuario: bool) -> None:
+    try:
+        printable_en_carta(por_usuario)
+    except Exception as e:  # noqa: BLE001 — no impide instalar; se puede cambiar a mano
+        print("No se pudo poner Printable en papel Carta:", e)
+
+
 ARCHIVO_PREDETERMINADA = "predeterminada_anterior.txt"
+
+# DEVMODE (wingdi.h)
+DMPAPER_LETTER = 1
+DM_PAPERSIZE, DM_PAPERLENGTH, DM_PAPERWIDTH, DM_FORMNAME = 0x2, 0x4, 0x8, 0x10000
+
+
+def ajustar_carta(dm) -> None:
+    """Deja un DEVMODE en papel Carta: si no, Word imprime a «Printable» en el papel por defecto de
+    Windows (A4/A3 según la región) y el PDF llega con la carta chica dentro de una hoja más grande."""
+    dm.PaperSize = DMPAPER_LETTER
+    dm.FormName = "Letter"
+    dm.Fields = (dm.Fields | DM_PAPERSIZE | DM_FORMNAME) & ~(DM_PAPERLENGTH | DM_PAPERWIDTH)
+
+
+def printable_en_carta(por_usuario: bool) -> None:
+    """Papel Carta en «Printable»: global (administrador) o en las preferencias de este usuario."""
+    import win32print
+
+    acceso = win32print.PRINTER_ALL_ACCESS if not por_usuario else win32print.PRINTER_ACCESS_USE
+    h = win32print.OpenPrinter(NOMBRE_IMPRESORA, {"DesiredAccess": acceso})
+    try:
+        nivel = 9 if por_usuario else 2
+        info = win32print.GetPrinter(h, nivel)
+        dm = info.get("pDevMode") or win32print.GetPrinter(h, 2)["pDevMode"]
+        ajustar_carta(dm)
+        # El driver valida y completa el DEVMODE (DM_IN_BUFFER | DM_OUT_BUFFER); lo modifica en su lugar.
+        win32print.DocumentProperties(None, h, NOMBRE_IMPRESORA, dm, dm, 2 | 8)
+        if por_usuario:
+            win32print.SetPrinter(h, 9, {"pDevMode": dm}, 0)
+        else:
+            info["pDevMode"] = dm
+            win32print.SetPrinter(h, 2, info, 0)
+        print("Printable en papel Carta", "(este usuario)" if por_usuario else "(todos)")
+    finally:
+        win32print.ClosePrinter(h)
 
 
 def _recordar_predeterminada_actual() -> None:
@@ -150,6 +193,7 @@ def clawpdf() -> None:
 
     _recordar_predeterminada_actual()
     win32print.SetDefaultPrinter(NOMBRE_IMPRESORA)
+    _carta(por_usuario=True)
     print("clawPDF configurado")
 
 
