@@ -55,7 +55,10 @@
     .marca { display:flex; align-items:center; gap:.6rem; padding:0 .6rem 1.25rem; font-weight:700; font-size:1.15rem; color:var(--texto); text-decoration:none; }
     .marca-tintas { display:grid; grid-template-columns:repeat(2,9px); gap:3px; }
     .marca-tintas i { width:9px; height:9px; border-radius:50%; }
-    .lateral nav a { display:block; padding:.55rem .75rem; border-radius:var(--radio-control); color:var(--texto-suave); text-decoration:none; font-weight:700; }
+    .lateral nav a { display:flex; align-items:center; gap:.65rem; padding:.55rem .75rem; border-radius:var(--radio-control); color:var(--texto-suave); text-decoration:none; font-weight:700; }
+    .lateral nav .icono { width:1.15rem; height:1.15rem; flex:0 0 auto; fill:none; stroke:currentColor; stroke-width:1.8;
+                          stroke-linecap:round; stroke-linejoin:round; opacity:.85; }
+    .lateral nav a[aria-current="page"] .icono { color:var(--cian); opacity:1; }
     .lateral nav a:hover { color:var(--texto); background:var(--superficie-alta); }
     .usuario { margin-top:auto; padding:.75rem; display:flex; gap:.6rem; align-items:center; flex-wrap:wrap; }
     .usuario a { font-weight:700; }
@@ -154,11 +157,28 @@
     .aviso-evento { position:absolute; inset:0; z-index:4; display:grid; place-items:center; pointer-events:none; opacity:0;
                     font-family:"Press Start 2P", monospace; font-size:1.8rem; color:#fff; text-align:center; line-height:1.4; }
     .aviso-evento.listo { animation:aviso-listo 1.6s ease-out both; text-shadow:0 0 8px var(--cian), 0 0 26px var(--cian); background:rgba(5,6,12,.6); }
+    .aviso-evento.listo.go { color:#b6ffcf; text-shadow:0 0 8px #39e66b, 0 0 26px #39e66b; }
     .aviso-evento.moneda { animation:aviso-moneda 1.3s ease-out both; color:#ffe14d; text-shadow:0 0 8px #ffb800, 0 0 24px #ffb800; }
     @keyframes aviso-listo { 0% { opacity:0; transform:scale(2.2); } 15%,85% { opacity:1; transform:scale(1); } 100% { opacity:0; } }
     @keyframes aviso-moneda { 0% { opacity:0; transform:translateY(40px) scale(.6); } 25% { opacity:1; transform:translateY(0) scale(1.15); } 70% { opacity:1; transform:translateY(-20px) scale(1); } 100% { opacity:0; transform:translateY(-70px); } }
     .aviso-evento .moneda-icono { display:inline-block; width:1.4rem; height:1.4rem; border-radius:50%; background:#ffd23f; box-shadow:inset -4px 0 #d49a00, 0 0 12px #ffb800; vertical-align:middle; margin-right:.6rem; animation:girar .35s linear infinite; }
     @keyframes girar { 50% { transform:scaleX(.15); } }
+    .consolas .consola { cursor:zoom-in; }
+    #consola-grande { width:min(1100px, 94vw); height:min(720px, 88vh); padding:0; border:1px solid var(--borde);
+                      border-radius:var(--radio); background:#000; overflow:hidden; }
+    #consola-grande::backdrop { background:rgba(4,6,12,.82); backdrop-filter:blur(3px); }
+    #consola-grande .grande-contenido, #consola-grande .consola { width:100%; height:100%; }
+    #consola-grande .consola { border:0; border-radius:0; cursor:default; transform:none; box-shadow:none; min-height:0;
+                               display:flex; align-items:flex-end; }
+    #consola-grande .consola-imagen { background-size:contain; background-color:#05070c; }
+    #consola-grande .consola.ocupada .consola-imagen { filter:brightness(.6); }
+    #consola-grande .consola-contenido { width:100%; padding:2rem 2.5rem; background:linear-gradient(transparent, rgba(0,0,0,.85) 45%); }
+    #consola-grande h3 { font-size:2rem; margin:0 0 .3rem; }
+    #consola-grande .contador { font-size:clamp(3rem, 9vw, 6rem); }
+    #consola-grande .vida { height:20px; max-width:640px; }
+    #consola-grande .consola-detalle { font-size:1.1rem; }
+    #consola-grande .press-start { font-size:1.2rem; }
+    .cerrar-grande { position:absolute; top:.8rem; right:.8rem; z-index:10; font-size:1.1rem; padding:.3rem .7rem; }
     @media (prefers-reduced-motion: reduce) {
       .consola, .consola:hover { transform:none; }
       .press-start, .vida .vida-relleno, .consola.terminado .contador, .aviso-evento, .aviso-evento .moneda-icono { animation:none !important; }
@@ -238,14 +258,14 @@
     <a class="marca" href="/"><span class="marca-tintas" aria-hidden="true"><i style="background:var(--cian)"></i><i style="background:var(--magenta)"></i><i style="background:var(--amarillo)"></i><i style="background:var(--tinta-negra)"></i></span>Printable</a>
     <nav>
       {% with r=request.path %}
-      <a href="/"{% if r == "/" %} aria-current="page"{% endif %}>Imprimir</a>
-      <a href="/perfiles/"{% if r|slice:":10" == "/perfiles/" %} aria-current="page"{% endif %}>Perfiles</a>
-      <a href="/impresoras/"{% if r|slice:":12" == "/impresoras/" %} aria-current="page"{% endif %}>Impresoras</a>
-      <a href="/copias/"{% if r|slice:":8" == "/copias/" %} aria-current="page"{% endif %}>Copias</a>
-      <a href="/papeleria/"{% if r|slice:":11" == "/papeleria/" %} aria-current="page"{% endif %}>Papelería</a>
-      <a href="/consolas/"{% if r|slice:":10" == "/consolas/" %} aria-current="page"{% endif %}>Consolas</a>
-      <a href="/historial/"{% if r == "/historial/" %} aria-current="page"{% endif %}>Historial</a>
-      <a href="/tarifas/"{% if r == "/tarifas/" %} aria-current="page"{% endif %}>Tarifas</a>
+      <a href="/"{% if r == "/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/><circle cx="17.5" cy="12" r=".6" fill="currentColor"/></svg>Imprimir</a>
+      <a href="/perfiles/"{% if r|slice:":10" == "/perfiles/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Perfiles</a>
+      <a href="/impresoras/"{% if r|slice:":12" == "/impresoras/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/></svg>Impresoras</a>
+      <a href="/copias/"{% if r|slice:":8" == "/copias/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="1.5"/><path d="M16 8V4.5A1.5 1.5 0 0 0 14.5 3h-9A1.5 1.5 0 0 0 4 4.5v11A1.5 1.5 0 0 0 5.5 17H8"/></svg>Copias</a>
+      <a href="/papeleria/"{% if r|slice:":11" == "/papeleria/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5l4 4L9 19H5v-4z"/><path d="M13 7l4 4"/></svg>Papelería</a>
+      <a href="/consolas/"{% if r|slice:":10" == "/consolas/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10a4 4 0 0 1 4 4v1.5a3.5 3.5 0 0 1-6.3 2.1L14 15h-4l-.7.6A3.5 3.5 0 0 1 3 13.5V12a4 4 0 0 1 4-4z"/><path d="M8 11v3M6.5 12.5h3"/><circle cx="15.5" cy="11.5" r=".7" fill="currentColor"/><circle cx="17.5" cy="13.5" r=".7" fill="currentColor"/></svg>Consolas</a>
+      <a href="/historial/"{% if r == "/historial/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 3v4h4"/><path d="M12 8v4l3 2"/></svg>Historial</a>
+      <a href="/tarifas/"{% if r == "/tarifas/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/></svg>Tarifas</a>
       {% endwith %}
     </nav>
     <div class="usuario">

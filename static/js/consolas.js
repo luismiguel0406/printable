@@ -112,12 +112,13 @@
   function mostrarAviso(tarjeta, clase, html, duracion) {
     const caja = tarjeta && tarjeta.querySelector(".aviso-evento");
     if (!caja) return;
+    clearTimeout(caja._fin);  // un aviso nuevo no se borra con el temporizador del anterior
     caja.className = "aviso-evento";
     void caja.offsetWidth;  // reinicia la animación
     caja.innerHTML = html;
     caja.style.animationDuration = `${duracion}ms`;
-    caja.classList.add(clase);
-    setTimeout(() => { caja.className = "aviso-evento"; caja.innerHTML = ""; }, duracion);
+    clase.split(" ").forEach(c => caja.classList.add(c));
+    caja._fin = setTimeout(() => { caja.className = "aviso-evento"; caja.innerHTML = ""; }, duracion);
   }
 
   function tarjetaDe(alquiler) {
@@ -133,15 +134,30 @@
     history.replaceState(null, "", location.pathname);
     const tarjeta = tarjetaDe(alquiler);
     if (tipo === "inicio") {
-      mostrarAviso(tarjeta, "listo", "READY?", 900);
+      // «READY?» y, justo cuando desaparece, «GO!».
+      mostrarAviso(tarjeta, "listo", "READY?", 1000);
       sonidoInicio();
-      setTimeout(() => mostrarAviso(tarjeta, "listo", "GO!", 1000), 850);
+      setTimeout(() => mostrarAviso(tarjeta, "listo go", "GO!", 900), 1050);
     } else if (tipo === "extender") {
       const minutos = parseInt(params.get("minutos"), 10) || 0;
       mostrarAviso(tarjeta, "moneda", `<span><span class="moneda-icono"></span>+${minutos} MIN</span>`, 1300);
       sonidoMoneda();
     }
   }
+
+  // Vista grande: clic en una consola (fuera de los botones) la abre en pantalla completa.
+  const grande = document.getElementById("consola-grande");
+  document.getElementById("tarjetas").addEventListener("click", e => {
+    const tarjeta = e.target.closest(".consola");
+    if (!tarjeta || e.target.closest("form, button, a")) return;
+    const copia = tarjeta.cloneNode(true);
+    copia.classList.add("grande");
+    copia.querySelectorAll(".consola-botones, .aviso-evento").forEach(n => n.remove());
+    grande.querySelector(".grande-contenido").replaceChildren(copia);
+    grande.showModal();
+    tic();
+  });
+  grande.addEventListener("click", e => { if (e.target === grande || e.target.closest(".cerrar-grande")) grande.close(); });
 
   document.getElementById("probar-sonido").addEventListener("click", gameOver);
   aviso.querySelector("button").addEventListener("click", () => { contexto(); aviso.hidden = true; });

@@ -15,5 +15,10 @@
   {% include "consolas/_tarjetas.html" %}
 </div>
 
+<dialog id="consola-grande" aria-label="Consola en grande">
+  <button type="button" class="cerrar-grande secundario" aria-label="Cerrar">✕</button>
+  <div class="grande-contenido"></div>
+</dialog>
+
 <script src="{% static 'js/consolas.js' %}"></script>
 {% endblock %}
