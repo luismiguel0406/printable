@@ -123,3 +123,33 @@ def test_impresora_falla_queda_error(client, trabajo_estimado_2_copias, controla
 def test_confirmar_sin_estimar(client, trabajo_cuatro_paginas, controlador_falso):
     client.post(reverse("trabajos:confirmar", args=[trabajo_cuatro_paginas.pk]))
     assert controlador_falso.impresos == []
+
+
+def test_quitar_el_trabajo_abierto_limpia_la_pantalla(client, trabajo_cuatro_paginas, perfil):
+    estimar(client, trabajo_cuatro_paginas, perfil)
+    t = trabajo_cuatro_paginas
+    r = client.post(reverse("trabajos:quitar", args=[t.pk]), HTTP_HX_REQUEST="true",
+                    HTTP_HX_CURRENT_URL=f"http://testserver/?trabajo={t.pk}")
+    assert r.headers.get("HX-Redirect") == "/"
+
+
+def test_quitar_otro_trabajo_no_limpia_la_pantalla(client, trabajo_cuatro_paginas, perfil):
+    estimar(client, trabajo_cuatro_paginas, perfil)
+    t = trabajo_cuatro_paginas
+    r = client.post(reverse("trabajos:quitar", args=[t.pk]), HTTP_HX_REQUEST="true",
+                    HTTP_HX_CURRENT_URL=f"http://testserver/?trabajo={t.pk + 1}")
+    assert "HX-Redirect" not in r.headers
+
+
+def test_trabajo_quitado_ya_no_se_muestra(client, trabajo_cuatro_paginas, perfil):
+    estimar(client, trabajo_cuatro_paginas, perfil)
+    t = trabajo_cuatro_paginas
+    client.post(reverse("trabajos:quitar", args=[t.pk]))
+    html = client.get(f"/?trabajo={t.pk}").content.decode()
+    assert 'id="opciones"' not in html and "se quitó" in html
+
+
+def test_pantalla_imprimir_tiene_indicadores_de_carga(client, trabajo_cuatro_paginas):
+    html = client.get(f"/?trabajo={trabajo_cuatro_paginas.pk}").content.decode()
+    assert 'id="barra-carga"' in html and 'hx-indicator="#calculando"' in html and 'id="calculando"' in html
+    assert 'data-cargando="Preparando el archivo' in html

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block titulo %}Impresiones fuera del sistema{% endblock %}
+{% block contenido %}
+<h1>Impresiones fuera del sistema</h1>
+<p>Lo que Windows imprimió en la Epson o la HP sin pasar por Printable (por ejemplo, desde CyberPlanet o con el vigilante apagado).
+{% if user.is_superuser %}Revisa cada una y márcala cuando la hayas cobrado o aclarado.{% else %}Solo el dueño puede marcarlas como revisadas.{% endif %}</p>
+
+<h2>Sin revisar {% if pendientes %}<small>{{ pendientes|length }} · {{ paginas }} página{{ paginas|pluralize }}</small>{% endif %}</h2>
+{% if pendientes and user.is_superuser %}
+<form method="post" action="{% url 'auditoria:revisar' %}" style="margin-bottom:.8rem">{% csrf_token %}
+  <button class="secundario" data-cargando="Marcando…">Marcar todo como revisado</button>
+</form>
+{% endif %}
+<table>
+  <tr><th>Fecha</th><th>Documento</th><th>Impresora</th><th>Usuario de Windows</th><th class="numero">Páginas</th>{% if user.is_superuser %}<th></th>{% endif %}</tr>
+  {% for f in pendientes %}
+  <tr>
+    <td>{{ f.fecha|date:"d/m/Y H:i" }}</td><td>{{ f.documento }}</td><td>{{ f.impresora }}</td>
+    <td>{{ f.usuario|default:"—" }}</td><td class="numero">{{ f.paginas }}</td>
+    {% if user.is_superuser %}<td><form method="post" action="{% url 'auditoria:revisar_una' f.pk %}">{% csrf_token %}<button data-cargando="Marcando…">Revisada</button></form></td>{% endif %}
+  </tr>
+  {% empty %}<tr><td colspan="6">Nada pendiente. Todo lo impreso pasó por Printable o ya está revisado.</td></tr>
+  {% endfor %}
+</table>
+
+{% if revisadas %}
+<h2 style="margin-top:2rem">Ya revisadas</h2>
+<table>
+  <tr><th>Fecha</th><th>Documento</th><th>Impresora</th><th>Usuario de Windows</th><th class="numero">Páginas</th></tr>
+  {% for f in revisadas %}
+  <tr><td>{{ f.fecha|date:"d/m/Y H:i" }}</td><td>{{ f.documento }}</td><td>{{ f.impresora }}</td><td>{{ f.usuario|default:"—" }}</td><td class="numero">{{ f.paginas }}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+
+{% if periodos %}
+<h2 style="margin-top:2rem">Ratos con el vigilante apagado <small>solo información</small></h2>
+<table>
+  <tr><th>Desde</th><th>Hasta</th><th>Duración</th></tr>
+  {% for p in periodos %}<tr><td>{{ p.inicio|date:"d/m/Y H:i" }}</td><td>{{ p.fin|date:"d/m/Y H:i" }}</td><td>{{ p.inicio|timesince:p.fin }}</td></tr>{% endfor %}
+</table>
+{% endif %}
+{% endblock %}
