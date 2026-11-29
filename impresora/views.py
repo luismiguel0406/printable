@@ -7,6 +7,7 @@ from .models import Impresora
 from .servicios import marcar_predeterminada, sincronizar_impresoras
 
 
+@solo_dueno
 def lista(request):
     return render(request, "impresora/lista.html", {"impresoras": Impresora.objects.all()})
 
@@ -32,6 +33,7 @@ def predeterminada(request, pk):
 
 
 @require_POST
+@solo_dueno
 def buscar(request):
     nuevas = sincronizar_impresoras()
     messages.info(

@@ -132,5 +132,4 @@ def test_empleado_no_ve_botones_de_dueno(cliente_empleado, perfil, epson):
     assert "Nuevo perfil" not in cliente_empleado.get("/perfiles/").content.decode()
     assert ">Anular<" not in cliente_empleado.get("/copias/").content.decode()
     assert "Registrar recarga" not in cliente_empleado.get("/tarifas/calibracion/").content.decode()
-    html = cliente_empleado.get("/impresoras/").content.decode()
-    assert ">Guardar<" not in html and "solo para el dueño" in html
+    assert cliente_empleado.get("/impresoras/").status_code == 403
