@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.contrib import admin
 from django.contrib.auth import views as auth_views
+from django.contrib.auth.decorators import login_not_required
 from django.views.generic import RedirectView
 from django.urls import include, path, re_path
 from django.views.static import serve
@@ -14,7 +15,7 @@ urlpatterns = [
     path("primer-uso/", primer_uso, name="primer_uso"),
     path("entrar/", auth_views.LoginView.as_view(template_name="entrar.html"), name="entrar"),
     path("salir/", auth_views.LogoutView.as_view(next_page="/"), name="salir"),
-    path("favicon.ico", RedirectView.as_view(url="/static/favicon.ico", permanent=True)),
+    path("favicon.ico", login_not_required(RedirectView.as_view(url="/static/favicon.ico", permanent=True))),
     path("perfiles/", include("perfiles.urls")),
     path("tarifas/", include("tarifas.urls")),
     path("impresoras/", include("impresora.urls")),
@@ -23,6 +24,6 @@ urlpatterns = [
     path("auditoria/", include("auditoria.urls")),
     path("", include("trabajos.urls")),
     # App local de un solo usuario: Django sirve estáticos y archivos subidos.
-    re_path(r"^static/(?P<path>.*)$", serve, {"document_root": settings.STATIC_ROOT}),
+    re_path(r"^static/(?P<path>.*)$", login_not_required(serve), {"document_root": settings.STATIC_ROOT}),
     re_path(r"^media/(?P<path>.*)$", serve, {"document_root": settings.MEDIA_ROOT}),
 ]

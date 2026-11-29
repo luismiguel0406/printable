@@ -2,6 +2,7 @@
 
 from django import forms
 from django.contrib.auth import login, password_validation
+from django.contrib.auth.decorators import login_not_required
 from django.contrib.auth.models import User
 from django.shortcuts import redirect, render
 
@@ -40,6 +41,7 @@ class PrimerUsoForm(forms.Form):
         return d
 
 
+@login_not_required
 def primer_uso(request):
     if hay_usuario():
         return redirect("/")

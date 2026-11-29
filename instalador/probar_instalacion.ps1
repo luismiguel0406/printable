@@ -18,7 +18,7 @@ function Esperar([scriptblock]$Condicion, [int]$Segundos, [string]$Que) {
     throw "Tiempo agotado esperando: $Que"
 }
 function Responde {
-    try { (Invoke-WebRequest "http://127.0.0.1:8000/" -MaximumRedirection 0 -UseBasicParsing -ErrorAction Stop).StatusCode -in 200, 302 }
+    try { (Invoke-WebRequest "http://127.0.0.1:8000/entrar/" -MaximumRedirection 0 -UseBasicParsing -ErrorAction Stop).StatusCode -in 200, 302 }
     catch { $_.Exception.Response -and [int]$_.Exception.Response.StatusCode -in 200, 302 }
 }
 

@@ -63,8 +63,9 @@ def test_impresoras_requiere_usuario(cliente_anonimo, epson, admin_user):
     assert epson.alias == "Epson fotos" and not epson.controlada
 
 
-def test_lista_de_impresoras_se_ve_sin_usuario(cliente_anonimo, epson):
-    assert cliente_anonimo.get(reverse("impresora:lista")).status_code == 200
+def test_lista_de_impresoras_pide_entrar(cliente_anonimo, epson, admin_user):
+    r = cliente_anonimo.get(reverse("impresora:lista"))
+    assert r.status_code == 302 and r.url.startswith("/entrar/")
 
 
 # 4. Impresora apagada / sin conexión no se ofrece
