@@ -5,7 +5,7 @@
 <input type="hidden" name="perfil_manual" id="id_perfil_manual" value="{% if manual %}1{% else %}0{% endif %}" hx-swap-oob="true">
 {% endif %}
 <p id="motivo" hx-swap-oob="true" class="sugerencia">{% if motivo %}{{ motivo }}{% if manual %} (elegido a mano){% endif %}{% endif %}</p>
-<div class="tarjeta">
+<div class="tarjeta tarjeta-precio">
 {% if error %}
   <p class="error" style="margin:0">{{ error }}</p>
 {% elif est %}
@@ -13,18 +13,22 @@
   <div class="total">RD$ {{ est.total }}</div>
   <small>{{ est.detalles|length }} página{{ est.detalles|length|pluralize }} × {{ est.copias }} copia{{ est.copias|pluralize }}, perfil {{ perfil.nombre }}</small>
   {% if tarifas_en_cero %}<div class="aviso">Los precios de este perfil están en 0, por eso sale RD$ 0. Llénalos en <a href="{% url 'perfiles:editar' perfil.pk %}#precios">el perfil</a>.</div>{% endif %}
-  <table style="margin:1rem 0">
-    <tr><th>Pág.</th><th>Tramo</th><th class="numero">% tinta</th><th class="numero">Precio</th>{% if user.is_superuser %}<th class="numero" title="Tinta + papel, según Tarifas. Solo lo ves tú.">Costo aprox.</th>{% endif %}</tr>
+  <div class="tabla-paginas">
+  <table>
+    <thead><tr><th>Pág.</th><th>Tramo</th><th class="numero">Tinta</th><th class="numero">Precio</th>{% if user.is_superuser %}<th class="numero" title="Costo aprox. de tinta + papel, según Tarifas. Solo lo ves tú.">Costo</th>{% endif %}</tr></thead>
+    <tbody>
     {% for det, uri, color in miniaturas %}
     <tr>
       <td>{{ det.numero }}</td>
-      <td>{{ det.tramo }} <small>({{ det.con_color|yesno:"color,negro" }})</small></td>
+      <td><span class="punto-tabla {% if det.con_color %}punto-color{% endif %}" title="{{ det.con_color|yesno:'Color,Negro' }}"></span>{{ det.tramo }}</td>
       <td class="numero">{{ det.porcentaje|floatformat:0 }}&nbsp;%</td>
       <td class="numero">{{ det.precio.precio }}</td>
       {% if user.is_superuser %}<td class="numero">{% if det.precio.costo is not None %}{{ det.precio.costo|floatformat:2 }}{% else %}—{% endif %}</td>{% endif %}
     </tr>
     {% endfor %}
+    </tbody>
   </table>
+  </div>
   <form method="post" action="{% url 'trabajos:confirmar' trabajo.pk %}"
         onsubmit="this.querySelector('button').disabled=true">{% csrf_token %}
     <input type="hidden" name="huella" value="{{ trabajo.huella }}">
@@ -32,13 +36,18 @@
   </form>
 {% endif %}
 </div>
+<div id="vista-previa" hx-swap-oob="true">
 {% if est and not error %}
-<div class="miniaturas-precio">
-  {% for det, uri, color in miniaturas %}
-  <figure style="margin:0;text-align:center">
-    <img src="{{ uri }}" alt="Página {{ det.numero }} tal como se imprimirá">
-    <figcaption><small>Pág. {{ det.numero }}, {% if det.con_color %}<b class="etq-color">Color</b>{% else %}<span>B/N</span>{% endif %} · {{ det.tramo }}, RD$ {{ det.precio.precio }}</small></figcaption>
-  </figure>
-  {% endfor %}
-</div>
+<details class="tarjeta vista-previa" open>
+  <summary><b>Así se imprimirá</b> <small>en {{ perfil.nombre }}, con la escala elegida</small></summary>
+  <div class="tira-previa">
+    {% for det, uri, color in miniaturas %}
+    <figure>
+      <img src="{{ uri }}" alt="Página {{ det.numero }} tal como se imprimirá">
+      <figcaption><small>{{ det.numero }} · {% if det.con_color %}<b class="etq-color">Color</b>{% else %}<span>B/N</span>{% endif %} · RD$ {{ det.precio.precio }}</small></figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+</details>
 {% endif %}
+</div>

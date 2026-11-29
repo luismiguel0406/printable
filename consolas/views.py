@@ -72,11 +72,31 @@ def extender(request, pk):
 
 
 @require_POST
+def restar(request, pk):
+    alquiler = get_object_or_404(Alquiler, pk=pk, estado="activo")
+    minutos = servicios.minutos_validos(request.POST.get("minutos"))
+    if minutos is None:
+        messages.error(request, "Elige un tiempo en bloques de 30 minutos.")
+    else:
+        antes = alquiler.total
+        if not servicios.restar(alquiler, minutos):
+            messages.error(request, f"{alquiler.consola}: el alquiler debe quedar con al menos 30 minutos. Si ya no juegan, usa Terminar.")
+        else:
+            messages.info(request, f"{alquiler.consola}: −{minutos} min, devuelve RD$ {antes - alquiler.total:,.2f}")
+            return redirect(f"{reverse('consolas:lista')}?evento=restar&alquiler={alquiler.pk}&minutos={minutos}")
+    return redirect("consolas:lista")
+
+
+@require_POST
 def terminar(request, pk):
     alquiler = get_object_or_404(Alquiler, pk=pk, estado="activo")
     servicios.terminar(alquiler)
-    messages.info(request, f"{alquiler.consola} quedó libre.")
-    return redirect("consolas:lista")
+    if alquiler.minutos == 0:
+        messages.info(request, f"{alquiler.consola} quedó libre. Terminó en los primeros 2 minutos: no se cobra.")
+    else:
+        messages.info(request, f"{alquiler.consola} quedó libre. Se cobran {alquiler.minutos} min: RD$ {alquiler.total:,.2f}")
+    # El navegador muestra el «GAME OVER» aunque se termine antes de tiempo.
+    return redirect(f"{reverse('consolas:lista')}?evento=terminar&consola={alquiler.consola_id}")
 
 
 @solo_dueno

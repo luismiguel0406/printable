@@ -61,6 +61,15 @@
     nota(ctx, 1319, t + 0.07, 0.35, "square", 0.1);
   }
 
+  function sonidoPerder() {
+    const ctx = listo(); if (!ctx) return;
+    const t = ctx.currentTime + 0.03;
+    // Moneda que se pierde: dos notas que caen y un golpe grave (original).
+    nota(ctx, 784, t, 0.08, "square", 0.1);
+    nota(ctx, 523, t + 0.09, 0.3, "square", 0.1, 262);
+    nota(ctx, 110, t + 0.36, 0.18, "triangle", 0.22);
+  }
+
   function pitido(final) {
     const ctx = listo(); if (!ctx) return;
     nota(ctx, final ? 1175 : 880, ctx.currentTime + 0.01, final ? 0.18 : 0.06, "square", 0.07);
@@ -112,12 +121,13 @@
   function mostrarAviso(tarjeta, clase, html, duracion) {
     const caja = tarjeta && tarjeta.querySelector(".aviso-evento");
     if (!caja) return;
+    clearTimeout(caja._fin);  // un aviso nuevo no se borra con el temporizador del anterior
     caja.className = "aviso-evento";
     void caja.offsetWidth;  // reinicia la animación
     caja.innerHTML = html;
     caja.style.animationDuration = `${duracion}ms`;
-    caja.classList.add(clase);
-    setTimeout(() => { caja.className = "aviso-evento"; caja.innerHTML = ""; }, duracion);
+    clase.split(" ").forEach(c => caja.classList.add(c));
+    caja._fin = setTimeout(() => { caja.className = "aviso-evento"; caja.innerHTML = ""; }, duracion);
   }
 
   function tarjetaDe(alquiler) {
@@ -128,20 +138,50 @@
   // Avisos que llegan en la URL después de iniciar o extender.
   function evento() {
     const params = new URLSearchParams(location.search);
-    const tipo = params.get("evento"), alquiler = params.get("alquiler");
-    if (!tipo || !alquiler) return;
+    const tipo = params.get("evento"), alquiler = params.get("alquiler"), consola = params.get("consola");
+    if (!tipo || !(alquiler || consola)) return;
     history.replaceState(null, "", location.pathname);
+    if (tipo === "terminar") {
+      // Terminado antes de tiempo: la tarjeta ya está libre, pero igual cae el «GAME OVER».
+      const t = document.querySelector(`.consola[data-consola="${CSS.escape(consola)}"]`);
+      mostrarAviso(t, "fin", "GAME OVER", 2800);
+      gameOver();
+      return;
+    }
     const tarjeta = tarjetaDe(alquiler);
     if (tipo === "inicio") {
-      mostrarAviso(tarjeta, "listo", "READY?", 900);
+      // «READY?» y, justo cuando desaparece, «GO!».
+      mostrarAviso(tarjeta, "listo", "READY?", 1000);
       sonidoInicio();
-      setTimeout(() => mostrarAviso(tarjeta, "listo", "GO!", 1000), 850);
+      setTimeout(() => mostrarAviso(tarjeta, "listo go", "GO!", 900), 1050);
+    } else if (tipo === "restar") {
+      const minutos = parseInt(params.get("minutos"), 10) || 0;
+      mostrarAviso(tarjeta, "perder", `<span><span class="moneda-icono moneda-perdida"></span>−${minutos} MIN</span>`, 1300);
+      if (tarjeta) {
+        tarjeta.classList.remove("golpe"); void tarjeta.offsetWidth; tarjeta.classList.add("golpe");
+        setTimeout(() => tarjeta.classList.remove("golpe"), 600);
+      }
+      sonidoPerder();
     } else if (tipo === "extender") {
       const minutos = parseInt(params.get("minutos"), 10) || 0;
       mostrarAviso(tarjeta, "moneda", `<span><span class="moneda-icono"></span>+${minutos} MIN</span>`, 1300);
       sonidoMoneda();
     }
   }
+
+  // Vista grande: clic en una consola (fuera de los botones) la abre en pantalla completa.
+  const grande = document.getElementById("consola-grande");
+  document.getElementById("tarjetas").addEventListener("click", e => {
+    const tarjeta = e.target.closest(".consola");
+    if (!tarjeta || e.target.closest("form, button, a")) return;
+    const copia = tarjeta.cloneNode(true);
+    copia.classList.add("grande");
+    copia.querySelectorAll(".consola-botones, .aviso-evento").forEach(n => n.remove());
+    grande.querySelector(".grande-contenido").replaceChildren(copia);
+    grande.showModal();
+    tic();
+  });
+  grande.addEventListener("click", e => { if (e.target === grande || e.target.closest(".cerrar-grande")) grande.close(); });
 
   document.getElementById("probar-sonido").addEventListener("click", gameOver);
   aviso.querySelector("button").addEventListener("click", () => { contexto(); aviso.hidden = true; });

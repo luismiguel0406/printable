@@ -8,6 +8,7 @@ urlpatterns = [
     path("tarjetas/", views.tarjetas, name="tarjetas"),
     path("<int:pk>/iniciar/", views.iniciar, name="iniciar"),
     path("alquiler/<int:pk>/extender/", views.extender, name="extender"),
+    path("alquiler/<int:pk>/restar/", views.restar, name="restar"),
     path("alquiler/<int:pk>/terminar/", views.terminar, name="terminar"),
     path("alquiler/<int:pk>/cancelar/", views.cancelar, name="cancelar"),
     path("administrar/", views.administrar, name="administrar"),

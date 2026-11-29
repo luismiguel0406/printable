@@ -72,6 +72,7 @@ def test_extender_un_alquiler_vencido_cuenta_desde_ahora(client, ps):
 def test_terminar_libera(cliente_empleado, ps):
     iniciar(cliente_empleado, ps, 60)
     a = Alquiler.objects.get()
+    Alquiler.objects.filter(pk=a.pk).update(inicio=timezone.now() - timedelta(minutes=50))
     cliente_empleado.post(reverse("consolas:terminar", args=[a.pk]))
     a.refresh_from_db()
     assert a.estado == "terminado" and a.terminado_en and a.total == Decimal("100")
@@ -164,3 +165,87 @@ def test_libre_muestra_press_start(client, ps):
 
 def test_libre_no_tiene_lineas_de_tv(client, ps):
     assert "tv-lineas" not in client.get(reverse("consolas:lista")).content.decode()
+
+
+def test_restar_quita_tiempo_y_cobro(client, ps):
+    iniciar(client, ps, 90)
+    a = Alquiler.objects.get()
+    fin = a.fin
+    r = client.post(reverse("consolas:restar", args=[a.pk]), {"minutos": 30})
+    a.refresh_from_db()
+    assert a.minutos == 60 and a.total == Decimal("100") and fin - a.fin == timedelta(minutes=30)
+    assert r.url == f"/consolas/?evento=restar&alquiler={a.pk}&minutos=30"
+
+
+def test_restar_no_baja_de_30_minutos(client, ps):
+    iniciar(client, ps, 30)
+    a = Alquiler.objects.get()
+    r = client.post(reverse("consolas:restar", args=[a.pk]), {"minutos": 30}, follow=True)
+    a.refresh_from_db()
+    assert a.minutos == 30 and a.total == Decimal("60") and "Terminar" in r.content.decode()
+    assert "al menos 30 minutos" in r.content.decode()
+
+
+def test_empleado_puede_restar(cliente_empleado, ps):
+    iniciar(cliente_empleado, ps, 60)
+    a = Alquiler.objects.get()
+    assert "−30 min" in cliente_empleado.get(reverse("consolas:lista")).content.decode()
+    assert cliente_empleado.post(reverse("consolas:restar", args=[a.pk]), {"minutos": 30}).status_code == 302
+    a.refresh_from_db()
+    assert a.minutos == 30
+
+
+def test_consola_libre_sin_etiqueta_libre(client, ps):
+    html = client.get(reverse("consolas:lista")).content.decode()
+    assert "consola-libre" not in html and "PRESS START" in html
+
+
+def test_terminar_avisa_al_navegador_para_el_game_over(client, ps):
+    iniciar(client, ps, 60)
+    a = Alquiler.objects.get()
+    r = client.post(reverse("consolas:terminar", args=[a.pk]))
+    assert r.url == f"/consolas/?evento=terminar&consola={ps.pk}"
+
+
+def _terminar_tras(client, ps, contratados, transcurrido):
+    iniciar(client, ps, contratados)
+    a = Alquiler.objects.get()
+    ahora = timezone.now()
+    Alquiler.objects.filter(pk=a.pk).update(inicio=ahora - transcurrido, fin=ahora - transcurrido + timedelta(minutes=contratados))
+    r = client.post(reverse("consolas:terminar", args=[a.pk]), follow=True)
+    a.refresh_from_db()
+    return a, r.content.decode()
+
+
+@pytest.mark.parametrize("transcurrido,minutos,total", [
+    (timedelta(seconds=90), 0, "0"),          # dentro de los 2 minutos de gracia
+    (timedelta(minutes=25), 30, "60"),
+    (timedelta(minutes=32), 30, "60"),        # 2 min de tolerancia sobre el bloque
+    (timedelta(minutes=33), 60, "100"),
+    (timedelta(minutes=95), 120, "200"),
+])
+def test_terminar_antes_cobra_lo_transcurrido_en_bloques_de_30(client, ps, transcurrido, minutos, total):
+    a, html = _terminar_tras(client, ps, 180, transcurrido)
+    assert a.estado == "terminado" and a.minutos == minutos and a.total == Decimal(total)
+
+
+def test_terminar_antes_no_cobra_mas_de_lo_contratado(client, ps):
+    a, _ = _terminar_tras(client, ps, 60, timedelta(minutes=59))
+    assert a.minutos == 60 and a.total == Decimal("100")
+
+
+def test_terminar_ya_vencido_cobra_todo(client, ps):
+    a, _ = _terminar_tras(client, ps, 30, timedelta(minutes=45))
+    assert a.minutos == 30 and a.total == Decimal("60")
+
+
+def test_terminar_antes_pasa_a_hoy_en_caja(client, ps):
+    from trabajos.resumen import resumen_del_dia
+
+    _terminar_tras(client, ps, 120, timedelta(minutes=20))
+    assert resumen_del_dia().consolas == Decimal("60")
+
+
+def test_terminar_en_la_gracia_avisa_que_no_se_cobra(client, ps):
+    _, html = _terminar_tras(client, ps, 60, timedelta(seconds=60))
+    assert "no se cobra" in html

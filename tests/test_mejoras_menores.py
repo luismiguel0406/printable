@@ -139,3 +139,16 @@ def test_bloqueo_repetido_tras_vaciarse_la_cola(db, epson, controlador_falso, tm
 
 def test_menu_sin_calibracion(client):
     assert "/tarifas/calibracion/" not in client.get("/").content.decode()
+
+
+def test_menu_lateral_con_iconos(client):
+    html = client.get("/").content.decode()
+    nav = html[html.index("<nav"):html.index("</nav>")]
+    assert nav.count('class="icono"') == nav.count("<a ") == 8
+
+
+def test_consolas_tiene_vista_grande(client):
+    from django.urls import reverse
+
+    html = client.get(reverse("consolas:lista")).content.decode()
+    assert '<dialog id="consola-grande"' in html
