@@ -138,9 +138,16 @@
   // Avisos que llegan en la URL después de iniciar o extender.
   function evento() {
     const params = new URLSearchParams(location.search);
-    const tipo = params.get("evento"), alquiler = params.get("alquiler");
-    if (!tipo || !alquiler) return;
+    const tipo = params.get("evento"), alquiler = params.get("alquiler"), consola = params.get("consola");
+    if (!tipo || !(alquiler || consola)) return;
     history.replaceState(null, "", location.pathname);
+    if (tipo === "terminar") {
+      // Terminado antes de tiempo: la tarjeta ya está libre, pero igual cae el «GAME OVER».
+      const t = document.querySelector(`.consola[data-consola="${CSS.escape(consola)}"]`);
+      mostrarAviso(t, "fin", "GAME OVER", 2800);
+      gameOver();
+      return;
+    }
     const tarjeta = tarjetaDe(alquiler);
     if (tipo === "inicio") {
       // «READY?» y, justo cuando desaparece, «GO!».

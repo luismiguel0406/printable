@@ -93,7 +93,8 @@ def terminar(request, pk):
     alquiler = get_object_or_404(Alquiler, pk=pk, estado="activo")
     servicios.terminar(alquiler)
     messages.info(request, f"{alquiler.consola} quedó libre.")
-    return redirect("consolas:lista")
+    # El navegador muestra el «GAME OVER» aunque se termine antes de tiempo.
+    return redirect(f"{reverse('consolas:lista')}?evento=terminar&consola={alquiler.consola_id}")
 
 
 @solo_dueno

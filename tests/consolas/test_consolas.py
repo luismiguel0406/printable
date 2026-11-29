@@ -197,3 +197,10 @@ def test_empleado_no_puede_restar(cliente_empleado, client, ps):
 def test_consola_libre_sin_etiqueta_libre(client, ps):
     html = client.get(reverse("consolas:lista")).content.decode()
     assert "consola-libre" not in html and "PRESS START" in html
+
+
+def test_terminar_avisa_al_navegador_para_el_game_over(client, ps):
+    iniciar(client, ps, 60)
+    a = Alquiler.objects.get()
+    r = client.post(reverse("consolas:terminar", args=[a.pk]))
+    assert r.url == f"/consolas/?evento=terminar&consola={ps.pk}"

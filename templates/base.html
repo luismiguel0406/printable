@@ -157,6 +157,10 @@
                     font-family:"Press Start 2P", monospace; font-size:1.8rem; color:#fff; text-align:center; line-height:1.4; }
     .aviso-evento.listo { animation:aviso-listo 1.6s ease-out both; text-shadow:0 0 8px var(--cian), 0 0 26px var(--cian); background:rgba(5,6,12,.6); }
     .aviso-evento.listo.go { color:#b6ffcf; text-shadow:0 0 8px #39e66b, 0 0 26px #39e66b; }
+    .aviso-evento.fin { opacity:1; font-size:2rem; color:#ff4f7b; background:rgba(5,6,12,.78);
+                        text-shadow:3px 0 #00e5ff, -3px 0 #ff00c8, 0 0 20px #ff4f7b;
+                        animation:caer .7s cubic-bezier(.3,1.6,.5,1) both, glitch 2.4s steps(1) .7s infinite;
+                        animation-duration:.7s, 2.4s !important; }
     .aviso-evento.perder { animation:aviso-perder 1.3s ease-in both; color:#ff6b81; text-shadow:0 0 8px #ff3b5c, 0 0 24px #ff3b5c; }
     @keyframes aviso-perder { 0% { opacity:0; transform:translateY(-30px) scale(1.2); } 20% { opacity:1; transform:translateY(0) scale(1); }
                               60% { opacity:1; transform:translateY(10px) rotate(-3deg); } 100% { opacity:0; transform:translateY(80px) rotate(8deg); } }
