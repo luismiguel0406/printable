@@ -153,3 +153,11 @@ def test_pantalla_imprimir_tiene_indicadores_de_carga(client, trabajo_cuatro_pag
     html = client.get(f"/?trabajo={trabajo_cuatro_paginas.pk}").content.decode()
     assert 'id="barra-carga"' in html and 'hx-indicator="#calculando"' in html and 'id="calculando"' in html
     assert 'data-cargando="Preparando el archivo' in html
+
+
+def test_panel_de_precio_compacto_y_vista_previa_aparte(client, trabajo_cuatro_paginas, perfil):
+    html = estimar(client, trabajo_cuatro_paginas, perfil).content.decode()
+    assert 'class="tabla-paginas"' in html and "(negro)" not in html
+    assert 'id="vista-previa" hx-swap-oob="true"' in html and "Así se imprimirá" in html
+    assert 'class="miniaturas-precio"' not in html  # ya no van debajo del total
+    assert 'id="vista-previa"' in client.get(f"/?trabajo={trabajo_cuatro_paginas.pk}").content.decode()

@@ -175,15 +175,29 @@
     .pagina-elegible.apagada { border-color:var(--borde); opacity:.4; }
 
     /* Pantalla Imprimir: opciones a la izquierda, precio siempre visible a la derecha */
-    .imprimir-rejilla { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:1.5rem; align-items:start; }
+    .imprimir-rejilla { display:grid; grid-template-columns:minmax(0,1fr) 380px; gap:1.5rem; align-items:start; }
     .panel-precio { position:sticky; top:1.5rem; }
+    /* El total y el botón Imprimir siempre a la vista; la lista de páginas se desplaza por dentro. */
+    .tarjeta-precio { display:flex; flex-direction:column; max-height:calc(100vh - 3rem); }
+    .tabla-paginas { overflow:auto; flex:1 1 auto; min-height:4rem; margin:.8rem -.4rem 1rem; padding:0 .4rem;
+                     border-top:1px solid var(--borde); border-bottom:1px solid var(--borde); }
+    .tabla-paginas table { margin:0; font-size:.88rem; }
+    .tabla-paginas th { position:sticky; top:0; background:var(--superficie); z-index:1; }
+    .tabla-paginas td, .tabla-paginas th { padding:.35rem .3rem; }
+    .tabla-paginas td, .tabla-paginas th { white-space:nowrap; }
+    .punto-tabla { display:inline-block; width:.55rem; height:.55rem; border-radius:50%; margin-right:.4rem;
+                   background:var(--texto-suave, #8b949e); vertical-align:.05em; }
+    .punto-tabla.punto-color { background:conic-gradient(var(--cian) 0 33%, var(--magenta) 0 66%, var(--amarillo) 0); }
+    .vista-previa { margin-top:1.25rem; }
+    .vista-previa summary { cursor:pointer; }
+    .tira-previa { display:flex; gap:.7rem; overflow-x:auto; padding:.7rem 0 .3rem; }
+    .tira-previa figure { margin:0; text-align:center; flex:0 0 auto; }
+    .tira-previa img { height:150px; width:auto; display:block; margin:0 auto .3rem; box-shadow:0 2px 8px rgba(0,0,0,.35); }
     .panel-precio .tarjeta { border-top:0; padding-top:1.4rem; position:relative; overflow:hidden; }
     .panel-precio .tarjeta::before { content:""; position:absolute; inset:0 0 auto 0; height:4px;
       background:linear-gradient(90deg,var(--cian) 0 25%,var(--magenta) 25% 50%,var(--amarillo) 50% 75%,var(--tinta-negra) 75%); }
     .total { font-size:2.4rem; font-weight:700; line-height:1.1; font-variant-numeric:tabular-nums; margin:.2rem 0 1rem; }
     .boton-imprimir { width:100%; font-size:1.1rem; padding:.8rem 1rem; }
-    .miniaturas-precio { display:flex; gap:.6rem; flex-wrap:wrap; margin-top:1rem; }
-    .miniaturas-precio img { height:150px; border-radius:3px; background:#fff; }
     .zona-subida { display:block; border:2px dashed var(--borde); border-radius:var(--radio); padding:1.4rem; text-align:center;
       cursor:pointer; font-weight:400; color:var(--texto-suave); margin:0; background:var(--superficie); }
     .zona-subida:hover, .zona-subida.encima { border-color:var(--cian); color:var(--texto); }
