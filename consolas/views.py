@@ -71,7 +71,6 @@ def extender(request, pk):
     return redirect("consolas:lista")
 
 
-@solo_dueno
 @require_POST
 def restar(request, pk):
     alquiler = get_object_or_404(Alquiler, pk=pk, estado="activo")
@@ -92,7 +91,10 @@ def restar(request, pk):
 def terminar(request, pk):
     alquiler = get_object_or_404(Alquiler, pk=pk, estado="activo")
     servicios.terminar(alquiler)
-    messages.info(request, f"{alquiler.consola} quedó libre.")
+    if alquiler.minutos == 0:
+        messages.info(request, f"{alquiler.consola} quedó libre. Terminó en los primeros 2 minutos: no se cobra.")
+    else:
+        messages.info(request, f"{alquiler.consola} quedó libre. Se cobran {alquiler.minutos} min: RD$ {alquiler.total:,.2f}")
     # El navegador muestra el «GAME OVER» aunque se termine antes de tiempo.
     return redirect(f"{reverse('consolas:lista')}?evento=terminar&consola={alquiler.consola_id}")
 

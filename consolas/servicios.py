@@ -1,3 +1,4 @@
+import math
 from datetime import timedelta
 from decimal import Decimal
 
@@ -60,7 +61,27 @@ def restar(alquiler: Alquiler, minutos: int) -> bool:
     return True
 
 
+GRACIA = timedelta(minutes=2)  # terminar dentro de esto no se cobra; también es la tolerancia de cada bloque
+
+
+def minutos_a_cobrar(transcurrido: timedelta, contratados: int) -> int:
+    """Al terminar antes de tiempo: bloques de 30 min hacia arriba, con 2 min de tolerancia, sin pasar de lo contratado."""
+    if transcurrido <= GRACIA:
+        return 0
+    minutos = int(transcurrido.total_seconds() // 60) - int(GRACIA.total_seconds() // 60)  # minutos completos
+    bloques = max(1, math.ceil(minutos / BLOQUE))
+    return min(bloques * BLOQUE, contratados)
+
+
 def terminar(alquiler: Alquiler, estado: str = "terminado") -> None:
+    ahora = timezone.now()
+    campos = ["estado", "terminado_en"]
+    if estado == "terminado" and ahora < alquiler.fin:
+        # Se cobra solo lo jugado: eso es lo que pasa a «Hoy en caja».
+        alquiler.minutos = minutos_a_cobrar(ahora - alquiler.inicio, alquiler.minutos)
+        alquiler.total = precio_por_minutos(alquiler.consola, alquiler.minutos) if alquiler.minutos else Decimal("0")
+        alquiler.fin = ahora
+        campos += ["minutos", "total", "fin"]
     alquiler.estado = estado
-    alquiler.terminado_en = timezone.now()
-    alquiler.save(update_fields=["estado", "terminado_en"])
+    alquiler.terminado_en = ahora
+    alquiler.save(update_fields=campos)
