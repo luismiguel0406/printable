@@ -12,11 +12,12 @@
       <div class="fila consola-botones">
         <form method="post" action="{% url 'consolas:extender' a.pk %}">{% csrf_token %}<input type="hidden" name="minutos" value="30"><button class="secundario">+30 min</button></form>
         <form method="post" action="{% url 'consolas:extender' a.pk %}">{% csrf_token %}<input type="hidden" name="minutos" value="60"><button class="secundario">+1 h</button></form>
+        {% if user.is_superuser and a.minutos > 30 %}<form method="post" action="{% url 'consolas:restar' a.pk %}">{% csrf_token %}<input type="hidden" name="minutos" value="30"><button class="secundario restar">−30 min</button></form>{% endif %}
         <form method="post" action="{% url 'consolas:terminar' a.pk %}">{% csrf_token %}<button>Terminar</button></form>
         {% if user.is_superuser %}<form method="post" action="{% url 'consolas:cancelar' a.pk %}" onsubmit="return confirm('¿Cancelar este alquiler? No contará en la caja.')">{% csrf_token %}<button class="peligro">Cancelar</button></form>{% endif %}
       </div>
     {% else %}
-      <span class="consola-libre">Libre</span> <span class="press-start" aria-hidden="true">PRESS START</span>
+      <span class="press-start" aria-hidden="true">PRESS START</span>
       <div class="fila consola-botones">
         {% for minutos, texto, precio in t.opciones %}
         <form method="post" action="{% url 'consolas:iniciar' c.pk %}">{% csrf_token %}<input type="hidden" name="minutos" value="{{ minutos }}"><button>{{ texto }} · RD$ {{ precio|floatformat:2 }}</button></form>

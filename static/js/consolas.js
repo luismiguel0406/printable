@@ -61,6 +61,15 @@
     nota(ctx, 1319, t + 0.07, 0.35, "square", 0.1);
   }
 
+  function sonidoPerder() {
+    const ctx = listo(); if (!ctx) return;
+    const t = ctx.currentTime + 0.03;
+    // Moneda que se pierde: dos notas que caen y un golpe grave (original).
+    nota(ctx, 784, t, 0.08, "square", 0.1);
+    nota(ctx, 523, t + 0.09, 0.3, "square", 0.1, 262);
+    nota(ctx, 110, t + 0.36, 0.18, "triangle", 0.22);
+  }
+
   function pitido(final) {
     const ctx = listo(); if (!ctx) return;
     nota(ctx, final ? 1175 : 880, ctx.currentTime + 0.01, final ? 0.18 : 0.06, "square", 0.07);
@@ -138,6 +147,14 @@
       mostrarAviso(tarjeta, "listo", "READY?", 1000);
       sonidoInicio();
       setTimeout(() => mostrarAviso(tarjeta, "listo go", "GO!", 900), 1050);
+    } else if (tipo === "restar") {
+      const minutos = parseInt(params.get("minutos"), 10) || 0;
+      mostrarAviso(tarjeta, "perder", `<span><span class="moneda-icono moneda-perdida"></span>−${minutos} MIN</span>`, 1300);
+      if (tarjeta) {
+        tarjeta.classList.remove("golpe"); void tarjeta.offsetWidth; tarjeta.classList.add("golpe");
+        setTimeout(() => tarjeta.classList.remove("golpe"), 600);
+      }
+      sonidoPerder();
     } else if (tipo === "extender") {
       const minutos = parseInt(params.get("minutos"), 10) || 0;
       mostrarAviso(tarjeta, "moneda", `<span><span class="moneda-icono"></span>+${minutos} MIN</span>`, 1300);

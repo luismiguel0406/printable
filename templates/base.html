@@ -124,7 +124,6 @@
     .consola.ocupada::after { background:rgba(10,14,20,.25); }
     .consola-contenido { position:relative; z-index:1; padding:1rem 1.1rem; color:#f1f4f8; }
     .consola h3 { margin:0 0 .3rem; font-size:1.25rem; text-shadow:0 1px 3px rgba(0,0,0,.6); }
-    .consola-libre { display:inline-block; background:var(--cian); color:var(--texto-boton); font-weight:700; font-size:.85rem; border-radius:999px; padding:.1rem .6rem; }
     .consola-botones { gap:.5rem; margin-top:.75rem; }
     .consola-botones form { margin:0; }
     .consola-botones button { padding:.45rem .75rem; font-size:.92rem; }
@@ -137,7 +136,7 @@
     @font-face { font-family:"Press Start 2P"; src:url("/static/fonts/press-start-2p-latin-400-normal.woff2") format("woff2"); font-display:swap; }
     .consola { transition:transform .2s, box-shadow .2s, border-color .2s; }
     .consola:hover { transform:translateY(-3px); border-color:var(--cian); box-shadow:0 0 0 1px var(--cian), 0 0 22px color-mix(in srgb, var(--cian) 55%, transparent); }
-    .press-start { font-family:"Press Start 2P", monospace; font-size:.7rem; color:#fff; margin-left:.4rem; text-shadow:0 0 6px var(--cian); animation:parpadeo-suave 2.6s ease-in-out infinite; }
+    .press-start { font-family:"Press Start 2P", monospace; font-size:.8rem; color:#fff; display:inline-block; margin:.2rem 0 .3rem; text-shadow:0 0 6px var(--cian); animation:parpadeo-suave 2.6s ease-in-out infinite; }
     @keyframes parpadeo-suave { 0%,100% { opacity:1; } 50% { opacity:.15; } }
     .contador { font-family:"Press Start 2P", monospace; font-weight:400; font-size:2.3rem; letter-spacing:.04em; margin:.7rem 0 .5rem;
                 color:#eafffb; text-shadow:0 0 4px var(--cian), 0 0 14px var(--cian), 0 0 28px color-mix(in srgb, var(--cian) 60%, transparent); }
@@ -158,6 +157,14 @@
                     font-family:"Press Start 2P", monospace; font-size:1.8rem; color:#fff; text-align:center; line-height:1.4; }
     .aviso-evento.listo { animation:aviso-listo 1.6s ease-out both; text-shadow:0 0 8px var(--cian), 0 0 26px var(--cian); background:rgba(5,6,12,.6); }
     .aviso-evento.listo.go { color:#b6ffcf; text-shadow:0 0 8px #39e66b, 0 0 26px #39e66b; }
+    .aviso-evento.perder { animation:aviso-perder 1.3s ease-in both; color:#ff6b81; text-shadow:0 0 8px #ff3b5c, 0 0 24px #ff3b5c; }
+    @keyframes aviso-perder { 0% { opacity:0; transform:translateY(-30px) scale(1.2); } 20% { opacity:1; transform:translateY(0) scale(1); }
+                              60% { opacity:1; transform:translateY(10px) rotate(-3deg); } 100% { opacity:0; transform:translateY(80px) rotate(8deg); } }
+    .aviso-evento .moneda-icono.moneda-perdida { background:#9aa3ad; box-shadow:inset -4px 0 #5f6770, 0 0 10px #ff3b5c; animation:girar .2s linear infinite; }
+    .consola.golpe { animation:golpe .5s; }
+    .consola.golpe .vida-relleno { background-color:#ff3b5c; box-shadow:0 0 12px #ff3b5c; }
+    @keyframes golpe { 10%,50%,90% { transform:translateX(-6px); } 30%,70% { transform:translateX(6px); } }
+    .consola-botones .restar { color:#ff8a9b; border-color:color-mix(in srgb, #ff3b5c 45%, var(--borde)); }
     .aviso-evento.moneda { animation:aviso-moneda 1.3s ease-out both; color:#ffe14d; text-shadow:0 0 8px #ffb800, 0 0 24px #ffb800; }
     @keyframes aviso-listo { 0% { opacity:0; transform:scale(2.2); } 15%,85% { opacity:1; transform:scale(1); } 100% { opacity:0; } }
     @keyframes aviso-moneda { 0% { opacity:0; transform:translateY(40px) scale(.6); } 25% { opacity:1; transform:translateY(0) scale(1.15); } 70% { opacity:1; transform:translateY(-20px) scale(1); } 100% { opacity:0; transform:translateY(-70px); } }
@@ -181,8 +188,8 @@
     .cerrar-grande { position:absolute; top:.8rem; right:.8rem; z-index:10; font-size:1.1rem; padding:.3rem .7rem; }
     @media (prefers-reduced-motion: reduce) {
       .consola, .consola:hover { transform:none; }
-      .press-start, .vida .vida-relleno, .consola.terminado .contador, .aviso-evento, .aviso-evento .moneda-icono { animation:none !important; }
-      .aviso-evento.listo, .aviso-evento.moneda { opacity:1; }
+      .consola.golpe, .press-start, .vida .vida-relleno, .consola.terminado .contador, .aviso-evento, .aviso-evento .moneda-icono { animation:none !important; }
+      .aviso-evento.listo, .aviso-evento.moneda, .aviso-evento.perder { opacity:1; }
     }
     .consola-miniatura { height:140px; border-radius:var(--radio-control); background:var(--imagen) center/cover no-repeat; margin-bottom:.5rem; }
     .numero { font-variant-numeric:tabular-nums; text-align:right; }

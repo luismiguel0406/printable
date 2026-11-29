@@ -71,6 +71,23 @@ def extender(request, pk):
     return redirect("consolas:lista")
 
 
+@solo_dueno
+@require_POST
+def restar(request, pk):
+    alquiler = get_object_or_404(Alquiler, pk=pk, estado="activo")
+    minutos = servicios.minutos_validos(request.POST.get("minutos"))
+    if minutos is None:
+        messages.error(request, "Elige un tiempo en bloques de 30 minutos.")
+    else:
+        antes = alquiler.total
+        if not servicios.restar(alquiler, minutos):
+            messages.error(request, f"{alquiler.consola}: el alquiler debe quedar con al menos 30 minutos. Si ya no juegan, usa Terminar.")
+        else:
+            messages.info(request, f"{alquiler.consola}: −{minutos} min, devuelve RD$ {antes - alquiler.total:,.2f}")
+            return redirect(f"{reverse('consolas:lista')}?evento=restar&alquiler={alquiler.pk}&minutos={minutos}")
+    return redirect("consolas:lista")
+
+
 @require_POST
 def terminar(request, pk):
     alquiler = get_object_or_404(Alquiler, pk=pk, estado="activo")

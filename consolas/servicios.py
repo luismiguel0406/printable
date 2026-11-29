@@ -46,6 +46,20 @@ def extender(alquiler: Alquiler, minutos: int) -> None:
     alquiler.save(update_fields=["fin", "minutos", "total"])
 
 
+MINIMO = 30
+
+
+def restar(alquiler: Alquiler, minutos: int) -> bool:
+    """Quita tiempo (y lo que se cobra). No deja el alquiler en menos de 30 minutos: para eso, Terminar."""
+    if alquiler.minutos - minutos < MINIMO:
+        return False
+    alquiler.fin -= timedelta(minutes=minutos)
+    alquiler.minutos -= minutos
+    alquiler.total = precio_por_minutos(alquiler.consola, alquiler.minutos)
+    alquiler.save(update_fields=["fin", "minutos", "total"])
+    return True
+
+
 def terminar(alquiler: Alquiler, estado: str = "terminado") -> None:
     alquiler.estado = estado
     alquiler.terminado_en = timezone.now()
