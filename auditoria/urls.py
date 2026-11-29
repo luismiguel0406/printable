@@ -3,4 +3,8 @@ from django.urls import path
 from . import views
 
 app_name = "auditoria"
-urlpatterns = [path("revisar/", views.revisar, name="revisar")]
+urlpatterns = [
+    path("", views.lista, name="lista"),
+    path("revisar/", views.revisar, name="revisar"),
+    path("<int:pk>/revisar/", views.revisar_una, name="revisar_una"),
+]

@@ -199,9 +199,27 @@
       .panel-precio { position:static; }
     }
     @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+    /* — Cargando — */
+    #barra-carga { position:fixed; top:0; left:0; right:0; height:3px; z-index:1000; pointer-events:none; opacity:0;
+                   background:linear-gradient(90deg, transparent, var(--cian), var(--magenta), transparent); background-size:50% 100%;
+                   background-repeat:no-repeat; transition:opacity .2s; }
+    #barra-carga.activa { opacity:1; animation:barrido 1s linear infinite; }
+    @keyframes barrido { from { background-position:-50% 0; } to { background-position:150% 0; } }
+    .spinner { display:inline-block; width:1em; height:1em; border:2px solid currentColor; border-right-color:transparent;
+               border-radius:50%; animation:girar-spinner .7s linear infinite; vertical-align:-.15em; margin-right:.45em; }
+    @keyframes girar-spinner { to { transform:rotate(360deg); } }
+    button.cargando { opacity:.8; cursor:progress; }
+    .capa-cargando { position:absolute; inset:0; z-index:5; display:flex; align-items:flex-start; justify-content:center; gap:.2rem; padding-top:6.5rem;
+                     border-radius:inherit; background:color-mix(in srgb, var(--fondo, #0d1117) 72%, transparent);
+                     font-weight:600; pointer-events:none; }
+    .capa-cargando.htmx-indicator { opacity:0; transition:opacity .15s; }
+    .htmx-request .capa-cargando.htmx-indicator, .capa-cargando.htmx-indicator.htmx-request { opacity:1; }
+    .zona-subida.cargando { pointer-events:none; opacity:.85; }
+    @media (prefers-reduced-motion: reduce) { .spinner, #barra-carga.activa { animation-duration:2.5s; } }
   </style>
 </head>
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <div id="barra-carga" aria-hidden="true"></div>
   <aside class="lateral">
     <a class="marca" href="/"><span class="marca-tintas" aria-hidden="true"><i style="background:var(--cian)"></i><i style="background:var(--magenta)"></i><i style="background:var(--amarillo)"></i><i style="background:var(--tinta-negra)"></i></span>Printable</a>
     <nav>
@@ -213,7 +231,6 @@
       <a href="/papeleria/"{% if r|slice:":11" == "/papeleria/" %} aria-current="page"{% endif %}>Papelería</a>
       <a href="/consolas/"{% if r|slice:":10" == "/consolas/" %} aria-current="page"{% endif %}>Consolas</a>
       <a href="/historial/"{% if r == "/historial/" %} aria-current="page"{% endif %}>Historial</a>
-      <a href="/tarifas/calibracion/"{% if r|slice:":21" == "/tarifas/calibracion/" %} aria-current="page"{% endif %}>Calibración</a>
       <a href="/tarifas/"{% if r == "/tarifas/" %} aria-current="page"{% endif %}>Tarifas</a>
       {% endwith %}
     </nav>
@@ -243,9 +260,42 @@
     </div>
   </aside>
   <main>
-    {% if alertas_pendientes %}<div class="aviso aviso-bloqueo" role="alert"><strong>⚠ Hubo impresiones fuera del sistema ({{ alertas_pendientes }}).</strong> <a href="/historial/#fuera">Revisar</a></div>{% endif %}
+    {% if alertas_pendientes and not request.path|slice:":11" == "/auditoria/" %}<div class="aviso aviso-bloqueo" role="alert"><strong>⚠ Hubo impresiones fuera del sistema ({{ alertas_pendientes }}).</strong> <a href="/auditoria/">Revisar</a></div>{% endif %}
     {% if messages %}{% for m in messages %}<div class="aviso">{{ m }}</div>{% endfor %}{% endif %}
     {% block contenido %}{% endblock %}
   </main>
+<script>
+  // Cargando: barra arriba mientras haya peticiones (menos los refrescos automáticos) y botones con spinner al enviar.
+  (function () {
+    const barra = document.getElementById("barra-carga");
+    let activas = 0;
+    const automatica = e => {
+      const elt = e.detail && e.detail.elt;
+      return elt && /every/.test(elt.getAttribute("hx-trigger") || "");
+    };
+    document.body.addEventListener("htmx:beforeRequest", e => { if (!automatica(e)) { activas++; barra.classList.add("activa"); } });
+    document.body.addEventListener("htmx:afterRequest", e => {
+      if (automatica(e)) return;
+      activas = Math.max(0, activas - 1);
+      if (!activas) barra.classList.remove("activa");
+    });
+    window.marcarCargando = function (boton, texto) {
+      if (!boton || boton.classList.contains("cargando")) return;
+      boton.classList.add("cargando");
+      boton.disabled = true;
+      boton.innerHTML = `<span class="spinner" aria-hidden="true"></span>${texto || boton.dataset.cargando || "Procesando…"}`;
+      barra.classList.add("activa");
+    };
+    document.addEventListener("submit", e => {
+      const form = e.target;
+      if (form.hasAttribute("hx-post") || form.hasAttribute("hx-get")) return;
+      // Se marca después de que el navegador tome los datos del botón (name/value).
+      const boton = e.submitter || form.querySelector("button:not([type=button])");
+      setTimeout(() => window.marcarCargando(boton), 0);
+    });
+    // Al volver con «Atrás» la página puede salir de la caché con los botones bloqueados.
+    window.addEventListener("pageshow", ev => { if (ev.persisted) location.reload(); });
+  })();
+</script>
 </body>
 </html>

@@ -135,3 +135,7 @@ def test_bloqueo_repetido_tras_vaciarse_la_cola(db, epson, controlador_falso, tm
     v.revisar_colas()
     assert Bloqueo.objects.filter(tipo="bloqueo").count() == 2
     assert len(v._manejados) <= 1
+
+
+def test_menu_sin_calibracion(client):
+    assert "/tarifas/calibracion/" not in client.get("/").content.decode()

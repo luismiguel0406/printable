@@ -53,3 +53,30 @@ def test_dueno_revisa_y_banner_desaparece(client):
     r = client.post(reverse("auditoria:revisar"))
     assert r.status_code == 302
     assert BANNER not in client.get(reverse("consolas:lista")).content.decode()
+
+
+def test_banner_lleva_a_la_pantalla_de_revision(client):
+    fuera()
+    assert 'href="/auditoria/"' in client.get(reverse("consolas:lista")).content.decode()
+
+
+def test_pantalla_de_revision_lista_pendientes_con_botones(client):
+    f = fuera(1)
+    html = client.get(reverse("auditoria:lista")).content.decode()
+    assert "doc1.docx" in html and reverse("auditoria:revisar_una", args=[f.pk]) in html
+    assert "Marcar todo como revisado" in html
+
+
+def test_dueno_revisa_una_sola(client):
+    a, b = fuera(1), fuera(2)
+    r = client.post(reverse("auditoria:revisar_una", args=[a.pk]))
+    assert r.status_code == 302
+    a.refresh_from_db(); b.refresh_from_db()
+    assert a.revisado and not b.revisado
+
+
+def test_empleado_ve_la_lista_sin_botones(cliente_empleado):
+    f = fuera(1)
+    html = cliente_empleado.get(reverse("auditoria:lista")).content.decode()
+    assert "doc1.docx" in html and reverse("auditoria:revisar_una", args=[f.pk]) not in html
+    assert cliente_empleado.post(reverse("auditoria:revisar_una", args=[f.pk])).status_code == 403
