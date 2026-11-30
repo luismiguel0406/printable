@@ -29,6 +29,7 @@ jobs:
         shell: pwsh
         env:
           IMPRESORA_BACKEND: falso
+          ESCANER_BACKEND: falso
         run: |
           python -m pip install --disable-pip-version-check -r requirements-windows.txt
           python -m pytest -q -rs

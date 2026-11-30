@@ -63,6 +63,7 @@ INSTALLED_APPS = [
     "papeleria",
     "consolas",
     "auditoria",
+    "escaner",
 ]
 
 MIDDLEWARE = [
@@ -161,6 +162,8 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 TAMANO_MAXIMO_ARCHIVO = 50 * 1024 * 1024
 EXTENSIONES_PERMITIDAS = {".jpg", ".jpeg", ".png", ".pdf", ".doc", ".docx"}
 
+ESCANER_BACKEND = os.environ.get("ESCANER_BACKEND", "wia" if sys.platform == "win32" else "falso")
+CARPETA_ESCANEOS = DATOS_DIR / "escaneos"  # aquí quedan los archivos para entregar al cliente
 IMPRESORA_BACKEND = os.environ.get(
     "IMPRESORA_BACKEND", "windows" if sys.platform == "win32" else "falso"
 )
