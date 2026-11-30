@@ -63,3 +63,8 @@ def test_empleado_no_puede_editar_tramos(cliente_empleado, perfil):
     r = cliente_empleado.post(reverse("perfiles:tramos", args=[perfil.pk]),
                               datos(perfil, "negro", filas_actuales(perfil, "negro")))
     assert r.status_code == 403
+
+
+def test_tablas_de_precios_separadas(client, perfil):
+    html = client.get(reverse("perfiles:editar", args=[perfil.pk])).content.decode()
+    assert html.count('class="tarjeta tabla-precios"') == 2

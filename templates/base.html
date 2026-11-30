@@ -261,6 +261,8 @@
     .htmx-request .capa-cargando.htmx-indicator, .capa-cargando.htmx-indicator.htmx-request { opacity:1; }
     .zona-subida.cargando { pointer-events:none; opacity:.85; }
     @media (prefers-reduced-motion: reduce) { .spinner, #barra-carga.activa { animation-duration:2.5s; } }
+    /* Tablas de precios por % de color del perfil: separadas entre sí */
+    .tabla-precios + .tabla-precios { margin-top:1.75rem; }
     /* — Escanear — */
     .escaner-rejilla { display:grid; grid-template-columns:minmax(260px, 340px) minmax(0,1fr); gap:1.25rem; align-items:start; }
     .opciones-escaneo { display:flex; gap:1rem; }
