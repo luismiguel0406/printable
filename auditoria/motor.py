@@ -46,8 +46,11 @@ def leer_windows(desde: datetime) -> str:
 
 class Auditor:
     def __init__(self, lector: Callable[[datetime], str], reloj: Callable[[], datetime] = timezone.now,
-                 arranque: Callable[[], datetime | None] = arranque_windows):
+                 arranque: Callable[[], datetime | None] = arranque_windows,
+                 procesos: Callable[[], list] | None = None):
         self.lector, self.reloj, self.arranque = lector, reloj, arranque
+        self.procesos = procesos
+        self._abiertos: set[str] = set()
         self._ultima_lectura: datetime | None = None
 
     def _leer(self, desde: datetime, ahora: datetime) -> None:
@@ -61,8 +64,27 @@ class Auditor:
             log.warning("Impresión fuera del sistema: %s en %s (%s pág.) por %s", f.documento, f.impresora, f.paginas, f.usuario)
         Latido.objects.filter(pk=1).update(eventos_hasta=ahora - MARGEN)
 
+    def _revisar_programas(self, ahora: datetime) -> None:
+        """Anota cada apertura de un programa de escaneo (una vez por apertura)."""
+        if self.procesos is None:
+            return
+        from django.conf import settings
+
+        from .models import ProgramaFuera
+        from .programas import cargar, nuevas_aperturas
+
+        try:
+            nuevas, self._abiertos = nuevas_aperturas(self.procesos(), self._abiertos, cargar(settings.DATOS_DIR))
+        except Exception:
+            log.exception("No se pudo revisar los programas abiertos")
+            return
+        for programa, usuario in nuevas:
+            log.warning("Escaneo fuera del sistema: se abrió %s (%s)", programa, usuario)
+            ProgramaFuera.objects.create(fecha=ahora, programa=programa, usuario=usuario[:200])
+
     def arrancar(self) -> None:
         ahora = self.reloj()
+        self._revisar_programas(ahora)
         hasta = Latido.obtener().eventos_hasta
         periodo = servicios.latir(ahora, self.arranque())
         if periodo:
@@ -73,6 +95,7 @@ class Auditor:
     def ciclo(self) -> None:
         ahora = self.reloj()
         servicios.latir(ahora, self.arranque())
+        self._revisar_programas(ahora)
         if self._ultima_lectura is None or ahora - self._ultima_lectura >= INTERVALO_EVENTOS:
             desde = Latido.obtener().eventos_hasta or ahora - timedelta(days=1)
             self._leer(desde, ahora)

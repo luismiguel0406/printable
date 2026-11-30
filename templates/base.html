@@ -321,7 +321,7 @@
     </div>
   </aside>
   <main>
-    {% if alertas_pendientes and not request.path|slice:":11" == "/auditoria/" %}<div class="aviso aviso-bloqueo" role="alert"><strong>⚠ Hubo impresiones fuera del sistema ({{ alertas_pendientes }}).</strong> <a href="/auditoria/">Revisar</a></div>{% endif %}
+    {% if alertas_pendientes and not request.path|slice:":11" == "/auditoria/" %}<div class="aviso aviso-bloqueo" role="alert"><strong>⚠ Hubo impresiones o escaneos fuera del sistema ({{ alertas_pendientes }}).</strong> <a href="/auditoria/">Revisar</a></div>{% endif %}
     {% if messages %}{% for m in messages %}<div class="aviso">{{ m }}</div>{% endfor %}{% endif %}
     {% block contenido %}{% endblock %}
   </main>

@@ -14,7 +14,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent
 sys.path.insert(0, str(RAIZ))
 
-INTERVALO = 30  # segundos entre latidos
+INTERVALO = 10  # segundos entre revisiones (latido y programas de escaneo abiertos)
 MUTEX = "Global\\PrintableVigilante"
 
 log = logging.getLogger("printable.vigilante")
@@ -50,11 +50,12 @@ def main() -> int:
     from django.db import close_old_connections
 
     from auditoria.motor import Auditor, leer_windows
+    from auditoria.programas import listar_procesos_windows
     from trabajos.vigilancia import Vigilante
 
     log.info("Vigilante iniciado (pid %s)", os.getpid())
     Vigilante(settings.CARPETA_ENTRADA).iniciar(colas=True, carpeta=False)
-    auditor = Auditor(leer_windows)
+    auditor = Auditor(leer_windows, procesos=listar_procesos_windows)
     arrancado = False
     while True:
         close_old_connections()

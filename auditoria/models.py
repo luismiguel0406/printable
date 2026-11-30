@@ -36,3 +36,16 @@ class ImpresionFuera(models.Model):
     class Meta:
         ordering = ["-fecha"]
         verbose_name_plural = "impresiones fuera del sistema"
+
+
+class ProgramaFuera(models.Model):
+    """Se abrió un programa de escaneo por fuera de Printable."""
+
+    fecha = models.DateTimeField()
+    programa = models.CharField(max_length=120)
+    usuario = models.CharField(max_length=200, blank=True)
+    revisado = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["-fecha"]
+        verbose_name_plural = "escaneos fuera del sistema"

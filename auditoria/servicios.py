@@ -56,4 +56,6 @@ def pendientes() -> int:
     """Impresiones fuera del sistema sin revisar. Los periodos sin vigilancia no alertan por sí solos:
     suspender la PC, apagarla con inicio rápido o reiniciar también los producen, y lo que importa
     (si algo se imprimió mientras tanto) ya lo dice el registro de impresión de Windows."""
-    return ImpresionFuera.objects.filter(revisado=False).count()
+    from .models import ProgramaFuera
+
+    return ImpresionFuera.objects.filter(revisado=False).count() + ProgramaFuera.objects.filter(revisado=False).count()
