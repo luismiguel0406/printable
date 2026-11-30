@@ -2,6 +2,7 @@ from django import forms
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from config.permisos import solo_dueno
@@ -90,12 +91,15 @@ def restar(request, pk):
 @require_POST
 def terminar(request, pk):
     alquiler = get_object_or_404(Alquiler, pk=pk, estado="activo")
+    antes_de_tiempo = timezone.now() < alquiler.fin
     servicios.terminar(alquiler)
     if alquiler.minutos == 0:
         messages.info(request, f"{alquiler.consola} quedó libre. Terminó en los primeros 2 minutos: no se cobra.")
     else:
         messages.info(request, f"{alquiler.consola} quedó libre. Se cobran {alquiler.minutos} min: RD$ {alquiler.total:,.2f}")
-    # El navegador muestra el «GAME OVER» aunque se termine antes de tiempo.
+    if not antes_de_tiempo:
+        return redirect("consolas:lista")  # el «GAME OVER» ya salió cuando se acabó el tiempo
+    # Terminada antes de tiempo: el navegador muestra el «GAME OVER».
     return redirect(f"{reverse('consolas:lista')}?evento=terminar&consola={alquiler.consola_id}")
 
 
