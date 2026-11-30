@@ -261,6 +261,19 @@
     .htmx-request .capa-cargando.htmx-indicator, .capa-cargando.htmx-indicator.htmx-request { opacity:1; }
     .zona-subida.cargando { pointer-events:none; opacity:.85; }
     @media (prefers-reduced-motion: reduce) { .spinner, #barra-carga.activa { animation-duration:2.5s; } }
+    /* — Escanear — */
+    .escaner-rejilla { display:grid; grid-template-columns:minmax(260px, 340px) minmax(0,1fr); gap:1.25rem; align-items:start; }
+    .opciones-escaneo { display:flex; gap:1rem; }
+    .opciones-escaneo label { display:flex; align-items:center; gap:.35rem; margin:0; font-weight:400; }
+    .hojas-escaneadas { display:flex; flex-wrap:wrap; gap:.8rem; margin:.8rem 0 1rem; }
+    .hoja-escaneada { margin:0; text-align:center; }
+    .hoja-escaneada img { height:190px; width:auto; display:block; background:#fff; box-shadow:0 3px 10px rgba(0,0,0,.35); }
+    .hoja-escaneada figcaption { display:flex; justify-content:space-between; align-items:center; font-size:.85rem; margin-top:.3rem; }
+    .cobrar-escaneo { display:grid; gap:.5rem; max-width:320px; }
+    .acciones-escaneo { display:flex; gap:.6rem; align-items:center; }
+    .listo-escaneo { border-color:var(--cian); margin-bottom:1.25rem; }
+    .vacio-escaneo { color:var(--texto-suave); min-height:8rem; display:grid; place-items:center; }
+    @media (max-width: 860px) { .escaner-rejilla { grid-template-columns:1fr; } }
   </style>
 {% block estilos %}{% endblock %}
 </head>
@@ -275,6 +288,7 @@
       <a href="/perfiles/"{% if r|slice:":10" == "/perfiles/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Perfiles</a>
       {% if user.is_superuser %}<a href="/impresoras/"{% if r|slice:":12" == "/impresoras/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/></svg>Impresoras</a>{% endif %}
       <a href="/copias/"{% if r|slice:":8" == "/copias/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="1.5"/><path d="M16 8V4.5A1.5 1.5 0 0 0 14.5 3h-9A1.5 1.5 0 0 0 4 4.5v11A1.5 1.5 0 0 0 5.5 17H8"/></svg>Copias</a>
+      <a href="/escanear/"{% if r|slice:":10" == "/escanear/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="12" width="18" height="8" rx="1.5"/><path d="M5 12l1.5-6h11L19 12"/><path d="M3 15.5h18"/><circle cx="17" cy="17.8" r=".7" fill="currentColor"/></svg>Escanear</a>
       <a href="/papeleria/"{% if r|slice:":11" == "/papeleria/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5l4 4L9 19H5v-4z"/><path d="M13 7l4 4"/></svg>Papelería</a>
       <a href="/consolas/"{% if r|slice:":10" == "/consolas/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10a4 4 0 0 1 4 4v1.5a3.5 3.5 0 0 1-6.3 2.1L14 15h-4l-.7.6A3.5 3.5 0 0 1 3 13.5V12a4 4 0 0 1 4-4z"/><path d="M8 11v3M6.5 12.5h3"/><circle cx="15.5" cy="11.5" r=".7" fill="currentColor"/><circle cx="17.5" cy="13.5" r=".7" fill="currentColor"/></svg>Consolas</a>
       <a href="/historial/"{% if r == "/historial/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 3v4h4"/><path d="M12 8v4l3 2"/></svg>Historial</a>
