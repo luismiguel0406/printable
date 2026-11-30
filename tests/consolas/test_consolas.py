@@ -249,3 +249,12 @@ def test_terminar_antes_pasa_a_hoy_en_caja(client, ps):
 def test_terminar_en_la_gracia_avisa_que_no_se_cobra(client, ps):
     _, html = _terminar_tras(client, ps, 60, timedelta(seconds=60))
     assert "no se cobra" in html
+
+
+def test_terminar_ya_vencida_no_repite_el_game_over(client, ps):
+    iniciar(client, ps, 30)
+    a = Alquiler.objects.get()
+    ahora = timezone.now()
+    Alquiler.objects.filter(pk=a.pk).update(inicio=ahora - timedelta(minutes=40), fin=ahora - timedelta(minutes=10))
+    r = client.post(reverse("consolas:terminar", args=[a.pk]))
+    assert r.url == reverse("consolas:lista")
