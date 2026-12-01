@@ -13,6 +13,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from trabajos.models import Bloqueo, Trabajo
+from impresora.base import TrabajoCola
 from trabajos.vigilancia import Vigilante, es_del_sistema
 
 FIX = Path(__file__).resolve().parent / "fixtures"
@@ -131,17 +132,17 @@ def test_archivo_bloqueado_no_detiene_la_revision(settings, tmp_path, controlado
 # Re-graduado: no basta con poner "Printable#<id>" en el nombre del documento
 def test_trabajo_no_enviado_no_autoriza(db):
     t = Trabajo.objects.create(nombre_original="viejo")
-    assert not es_del_sistema(f"Printable#{t.pk} tarea.docx")
+    assert not es_del_sistema("EPSON", TrabajoCola(1, f"Printable#{t.pk} tarea.docx", "x"))
 
 
 def test_trabajo_enviado_hace_rato_no_autoriza(db):
-    t = Trabajo.objects.create(nombre_original="viejo", enviado_en=timezone.now() - timedelta(hours=3))
-    assert not es_del_sistema(f"Printable#{t.pk} tarea.docx")
+    t = Trabajo.objects.create(nombre_original="viejo", enviado_en=timezone.now() - timedelta(hours=3), id_cola=1, impresora_cola="EPSON")
+    assert not es_del_sistema("EPSON", TrabajoCola(1, f"Printable#{t.pk} tarea.docx", "x"))
 
 
 def test_trabajo_recien_enviado_autoriza(db):
-    t = Trabajo.objects.create(nombre_original="nuevo", enviado_en=timezone.now())
-    assert es_del_sistema(f"Printable#{t.pk} nuevo")
+    t = Trabajo.objects.create(nombre_original="nuevo", enviado_en=timezone.now(), id_cola=1, impresora_cola="EPSON")
+    assert es_del_sistema("EPSON", TrabajoCola(1, f"Printable#{t.pk} nuevo", "x"))
 
 
 def test_imprimir_marca_enviado(client, crear_perfil, controlador_falso, settings, tmp_path):

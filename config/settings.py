@@ -75,6 +75,7 @@ MIDDLEWARE = [
     "config.primer_uso.PrimerUsoMiddleware",
     # Todo pide iniciar sesión, salvo lo marcado con @login_not_required (entrar, primer uso, estáticos).
     "django.contrib.auth.middleware.LoginRequiredMiddleware",
+    "config.sesion.InactividadDuenoMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -163,6 +164,7 @@ TAMANO_MAXIMO_ARCHIVO = 50 * 1024 * 1024
 EXTENSIONES_PERMITIDAS = {".jpg", ".jpeg", ".png", ".pdf", ".doc", ".docx"}
 
 ESCANER_BACKEND = os.environ.get("ESCANER_BACKEND", "wia" if sys.platform == "win32" else "falso")
+DIAS_RETENCION = 30  # los archivos de clientes (impresiones y escaneos) se borran a los 30 días
 CARPETA_ESCANEOS = DATOS_DIR / "escaneos"  # aquí quedan los archivos para entregar al cliente
 IMPRESORA_BACKEND = os.environ.get(
     "IMPRESORA_BACKEND", "windows" if sys.platform == "win32" else "falso"
@@ -172,6 +174,18 @@ DPI_IMPRESION = 360
 MONEDA = "RD$"
 LOGIN_URL = "/entrar/"
 LOGIN_REDIRECT_URL = "/"
+
+# Sesiones (revisión de seguridad #4): se cierran con el navegador, duran como mucho un turno,
+# y la del dueño se cierra tras 15 minutos sin uso.
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+SESSION_COOKIE_AGE = 12 * 60 * 60
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+INACTIVIDAD_DUENO_SEGUNDOS = 15 * 60
+
+# Intentos de entrada (revisión de seguridad #5): 5 claves malas bloquean ese usuario 5 minutos.
+INTENTOS_ENTRAR = 5
+BLOQUEO_ENTRAR_SEGUNDOS = 5 * 60
 IMPRESORAS_VIRTUALES = [
     "Printable", "Microsoft Print to PDF", "Microsoft XPS Document Writer", "OneNote", "Fax",
 ]

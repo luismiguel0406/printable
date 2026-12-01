@@ -1,0 +1,72 @@
+"""Borra los archivos de los clientes después de un tiempo (revisión de seguridad #6).
+
+Cédulas, contratos y fotos no deben quedarse para siempre en la PC del negocio. Se borran los
+archivos; el historial (qué se imprimió, cuánto se cobró) se queda intacto para la caja.
+"""
+
+import logging
+from datetime import timedelta
+from pathlib import Path
+
+from django.conf import settings
+from django.utils import timezone
+
+log = logging.getLogger(__name__)
+
+
+def _borrar(ruta) -> int:
+    try:
+        p = Path(ruta)
+        if ruta and p.is_file():
+            p.unlink()
+            return 1
+    except OSError as e:
+        log.warning("No se pudo borrar %s: %s", ruta, e)
+    return 0
+
+
+def _quitar_vacias(carpeta: Path) -> None:
+    for sub in sorted((d for d in carpeta.rglob("*") if d.is_dir()), key=lambda d: len(d.parts), reverse=True):
+        try:
+            sub.rmdir()  # solo si quedó vacía
+        except OSError:
+            pass
+
+
+def limpiar(dias: int | None = None) -> int:
+    """Borra los archivos de más de `dias` días. Devuelve cuántos archivos borró."""
+    from escaner.models import Escaneo, PaginaEscaneada
+    from trabajos.models import Trabajo
+
+    dias = settings.DIAS_RETENCION if dias is None else dias
+    limite = timezone.now() - timedelta(days=dias)
+    borrados = 0
+
+    for t in Trabajo.objects.filter(creado__lt=limite).exclude(archivo="", ruta_normalizada=""):
+        if t.archivo:
+            borrados += _borrar(t.archivo.path)
+        borrados += _borrar(t.ruta_normalizada)
+        t.archivo, t.ruta_normalizada = "", ""
+        cambios = ["archivo", "ruta_normalizada"]
+        if t.estado == "estimado":  # sin archivo ya no se puede imprimir
+            t.estado = "descartado"
+            cambios.append("estado")
+        t.save(update_fields=cambios)
+    Trabajo.objects.filter(creado__lt=limite, estado="estimado").update(estado="descartado")
+
+    for hoja in PaginaEscaneada.objects.filter(escaneo__creado__lt=limite).exclude(imagen=""):
+        borrados += _borrar(hoja.imagen.path)
+        hoja.imagen = ""
+        hoja.save(update_fields=["imagen"])
+    Escaneo.objects.filter(creado__lt=limite, estado="borrador").update(estado="descartado")
+
+    carpeta = Path(settings.CARPETA_ESCANEOS)
+    if carpeta.is_dir():
+        corte = limite.timestamp()
+        for f in carpeta.rglob("*"):
+            if f.is_file() and f.stat().st_mtime < corte:
+                borrados += _borrar(f)
+        _quitar_vacias(carpeta)
+    if borrados:
+        log.info("Retención: %s archivos de más de %s días borrados", borrados, dias)
+    return borrados

@@ -161,3 +161,10 @@ def test_panel_de_precio_compacto_y_vista_previa_aparte(client, trabajo_cuatro_p
     assert 'id="vista-previa" hx-swap-oob="true"' in html and "Así se imprimirá" in html
     assert 'class="miniaturas-precio"' not in html  # ya no van debajo del total
     assert 'id="vista-previa"' in client.get(f"/?trabajo={trabajo_cuatro_paginas.pk}").content.decode()
+
+
+def test_imprimir_guarda_el_numero_de_trabajo_de_windows(client, trabajo_estimado_2_copias, controlador_falso):
+    """Revisión de seguridad #2: el vigilante reconoce el trabajo por su número de cola, no solo por el nombre."""
+    assert confirmar(client, trabajo_estimado_2_copias).status_code in (200, 302)
+    trabajo_estimado_2_copias.refresh_from_db()
+    assert trabajo_estimado_2_copias.id_cola and trabajo_estimado_2_copias.impresora_cola == "EPSON L355 Series"

@@ -36,6 +36,10 @@ class Trabajo(models.Model):
     estado = models.CharField(max_length=10, choices=ESTADOS, default="estimado")
     mensaje_error = models.TextField(blank=True)
     enviado_en = models.DateTimeField(null=True, blank=True)
+    # Número que Windows le dio al trabajo en la cola: el vigilante solo deja pasar ese número exacto,
+    # así no basta con copiar el nombre «Printable#<id> …» en otro documento.
+    id_cola = models.PositiveIntegerField(null=True, blank=True)
+    impresora_cola = models.CharField(max_length=200, blank=True)
     creado = models.DateTimeField(auto_now_add=True)
 
     class Meta:

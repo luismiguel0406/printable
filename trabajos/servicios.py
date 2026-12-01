@@ -169,7 +169,14 @@ def imprimir_trabajo(trabajo):
     from django.utils import timezone
 
     trabajo.enviado_en = timezone.now()
-    trabajo.save(update_fields=["enviado_en"])
+    trabajo.id_cola, trabajo.impresora_cola = None, perfil.impresora.nombre_windows
+    trabajo.save(update_fields=["enviado_en", "id_cola", "impresora_cola"])
+
+    def al_iniciar(id_cola):
+        from .models import Trabajo
+
+        trabajo.id_cola = id_cola
+        Trabajo.objects.filter(pk=trabajo.pk).update(id_cola=id_cola)
 
     def paginas():
         for _ in range(trabajo.copias):
@@ -180,7 +187,7 @@ def imprimir_trabajo(trabajo):
     try:
         obtener_controlador().imprimir(
             perfil.impresora.nombre_windows, bytes(perfil.devmode), paginas(),
-            f"Printable#{trabajo.pk} {trabajo.nombre_original}",
+            f"Printable#{trabajo.pk} {trabajo.nombre_original}", al_iniciar=al_iniciar,
         )
     except ErrorImpresora as e:
         # El intento fallido queda como registro propio en el historial; el trabajo
