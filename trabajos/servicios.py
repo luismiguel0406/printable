@@ -34,9 +34,11 @@ class Estimacion:
     total: Decimal
 
 
-def _miniatura(img: Image.Image) -> Image.Image:
+def _miniatura(img: Image.Image, color: bool = True) -> Image.Image:
+    """Vista previa de la hoja; en gris si el perfil imprime en escala de grises, como saldrá."""
     ancho = max(1, round(img.width * ALTO_MINIATURA / img.height))
-    return img.resize((ancho, ALTO_MINIATURA), Image.Resampling.LANCZOS)
+    mini = img.resize((ancho, ALTO_MINIATURA), Image.Resampling.LANCZOS)
+    return mini if color else mini.convert("L").convert("RGB")
 
 
 def estimar(
@@ -62,7 +64,7 @@ def estimar(
             precio = PrecioPagina(costo.papel, costo.tinta, costo.costo, tramo.precio)
         except KeyError:
             precio = PrecioPagina(None, None, None, tramo.precio)
-        detalles.append(DetallePagina(numero, cob, precio, _miniatura(img), tramo.nombre, pct, con_color))
+        detalles.append(DetallePagina(numero, cob, precio, _miniatura(img, perfil.color), tramo.nombre, pct, con_color))
     total = sum((d.precio.precio for d in detalles), Decimal(0)) * copias
     return Estimacion(detalles, copias, total)
 
