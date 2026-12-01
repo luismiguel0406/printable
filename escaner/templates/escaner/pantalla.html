@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block titulo %}Escanear{% endblock %}
+{% block contenido %}
+<h1>Escanear</h1>
+<p>Coloca la hoja boca abajo en el vidrio, cierra la tapa y pulsa <b>Escanear página</b>. Para varias hojas, escanéalas una por una: salen juntas en un solo PDF.</p>
+
+{% if listo %}
+<div class="tarjeta listo-escaneo">
+  <h2 style="margin-top:0">Listo: {{ listo.paginas }} página{{ listo.paginas|pluralize }} — RD$ {{ listo.venta.total }}</h2>
+  <p>El archivo quedó en la carpeta <b>Escaneos</b>: <code>{{ listo.archivo }}</code></p>
+  <div class="acciones-escaneo">
+    <form method="post" action="{% url 'escaner:abrir' listo.pk %}">{% csrf_token %}<button>Abrir carpeta</button></form>
+    <a class="boton secundario" href="{% url 'escaner:descargar' listo.pk %}">Descargar</a>
+  </div>
+  <p><small>Desde la carpeta puedes copiarlo a la USB del cliente o arrastrarlo a WhatsApp Web.</small></p>
+</div>
+{% endif %}
+
+<div class="escaner-rejilla">
+  <form method="post" action="{% url 'escaner:escanear' %}" class="tarjeta">{% csrf_token %}
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+    {% if dispositivos %}
+    <label for="id_dispositivo">Escáner</label>
+    <select name="dispositivo" id="id_dispositivo">
+      {% for d in dispositivos %}<option value="{{ d.id }}"{% if ultimo.dispositivo == d.id %} selected{% endif %}>{{ d.nombre }}</option>{% endfor %}
+    </select>
+    <label>Tipo</label>
+    <div class="opciones-escaneo">
+      <label><input type="radio" name="color" value="1"{% if ultimo.color != "0" %} checked{% endif %}> Color</label>
+      <label><input type="radio" name="color" value="0"{% if ultimo.color == "0" %} checked{% endif %}> Blanco y negro</label>
+    </div>
+    <label for="id_calidad">Calidad</label>
+    <select name="calidad" id="id_calidad">
+      {% for v, n in calidades %}<option value="{{ v }}"{% if ultimo.calidad == v %} selected{% endif %}>{{ n }}</option>{% endfor %}
+    </select>
+    <p style="margin-top:1rem"><button class="boton-imprimir" data-cargando="Escaneando… no abras la tapa">{% if escaneo %}Escanear otra página{% else %}Escanear página{% endif %}</button></p>
+    {% elif not error %}
+    <p class="error">No se encontró ningún escáner. Revisa que la impresora esté encendida y conectada.</p>
+    {% endif %}
+  </form>
+
+  <div class="tarjeta">
+    {% if escaneo and escaneo.hojas.exists %}
+    <h2 style="margin-top:0">{{ escaneo.hojas.count }} página{{ escaneo.hojas.count|pluralize }}{% if total is not None %} · RD$ {{ total }}{% endif %}</h2>
+    <div class="hojas-escaneadas">
+      {% for h in escaneo.hojas.all %}
+      <figure class="hoja-escaneada">
+        <img src="{{ h.imagen.url }}" alt="Página {{ h.numero }} escaneada">
+        <figcaption>{{ h.numero }}
+          <form method="post" action="{% url 'escaner:quitar' h.pk %}">{% csrf_token %}<button class="enlace">Quitar</button></form>
+        </figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+    <form method="post" action="{% url 'escaner:cobrar' escaneo.pk %}" class="cobrar-escaneo">{% csrf_token %}
+      <label for="id_formato">Guardar como</label>
+      <select name="formato" id="id_formato">
+        <option value="pdf">PDF</option>
+        <option value="jpg"{% if escaneo.hojas.count > 1 %} disabled{% endif %}>JPG (solo con una página)</option>
+      </select>
+      {% if total is None %}<p class="error">Agrega el artículo «Escaneo» con su precio en <a href="/papeleria/articulos/">Papelería → Artículos</a>.</p>{% endif %}
+      <button class="boton-imprimir" data-cargando="Guardando…"{% if total is None %} disabled{% endif %}>Cobrar{% if total is not None %} — RD$ {{ total }}{% endif %}</button>
+    </form>
+    <form method="post" action="{% url 'escaner:descartar' escaneo.pk %}" style="margin-top:.6rem">{% csrf_token %}<button class="secundario">Descartar</button></form>
+    {% else %}
+    <p class="vacio-escaneo">Aquí aparecen las páginas a medida que las escaneas.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

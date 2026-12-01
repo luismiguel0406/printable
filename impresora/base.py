@@ -1,7 +1,7 @@
 """Tipos compartidos y la interfaz que todo backend de impresora implementa."""
 
 from dataclasses import dataclass
-from typing import Iterable, Protocol
+from typing import Callable, Iterable, Protocol
 
 from PIL import Image
 
@@ -62,6 +62,7 @@ class ControladorImpresora(Protocol):
         devmode: bytes,
         paginas: Iterable[Image.Image],
         nombre_documento: str,
+        al_iniciar: "Callable[[int], None] | None" = None,  # recibe el número de trabajo de Windows
     ) -> None: ...
 
 

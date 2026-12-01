@@ -1,9 +1,11 @@
+from decimal import Decimal
 import base64
 import io
 from pathlib import Path
 
 from django.conf import settings
 from django.contrib import messages
+from config.permisos import solo_dueno
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
@@ -249,3 +251,33 @@ def quitar(request, pk):
 def bloqueo_visto(request, pk):
     Bloqueo.objects.filter(pk=pk).update(visto=True)
     return bandeja(request)
+
+
+@solo_dueno
+def por_dia(request):
+    """Lo vendido agrupado por día: últimos 31 días o el mes elegido."""
+    from datetime import date, timedelta
+
+    from django.utils import timezone as tz
+
+    from .resumen import Resumen, resumen_por_dia
+
+    hoy = tz.localdate()
+    mes = request.GET.get("mes", "")
+    try:
+        anio, m = (int(x) for x in mes.split("-"))
+        desde = date(anio, m, 1)
+        hasta = (desde.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+        titulo = desde
+    except ValueError:
+        desde, hasta, titulo, mes = hoy - timedelta(days=30), hoy, None, ""
+    dias = resumen_por_dia(desde, hasta)
+    suma = Resumen(*(sum((getattr(r, k) for _, r in dias), Decimal("0"))
+                     for k in ("impresiones", "copias", "papeleria", "consolas")))
+    meses = []
+    d = hoy.replace(day=1)
+    for _ in range(12):
+        meses.append(d)
+        d = (d - timedelta(days=1)).replace(day=1)
+    return render(request, "trabajos/por_dia.html",
+                  {"dias": dias, "suma": suma, "mes": mes, "titulo": titulo, "meses": meses})

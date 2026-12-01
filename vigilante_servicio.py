@@ -14,10 +14,30 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent
 sys.path.insert(0, str(RAIZ))
 
-INTERVALO = 30  # segundos entre latidos
+INTERVALO = 10  # segundos entre revisiones (latido y programas de escaneo abiertos)
 MUTEX = "Global\\PrintableVigilante"
 
 log = logging.getLogger("printable.vigilante")
+
+
+class LimpiezaDiaria:
+    """Borra los archivos viejos de clientes una vez al día (al arrancar y luego cada 24 h)."""
+
+    CADA = 24 * 60 * 60
+
+    def __init__(self):
+        self.ultima: float | None = None
+
+    def quizas(self, ahora: float) -> None:
+        if self.ultima is not None and ahora - self.ultima < self.CADA:
+            return
+        self.ultima = ahora
+        from config import retencion
+
+        try:
+            retencion.limpiar()
+        except Exception:
+            log.exception("Error borrando archivos viejos")
 
 
 def preparar_entorno() -> None:
@@ -50,14 +70,17 @@ def main() -> int:
     from django.db import close_old_connections
 
     from auditoria.motor import Auditor, leer_windows
+    from auditoria.programas import listar_procesos_windows
     from trabajos.vigilancia import Vigilante
 
     log.info("Vigilante iniciado (pid %s)", os.getpid())
     Vigilante(settings.CARPETA_ENTRADA).iniciar(colas=True, carpeta=False)
-    auditor = Auditor(leer_windows)
+    auditor = Auditor(leer_windows, procesos=listar_procesos_windows)
     arrancado = False
+    limpieza = LimpiezaDiaria()
     while True:
         close_old_connections()
+        limpieza.quizas(time.time())
         try:
             if not arrancado:
                 auditor.arrancar()

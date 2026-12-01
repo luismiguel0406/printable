@@ -7,7 +7,7 @@ from django.utils import timezone
 from auditoria.models import ImpresionFuera, PeriodoSinVigilancia
 
 pytestmark = pytest.mark.django_db
-BANNER = "Hubo impresiones fuera del sistema"
+BANNER = "Hubo impresiones o escaneos fuera del sistema"
 
 
 def fuera(n=1, paginas=3, fecha=None):

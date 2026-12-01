@@ -34,10 +34,22 @@ def _es_virtual(nombre: str) -> bool:
     return any(v in n for v in VIRTUALES) or Impresora.objects.filter(nombre_windows=nombre, virtual=True).exists()
 
 
+def _es_del_sistema(e: EventoImpresion) -> bool:
+    """Solo lo que Printable mandó: mismo Trabajo, mismo número de cola y misma impresora."""
+    import re
+
+    from trabajos.models import Trabajo
+
+    m = re.match(rf"^{re.escape(PREFIJO_SISTEMA)}(\d+) ", e.documento or "")
+    return bool(m) and e.id_cola is not None and Trabajo.objects.filter(
+        pk=int(m.group(1)), id_cola=e.id_cola, impresora_cola=e.impresora
+    ).exists()
+
+
 def registrar_eventos(eventos: list[EventoImpresion]) -> list[ImpresionFuera]:
     nuevas = []
     for e in eventos:
-        if e.documento.startswith(PREFIJO_SISTEMA) or _es_virtual(e.impresora):
+        if _es_del_sistema(e) or _es_virtual(e.impresora):
             continue
         if ImpresionFuera.objects.filter(id_registro=e.id_registro).exists():
             continue
@@ -56,4 +68,6 @@ def pendientes() -> int:
     """Impresiones fuera del sistema sin revisar. Los periodos sin vigilancia no alertan por sí solos:
     suspender la PC, apagarla con inicio rápido o reiniciar también los producen, y lo que importa
     (si algo se imprimió mientras tanto) ya lo dice el registro de impresión de Windows."""
-    return ImpresionFuera.objects.filter(revisado=False).count()
+    from .models import ProgramaFuera
+
+    return ImpresionFuera.objects.filter(revisado=False).count() + ProgramaFuera.objects.filter(revisado=False).count()

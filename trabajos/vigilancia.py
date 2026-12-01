@@ -30,11 +30,23 @@ INTERVALO_IMPRESORAS = 30.0
 VIGENCIA_ENVIO = timezone.timedelta(hours=2)  # un trabajo del sistema puede tardar en salir
 
 
-def es_del_sistema(documento: str) -> bool:
-    m = PREFIJO.match(documento or "")
-    return bool(m) and Trabajo.objects.filter(
-        pk=int(m.group(1)), enviado_en__gte=timezone.now() - VIGENCIA_ENVIO
-    ).exists()
+ARRANQUE_ENVIO = timezone.timedelta(seconds=60)  # entre StartDoc y guardar el número de cola
+
+
+def es_del_sistema(impresora: str, trabajo_cola) -> bool:
+    """Un trabajo en cola es de Printable solo si su nombre apunta a un Trabajo enviado hace poco
+    y Windows le dio exactamente el número que Printable guardó al enviarlo (en esa impresora).
+    Copiar el nombre «Printable#<id> …» en otro documento ya no basta."""
+    m = PREFIJO.match(trabajo_cola.documento or "")
+    if not m:
+        return False
+    ahora = timezone.now()
+    t = Trabajo.objects.filter(pk=int(m.group(1)), enviado_en__gte=ahora - VIGENCIA_ENVIO).first()
+    if t is None:
+        return False
+    if t.id_cola is None:  # recién empezado: aún no se guardó el número
+        return t.enviado_en >= ahora - ARRANQUE_ENVIO and (not t.impresora_cola or t.impresora_cola == impresora)
+    return t.id_cola == trabajo_cola.id and t.impresora_cola == impresora
 
 
 def _nombre_trabajo(ruta: Path) -> str:
@@ -152,7 +164,7 @@ class Vigilante:
             except ErrorImpresora:
                 continue
             for trabajo in cola:
-                if es_del_sistema(trabajo.documento):
+                if es_del_sistema(imp.nombre_windows, trabajo):
                     continue
                 clave = (imp.nombre_windows, trabajo.id, trabajo.documento)
                 vistos_ahora.add(clave)

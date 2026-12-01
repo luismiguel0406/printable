@@ -75,10 +75,14 @@ class ControladorFalso:
         devmode: bytes,
         paginas: Iterable[Image.Image],
         nombre_documento: str,
+        al_iniciar=None,
     ) -> None:
         if self.fallar:
             raise ErrorImpresora("Impresora desconectada")
         self._validar(impresora)
+        if al_iniciar is not None:
+            al_iniciar(self._siguiente_id)
+            self._siguiente_id += 1
         self.impresos.append((impresora, devmode, list(paginas), nombre_documento))
 
 

@@ -85,8 +85,35 @@ def test_bloquea_trabajo_directo(vigilante, controlador_falso):
 
 def test_no_cancela_trabajos_del_sistema(vigilante, controlador_falso):
     t = Trabajo.objects.create(nombre_original="foto.jpg", enviado_en=timezone.now())
-    controlador_falso.encolar(EPSON, f"Printable#{t.pk} foto.jpg")
+    id_cola = controlador_falso.encolar(EPSON, f"Printable#{t.pk} foto.jpg")
+    Trabajo.objects.filter(pk=t.pk).update(id_cola=id_cola, impresora_cola=EPSON)
     assert vigilante.revisar_colas() == [] and controlador_falso.cancelados == []
+
+
+def test_nombre_copiado_de_un_trabajo_del_sistema_se_cancela(vigilante, controlador_falso):
+    """Revisión de seguridad #2: guardar un archivo como «Printable#<id> …» ya no sirve para saltar el vigilante."""
+    t = Trabajo.objects.create(nombre_original="foto.jpg", enviado_en=timezone.now())
+    real = controlador_falso.encolar(EPSON, f"Printable#{t.pk} foto.jpg")
+    Trabajo.objects.filter(pk=t.pk).update(id_cola=real, impresora_cola=EPSON)
+    falso = controlador_falso.encolar(EPSON, f"Printable#{t.pk} lo que sea.docx")
+    [b] = vigilante.revisar_colas()
+    assert b.documento == f"Printable#{t.pk} lo que sea.docx" and [i for _, i in controlador_falso.cancelados] == [falso]
+
+
+def test_mismo_numero_en_otra_impresora_se_cancela(vigilante, controlador_falso, hp):
+    t = Trabajo.objects.create(nombre_original="a", enviado_en=timezone.now(), id_cola=5, impresora_cola=EPSON)
+    controlador_falso.colas.setdefault("HP DeskJet 2700", []).append(
+        __import__("impresora.base", fromlist=["TrabajoCola"]).TrabajoCola(5, f"Printable#{t.pk} a", "x"))
+    assert len(vigilante.revisar_colas()) == 1
+
+
+def test_trabajo_recien_empezado_sin_numero_aun_no_se_cancela(vigilante, controlador_falso):
+    """Entre StartDoc y guardar el número pasan milisegundos: no se cancela el propio trabajo."""
+    t = Trabajo.objects.create(nombre_original="a", enviado_en=timezone.now())
+    controlador_falso.encolar(EPSON, f"Printable#{t.pk} a")
+    assert vigilante.revisar_colas() == []
+    Trabajo.objects.filter(pk=t.pk).update(enviado_en=timezone.now() - timezone.timedelta(minutes=2))
+    assert len(vigilante.revisar_colas()) == 1
 
 
 def test_prefijo_con_id_inexistente_se_bloquea(vigilante, controlador_falso):
@@ -114,8 +141,10 @@ def test_no_registra_dos_veces_si_no_se_pudo_cancelar(vigilante, controlador_fal
 
 @pytest.mark.parametrize("doc,esperado", [("Printable#{pk} a.pdf", True), ("Printable#{pk}", False), ("printable#{pk} a", False), ("x Printable#{pk} a", False)])
 def test_es_del_sistema(db, doc, esperado):
-    t = Trabajo.objects.create(nombre_original="a", enviado_en=timezone.now())
-    assert es_del_sistema(doc.format(pk=t.pk)) is esperado
+    from impresora.base import TrabajoCola
+
+    t = Trabajo.objects.create(nombre_original="a", enviado_en=timezone.now(), id_cola=7, impresora_cola=EPSON)
+    assert es_del_sistema(EPSON, TrabajoCola(7, doc.format(pk=t.pk), "x")) is esperado
 
 
 def test_bandeja_muestra_capturados_y_bloqueos(client, vigilante, entrada, controlador_falso):

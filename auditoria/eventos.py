@@ -13,6 +13,7 @@ class EventoImpresion:
     usuario: str
     impresora: str
     paginas: int
+    id_cola: int | None = None  # número del trabajo en la cola (Param1)
 
 
 def _local(nombre: str) -> str:
@@ -49,5 +50,6 @@ def parsear(xml: str) -> list[EventoImpresion]:
             usuario=p.get("Param3", ""),
             impresora=p.get("Param5", ""),
             paginas=paginas,
+            id_cola=int(p["Param1"]) if p.get("Param1", "").isdigit() else None,
         ))
     return eventos

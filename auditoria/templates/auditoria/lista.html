@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulo %}Impresiones fuera del sistema{% endblock %}
 {% block contenido %}
-<h1>Impresiones fuera del sistema</h1>
+<h1>Fuera del sistema</h1>
 <p>Lo que Windows imprimió en la Epson o la HP sin pasar por Printable (por ejemplo, desde CyberPlanet o con el vigilante apagado).
 {% if user.is_superuser %}Revisa cada una y márcala cuando la hayas cobrado o aclarado.{% else %}Solo el dueño puede marcarlas como revisadas.{% endif %}</p>
 
@@ -20,6 +20,17 @@
     {% if user.is_superuser %}<td><form method="post" action="{% url 'auditoria:revisar_una' f.pk %}">{% csrf_token %}<button data-cargando="Marcando…">Revisada</button></form></td>{% endif %}
   </tr>
   {% empty %}<tr><td colspan="6">Nada pendiente. Todo lo impreso pasó por Printable o ya está revisado.</td></tr>
+  {% endfor %}
+</table>
+
+<h2 style="margin-top:2rem">Escaneos fuera del sistema {% if programas %}<small>{{ programas|length }}</small>{% endif %}</h2>
+<p><small>Se abrió un programa de escaneo (Epson Scan 2, el de Windows…) en vez de escanear desde Printable. No se sabe cuántas páginas: pregúntale a quien estaba en turno.</small></p>
+<table>
+  <tr><th>Fecha</th><th>Programa</th><th>Usuario de Windows</th>{% if user.is_superuser %}<th></th>{% endif %}</tr>
+  {% for p in programas %}
+  <tr><td>{{ p.fecha|date:"d/m/Y H:i" }}</td><td>{{ p.programa }}</td><td>{{ p.usuario|default:"—" }}</td>
+    {% if user.is_superuser %}<td><form method="post" action="{% url 'auditoria:revisar_programa' p.pk %}">{% csrf_token %}<button data-cargando="Marcando…">Revisado</button></form></td>{% endif %}</tr>
+  {% empty %}<tr><td colspan="4">Nada pendiente.</td></tr>
   {% endfor %}
 </table>
 

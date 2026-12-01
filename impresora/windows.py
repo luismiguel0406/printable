@@ -212,15 +212,19 @@ class ControladorWindows:
         devmode: bytes,
         paginas: Iterable[Image.Image],
         nombre_documento: str,
+        al_iniciar=None,
     ) -> None:
         self._verificar_disponible(impresora)
         try:
             with _DC(impresora, con_copias(devmode, 1)) as hdc:
                 ancho, alto = _gdi32.GetDeviceCaps(hdc, HORZRES), _gdi32.GetDeviceCaps(hdc, VERTRES)
                 info = DOCINFOW(ctypes.sizeof(DOCINFOW), nombre_documento[:200], None, None, 0)
-                if _gdi32.StartDocW(hdc, ctypes.byref(info)) <= 0:
+                id_cola = _gdi32.StartDocW(hdc, ctypes.byref(info))
+                if id_cola <= 0:
                     raise ErrorImpresora("La impresora no aceptó el trabajo (¿está encendida?)")
                 try:
+                    if al_iniciar is not None:
+                        al_iniciar(id_cola)  # antes de la primera página: el vigilante ya lo reconoce
                     for pagina in paginas:
                         if _gdi32.StartPage(hdc) <= 0:
                             raise ErrorImpresora("Error al iniciar la página")

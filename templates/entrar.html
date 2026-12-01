@@ -101,7 +101,7 @@
       <span class="corte a"></span><span class="corte b"></span><span class="corte c"></span><span class="corte d"></span>
       <h2>Entrar</h2>
       <p class="sub">Usa tu usuario de Printable.</p>
-      {% if form.non_field_errors %}<p class="error-entrar" role="alert">Usuario o contraseña incorrectos. Revisa e inténtalo otra vez.</p>{% endif %}
+      {% if form.non_field_errors %}<p class="error-entrar" role="alert">{% if "Demasiados" in form.non_field_errors.0 %}{{ form.non_field_errors.0 }}{% else %}Usuario o contraseña incorrectos. Revisa e inténtalo otra vez.{% endif %}</p>{% endif %}
       <label for="id_username">Usuario</label>
       <input type="text" name="username" id="id_username" autocomplete="username" autocapitalize="none" required autofocus
              value="{{ form.username.value|default:'' }}">

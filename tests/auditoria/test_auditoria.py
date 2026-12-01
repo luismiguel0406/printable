@@ -34,7 +34,15 @@ def test_hueco_corto_no_crea_periodo():
 
 
 def test_registrar_ignora_trabajos_del_sistema():
-    assert servicios.registrar_eventos([evento(documento="Printable#5 foto.jpg")]) == []
+    from trabajos.models import Trabajo
+
+    t = Trabajo.objects.create(nombre_original="foto.jpg", id_cola=12, impresora_cola="EPSON L355 Series")
+    e = EventoImpresion(1, timezone.now(), f"Printable#{t.pk} foto.jpg", "Caja", "EPSON L355 Series", 1, id_cola=12)
+    assert servicios.registrar_eventos([e]) == []
+
+
+def test_nombre_printable_sin_trabajo_real_se_registra():
+    assert len(servicios.registrar_eventos([evento(documento="Printable#5 foto.jpg")])) == 1
 
 
 def test_registrar_ignora_impresoras_virtuales():
@@ -72,6 +80,7 @@ XML = """<Eventos><Event xmlns="http://schemas.microsoft.com/win/2004/08/events/
 def test_parsear_evento_307():
     [e] = parsear(XML)
     assert (e.id_registro, e.documento, e.usuario, e.impresora, e.paginas) == (812, "Factura.docx", "Caja", "EPSON L355 Series", 3)
+    assert e.id_cola == 12
     assert timezone.is_aware(e.fecha) and e.fecha.year == 2026 and e.fecha.hour == 22
 
 

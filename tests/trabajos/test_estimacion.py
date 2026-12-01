@@ -81,3 +81,16 @@ def test_mas_tinta_tramo_mas_caro(perfil_glossy_4x6, doc_foto, tmp_path):
     poco = estimar(Documento(ruta, "imagen", 1), perfil_glossy_4x6, [1], 1, "ajustar").total
     lleno = estimar(doc_foto((0, 160, 255)), perfil_glossy_4x6, [1], 1, "ajustar").total
     assert lleno > poco
+
+
+def test_miniatura_en_gris_con_perfil_bn(perfil_bn_carta, doc_foto):
+    """Con un perfil de escala de grises la vista previa se ve como saldrá: sin color."""
+    mini = estimar(doc_foto((255, 0, 0)), perfil_bn_carta, [1], 1, "ajustar").detalles[0].miniatura
+    r, g, b = mini.convert("RGB").getpixel((mini.width // 2, mini.height // 2))
+    assert r == g == b
+
+
+def test_miniatura_a_color_con_perfil_color(perfil_glossy_4x6, doc_foto):
+    mini = estimar(doc_foto((255, 0, 0)), perfil_glossy_4x6, [1], 1, "ajustar").detalles[0].miniatura
+    r, g, b = mini.convert("RGB").getpixel((mini.width // 2, mini.height // 2))
+    assert r > 200 and g < 50

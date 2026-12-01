@@ -6,6 +6,7 @@ def pytest_configure(config):
     from django.conf import settings
 
     settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]  # pruebas rápidas
+    settings.ESCANER_BACKEND = "falso"  # nunca el escáner real, tampoco en Windows
 
 
 @pytest.fixture
