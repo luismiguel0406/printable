@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block titulo %}Clientes{% endblock %}
+{% block contenido %}
+<div class="fila" style="justify-content:space-between;align-items:center">
+  <h1 style="margin:0">Clientes de consolas</h1>
+  <a href="{% url 'consolas:lista' %}">Volver a consolas</a>
+</div>
+<form method="get" class="fila" style="margin:1rem 0">
+  <input name="q" value="{{ q }}" placeholder="Teléfono o nombre" aria-label="Buscar cliente" style="flex:1">
+  <button class="secundario">Buscar</button>
+</form>
+<table>
+  <tr><th>Cliente</th><th>Teléfono</th><th>Plan</th><th>Tarjeta</th><th class="numero">Horas gratis</th>{% if user.is_superuser %}<th></th>{% endif %}</tr>
+  {% for c, progreso in filas %}
+  <tr>
+    <td>{{ c.nombre }}</td><td>{{ c.telefono }}</td>
+    <td><span class="etq-plan plan-{{ c.plan }}">{{ c.get_plan_display }}</span></td>
+    <td>{{ progreso }}</td><td class="numero">{{ c.gratis }}</td>
+    {% if user.is_superuser %}<td><a href="{% url 'consolas:cliente_editar' c.pk %}">Corregir</a></td>{% endif %}
+  </tr>
+  {% empty %}<tr><td colspan="6">{% if q %}No hay clientes con «{{ q }}».{% else %}Todavía no hay clientes. Se registran al iniciar una consola con su teléfono.{% endif %}</td></tr>
+  {% endfor %}
+</table>
+<p><small>Club 5+1: 1 hora gratis cada 5 horas pagadas. Plan Black: cada 4. Un cliente sube a Black al completar 2 tarjetas de Club en 60 días.</small></p>
+{% endblock %}

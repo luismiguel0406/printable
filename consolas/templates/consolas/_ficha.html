@@ -1,0 +1,13 @@
+{% if cliente %}
+<div class="ficha-cliente">
+  <p><b>{{ cliente.nombre }}</b> <span class="etq-plan plan-{{ cliente.plan }}">{{ cliente.get_plan_display }}</span></p>
+  <div class="casillas" aria-label="{{ progreso }}">{% for c in casillas %}<span class="casilla{% if c == 'media' %} media{% elif c %} llena{% endif %}"></span>{% endfor %}<span class="casilla regalo{% if cliente.gratis %} lista{% endif %}" aria-hidden="true">+1</span></div>
+  <p class="ficha-detalle">{{ progreso }}{% if cliente.gratis %} · {{ cliente.gratis }} hora{{ cliente.gratis|pluralize }} gratis{% endif %}</p>
+  {% if cliente.gratis %}<button name="premio" value="1" class="boton-premio">Usar hora gratis (RD$ 0)</button>{% endif %}
+</div>
+{% elif telefono|length >= 7 %}
+<div class="ficha-cliente">
+  <p>Cliente nuevo (empieza en Club 5+1)</p>
+  <input name="nombre" class="campo-cliente" placeholder="Nombre del cliente" aria-label="Nombre del cliente nuevo" required>
+</div>
+{% endif %}

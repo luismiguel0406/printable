@@ -8,7 +8,19 @@
     {% if a %}
       <div class="contador" data-fin="{{ a.fin|date:'c' }}" data-inicio="{{ a.inicio|date:'c' }}" data-alquiler="{{ a.pk }}" data-al-terminar="GAME OVER" role="timer" aria-live="off">--:--</div>
       <div class="vida" aria-hidden="true"><div class="vida-relleno"></div></div>
-      <p class="consola-detalle">Hasta las {{ a.fin|time:"g:i A" }} · {{ a.minutos }} min · RD$ {{ a.total|floatformat:2 }}</p>
+      <p class="consola-detalle">Hasta las {{ a.fin|time:"g:i A" }} · {{ a.minutos }} min · RD$ {{ a.total|floatformat:2 }}{% if a.premio %} · <b class="etq-premio">Hora gratis</b>{% endif %}</p>
+      {% if a.cliente %}
+      <p class="consola-cliente"><b>{{ a.cliente.nombre }}</b> · {{ a.cliente.get_plan_display }} · {{ t.progreso }}</p>
+      {% else %}
+      <details class="asignar-cliente">
+        <summary>Asignar cliente</summary>
+        <form method="post" action="{% url 'consolas:asignar' a.pk %}" class="fila">{% csrf_token %}
+          <input type="tel" name="telefono" placeholder="Teléfono" required aria-label="Teléfono del cliente" class="campo-cliente">
+          <input name="nombre" placeholder="Nombre (si es nuevo)" aria-label="Nombre del cliente nuevo" class="campo-cliente">
+          <button class="secundario">Asignar</button>
+        </form>
+      </details>
+      {% endif %}
       <div class="fila consola-botones">
         <form method="post" action="{% url 'consolas:extender' a.pk %}">{% csrf_token %}<input type="hidden" name="minutos" value="30"><button class="secundario">+30 min</button></form>
         <form method="post" action="{% url 'consolas:extender' a.pk %}">{% csrf_token %}<input type="hidden" name="minutos" value="60"><button class="secundario">+1 h</button></form>
@@ -18,11 +30,17 @@
       </div>
     {% else %}
       <span class="press-start" aria-hidden="true">PRESS START</span>
-      <div class="fila consola-botones">
-        {% for minutos, texto, precio in t.opciones %}
-        <form method="post" action="{% url 'consolas:iniciar' c.pk %}">{% csrf_token %}<input type="hidden" name="minutos" value="{{ minutos }}"><button>{{ texto }} · RD$ {{ precio|floatformat:2 }}</button></form>
-        {% endfor %}
-      </div>
+      <form method="post" action="{% url 'consolas:iniciar' c.pk %}" class="form-iniciar">{% csrf_token %}
+        <input type="tel" name="telefono" class="campo-cliente telefono-cliente" placeholder="Teléfono del cliente (opcional)"
+               aria-label="Teléfono del cliente" autocomplete="off" onkeydown="if(event.key==='Enter')event.preventDefault()"
+               hx-get="{% url 'consolas:ficha' %}" hx-trigger="input changed delay:400ms" hx-target="next .ficha" hx-vals='{"consola": "{{ c.pk }}"}'>
+        <div class="ficha" aria-live="polite"></div>
+        <div class="fila consola-botones">
+          {% for minutos, texto, precio in t.opciones %}
+          <button name="minutos" value="{{ minutos }}">{{ texto }} · RD$ {{ precio|floatformat:2 }}</button>
+          {% endfor %}
+        </div>
+      </form>
     {% endif %}
   </div>
 </article>

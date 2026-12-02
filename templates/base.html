@@ -129,6 +129,31 @@
     .consola-botones button { padding:.45rem .75rem; font-size:.92rem; }
     .contador { font-size:3.4rem; font-weight:700; line-height:1; font-variant-numeric:tabular-nums; margin:.4rem 0; }
     .consola-detalle { margin:0; font-size:.9rem; color:#c9d2de; }
+    .consola-cliente { margin:.35rem 0 0; font-size:.9rem; color:#e6ecf3; }
+    .campo-cliente { padding:.4rem .6rem; font-size:.9rem; }
+    .form-iniciar .telefono-cliente { width:100%; margin-top:.4rem; }
+    .ficha-cliente { margin-top:.45rem; padding:.5rem .65rem; border-radius:var(--radio); background:rgba(5,8,14,.72); }
+    .ficha-cliente p { margin:0 0 .3rem; font-size:.9rem; }
+    .ficha-cliente .campo-cliente { width:100%; }
+    .ficha-detalle { color:#c9d2de; }
+    .casillas { display:flex; gap:.3rem; margin:.2rem 0 .3rem; }
+    .casilla { width:1.6rem; height:1.6rem; border-radius:6px; border:1.5px solid #9fb0c3; display:grid; place-items:center; font-size:.7rem; }
+    .casilla.llena { background:#39e6a0; border-color:#39e6a0; }
+    .casilla.media { background:linear-gradient(90deg,#39e6a0 50%,transparent 50%); border-color:#39e6a0; }
+    .casilla.regalo { border-style:dashed; color:#9fb0c3; }
+    .casilla.regalo.lista { border-style:solid; border-color:#39e6a0; color:#05110b; background:#39e6a0; animation:parpadeo-suave 1.6s ease-in-out infinite; }
+    .boton-premio { width:100%; background:#39e6a0; color:#05110b; }
+    .etq-plan { font-size:.75rem; padding:.1rem .5rem; border-radius:999px; border:1px solid currentColor; white-space:nowrap; }
+    .etq-plan.plan-black { background:#0d1220; color:#5ef2b5; border-color:#5ef2b5; }
+    .etq-plan.plan-club { color:var(--texto); }
+    .etq-premio { color:#5ef2b5; }
+    .asignar-cliente { margin-top:.4rem; font-size:.9rem; }
+    .asignar-cliente summary { cursor:pointer; color:#9fe9ff; }
+    .asignar-cliente form { margin-top:.35rem; gap:.35rem; }
+    .asignar-cliente .campo-cliente { flex:1; min-width:7rem; }
+    .aviso-black { border-color:#5ef2b5; }
+    .aviso-gratis { border-color:#39e6a0; }
+    .aviso-evento.regalo { animation:aviso-listo 2.4s ease-out both; color:#b6ffcf; text-shadow:0 0 8px #39e66b, 0 0 26px #39e66b; background:rgba(5,6,12,.7); font-size:1.4rem; text-align:center; }
     .consola.ultimos-minutos .contador { color:var(--amarillo-boton); }
     .consola.terminado { border-color:var(--magenta); box-shadow:0 0 0 3px var(--magenta); }
     @keyframes parpadeo { to { visibility:hidden; } }
@@ -292,7 +317,8 @@
       <a href="/copias/"{% if r|slice:":8" == "/copias/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="1.5"/><path d="M16 8V4.5A1.5 1.5 0 0 0 14.5 3h-9A1.5 1.5 0 0 0 4 4.5v11A1.5 1.5 0 0 0 5.5 17H8"/></svg>Copias</a>
       <a href="/escanear/"{% if r|slice:":10" == "/escanear/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="12" width="18" height="8" rx="1.5"/><path d="M5 12l1.5-6h11L19 12"/><path d="M3 15.5h18"/><circle cx="17" cy="17.8" r=".7" fill="currentColor"/></svg>Escanear</a>
       <a href="/papeleria/"{% if r|slice:":11" == "/papeleria/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5l4 4L9 19H5v-4z"/><path d="M13 7l4 4"/></svg>Papelería</a>
-      <a href="/consolas/"{% if r|slice:":10" == "/consolas/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10a4 4 0 0 1 4 4v1.5a3.5 3.5 0 0 1-6.3 2.1L14 15h-4l-.7.6A3.5 3.5 0 0 1 3 13.5V12a4 4 0 0 1 4-4z"/><path d="M8 11v3M6.5 12.5h3"/><circle cx="15.5" cy="11.5" r=".7" fill="currentColor"/><circle cx="17.5" cy="13.5" r=".7" fill="currentColor"/></svg>Consolas</a>
+      <a href="/consolas/"{% if r|slice:":10" == "/consolas/" and r|slice:":19" != "/consolas/clientes/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10a4 4 0 0 1 4 4v1.5a3.5 3.5 0 0 1-6.3 2.1L14 15h-4l-.7.6A3.5 3.5 0 0 1 3 13.5V12a4 4 0 0 1 4-4z"/><path d="M8 11v3M6.5 12.5h3"/><circle cx="15.5" cy="11.5" r=".7" fill="currentColor"/><circle cx="17.5" cy="13.5" r=".7" fill="currentColor"/></svg>Consolas</a>
+      <a href="/consolas/clientes/"{% if r|slice:":19" == "/consolas/clientes/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h4M15 9h2"/><circle cx="9" cy="10" r="2"/></svg>Clientes</a>
       <a href="/historial/"{% if r == "/historial/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 3v4h4"/><path d="M12 8v4l3 2"/></svg>Historial</a>
       <a href="/tarifas/"{% if r == "/tarifas/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/></svg>Tarifas</a>
       {% endwith %}
