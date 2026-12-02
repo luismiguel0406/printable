@@ -22,6 +22,32 @@ class Consola(models.Model):
         return self.alquileres.filter(estado="activo").first()
 
 
+class Cliente(models.Model):
+    """Cliente de consolas con su tarjeta de fidelidad (Club 5+1 o Plan Black)."""
+
+    PLANES = [("club", "Club 5+1"), ("black", "Plan Black")]
+
+    nombre = models.CharField(max_length=120)
+    telefono = models.CharField(max_length=20, unique=True)  # solo dígitos
+    plan = models.CharField(max_length=5, choices=PLANES, default="club")
+    minutos = models.PositiveIntegerField(default=0)  # avance de la tarjeta en curso
+    gratis = models.PositiveIntegerField("horas gratis", default=0)
+    aviso_black = models.BooleanField(default=False)  # falta entregarle la tarjeta negra
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["nombre"]
+
+    def __str__(self):
+        return self.nombre
+
+
+class TarjetaCompletada(models.Model):
+    cliente = models.ForeignKey(Cliente, on_delete=models.CASCADE, related_name="tarjetas")
+    plan = models.CharField(max_length=5)
+    fecha = models.DateTimeField()
+
+
 class Alquiler(models.Model):
     ESTADOS = [("activo", "En uso"), ("terminado", "Terminado"), ("cancelado", "Cancelado")]
 
@@ -33,6 +59,9 @@ class Alquiler(models.Model):
     estado = models.CharField(max_length=10, choices=ESTADOS, default="activo")
     terminado_en = models.DateTimeField(null=True, blank=True)
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    cliente = models.ForeignKey(Cliente, null=True, blank=True, on_delete=models.SET_NULL, related_name="alquileres")
+    premio = models.BooleanField(default=False)  # usa una hora gratis: los primeros 60 min no se cobran
+    acreditado = models.PositiveIntegerField(default=0)  # minutos que se sumaron a la tarjeta del cliente
 
     class Meta:
         ordering = ["-inicio"]
