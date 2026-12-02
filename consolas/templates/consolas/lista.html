@@ -33,11 +33,10 @@
   <table>
     <tr><th>Consola</th><th>Hora</th><th class="numero">Tiempo</th><th>Cliente</th></tr>
     {% for a in sin_cliente %}
-    <tr>
+    <tr class="fila-sin-cliente">
       <td>{{ a.consola }}</td><td>{{ a.inicio|time:"g:i A" }}</td><td class="numero">{{ a.minutos }} min</td>
-      <td><form method="post" action="{% url 'consolas:asignar' a.pk %}" class="fila">{% csrf_token %}
-        <input type="tel" name="telefono" placeholder="Teléfono" required aria-label="Teléfono del cliente" style="width:9rem">
-        <input name="nombre" placeholder="Nombre (si es nuevo)" aria-label="Nombre del cliente nuevo" style="width:11rem">
+      <td><form method="post" action="{% url 'consolas:asignar' a.pk %}" class="asignar-tabla">{% csrf_token %}
+        {% include "consolas/_campo_cliente.html" with modo="asignar" requerido=True texto="Nombre del cliente" %}
         <button class="secundario">Asignar</button></form></td>
     </tr>
     {% endfor %}

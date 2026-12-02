@@ -151,6 +151,40 @@
     .asignar-cliente summary { cursor:pointer; color:#9fe9ff; }
     .asignar-cliente form { margin-top:.35rem; gap:.35rem; }
     .asignar-cliente .campo-cliente { flex:1; min-width:7rem; }
+    .campo-cliente-caja { position:relative; }
+    .form-iniciar .buscar-cliente { width:100%; margin-top:.4rem; }
+    .opcion-cliente { display:flex; gap:.45rem; align-items:center; width:100%; text-align:left; background:transparent; color:inherit; border:1px solid transparent; padding:.35rem .45rem; font-weight:400; }
+    .opcion-cliente:hover, .opcion-cliente:focus-visible { border-color:#9fe9ff; background:rgba(159,233,255,.08); }
+    .opcion-nombre { display:flex; flex-direction:column; line-height:1.2; margin-right:auto; }
+    .opcion-nombre b { white-space:nowrap; }
+    .opcion-nombre small { opacity:.7; font-size:.75rem; }
+    .nuevo-cliente { margin-top:.3rem; font-size:.85rem; }
+    .nuevo-cliente summary { cursor:pointer; color:#9fe9ff; }
+    .ficha-nombre { display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
+    .ficha-cliente input[name=telefono] { width:100%; margin-top:.2rem; }
+    .asignar-cliente form { display:flex; gap:.4rem; align-items:flex-start; }
+    .asignar-cliente .campo-cliente-caja { flex:1; }
+    .asignar-cliente .buscar-cliente { width:100%; }
+    .fila-sin-cliente td { vertical-align:middle; }
+    .asignar-tabla { display:flex; gap:.5rem; align-items:center; margin:0; }
+    .asignar-tabla .campo-cliente-caja { flex:1; max-width:22rem; }
+    .asignar-tabla .buscar-cliente { width:100%; margin:0; }
+    .asignar-tabla .ficha { position:absolute; left:0; right:0; top:calc(100% + 4px); z-index:5; }
+    .asignar-tabla .ficha:empty { display:none; }
+    .asignar-tabla .ficha-cliente { background:var(--superficie-alta); border:1px solid var(--borde); color:var(--texto); }
+    .fila-cliente td { vertical-align:middle; }
+    .xp { margin:.4rem 0 .2rem; }
+    .barra-xp { display:flex; gap:4px; padding:3px; border:2px solid #9fe9ff; border-radius:4px; background:#070b12; box-shadow:0 0 10px rgba(159,233,255,.25); }
+    .plan-black .barra-xp { border-color:#5ef2b5; box-shadow:0 0 10px rgba(94,242,181,.3); }
+    .bloque-xp { flex:1; height:14px; background:#1a2433; border-radius:2px; }
+    .bloque-xp.lleno { background:linear-gradient(#8dffd0,#1fbf83); box-shadow:0 0 8px rgba(57,230,160,.7); }
+    .bloque-xp.medio { background:linear-gradient(90deg,#39e6a0 50%,#1a2433 50%); }
+    .meta-xp { flex:0 0 2.4rem; display:grid; place-items:center; font-family:"Press Start 2P", monospace; font-size:.5rem; color:#7d8ea3; border:1px dashed #7d8ea3; background:transparent; }
+    .con-premio .meta-xp { background:#ffd23f; color:#2a1a00; border-color:#ffd23f; box-shadow:0 0 10px #ffd23f; animation:parpadeo-suave 1.6s ease-in-out infinite; }
+    .xp-texto { display:flex; gap:.7rem; flex-wrap:wrap; align-items:baseline; font-size:.8rem; margin-top:.3rem; color:inherit; }
+    .xp-pct { font-family:"Press Start 2P", monospace; font-size:.62rem; color:#39e6a0; text-shadow:0 0 6px rgba(57,230,160,.6); }
+    .xp-premio { font-family:"Press Start 2P", monospace; font-size:.55rem; color:#ffd23f; text-shadow:0 0 6px rgba(255,210,63,.6); }
+    .gratis-grande { font-family:"Press Start 2P", monospace; font-size:.9rem; color:#ffd23f; text-shadow:0 0 8px rgba(255,210,63,.7); }
     .aviso.aviso-black, .aviso.aviso-gratis { border-color:#2fd48f; background:color-mix(in srgb, #2fd48f 14%, var(--superficie)); }
     .aviso-evento.regalo { animation:aviso-listo 2.4s ease-out both; color:#b6ffcf; text-shadow:0 0 8px #39e66b, 0 0 26px #39e66b; background:rgba(5,6,12,.7); font-size:1.4rem; text-align:center; }
     .consola.ultimos-minutos .contador { color:var(--amarillo-boton); }

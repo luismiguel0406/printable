@@ -27,6 +27,10 @@ class FaltaNombre(Exception):
     pass
 
 
+class VariosClientes(Exception):
+    pass
+
+
 def meta(plan: str) -> int:
     return METAS[plan]
 
@@ -42,12 +46,44 @@ def buscar(telefono: str) -> Cliente | None:
 
 def buscar_o_crear(telefono: str, nombre: str) -> tuple[Cliente, bool]:
     tel = normalizar_telefono(telefono)
-    cliente = Cliente.objects.filter(telefono=tel).first()
+    cliente = Cliente.objects.filter(telefono=tel).first() if tel else None
     if cliente:
         return cliente, False
     if not (nombre or "").strip():
         raise FaltaNombre("Cliente nuevo: escribe su nombre.")
     return Cliente.objects.create(telefono=tel, nombre=nombre.strip()[:120]), True
+
+
+def es_telefono(texto: str) -> bool:
+    return bool(re.fullmatch(r"[\d\s()+-]{7,}", (texto or "").strip()))
+
+
+def coincidencias(texto: str, limite: int = 6):
+    """Clientes cuyo nombre (o teléfono, si escriben números) contiene el texto."""
+    texto = (texto or "").strip()
+    if not texto:
+        return Cliente.objects.none()
+    if es_telefono(texto):
+        return Cliente.objects.filter(telefono__contains=normalizar_telefono(texto))[:limite]
+    return Cliente.objects.filter(nombre__icontains=texto)[:limite]
+
+
+def resolver(cliente_id, texto: str, telefono: str = "") -> tuple[Cliente | None, bool]:
+    """El cliente del formulario: el elegido de la lista, o el que se escribió (por nombre o teléfono).
+    Si es nuevo se crea con ese nombre (teléfono opcional). (None, False) si no escribieron nada."""
+    if cliente_id:
+        return Cliente.objects.get(pk=cliente_id), False
+    texto = (texto or "").strip()
+    if not texto:
+        return None, False
+    if es_telefono(texto):
+        return buscar_o_crear(texto, "")
+    iguales = list(Cliente.objects.filter(nombre__iexact=texto)[:2])
+    if len(iguales) > 1:
+        raise VariosClientes(f"Hay varios clientes «{texto}»: elige el correcto de la lista.")
+    if iguales:
+        return iguales[0], False
+    return buscar_o_crear(telefono, texto)
 
 
 def acreditar(cliente: Cliente, minutos: int, ahora=None) -> int:

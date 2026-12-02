@@ -28,7 +28,7 @@ class Cliente(models.Model):
     PLANES = [("club", "Club 5+1"), ("black", "Plan Black")]
 
     nombre = models.CharField(max_length=120)
-    telefono = models.CharField(max_length=20, unique=True)  # solo dígitos
+    telefono = models.CharField(max_length=20, blank=True)  # solo dígitos; opcional, no se repite
     plan = models.CharField(max_length=5, choices=PLANES, default="club")
     minutos = models.PositiveIntegerField(default=0)  # avance de la tarjeta en curso
     gratis = models.PositiveIntegerField("horas gratis", default=0)
@@ -37,6 +37,9 @@ class Cliente(models.Model):
 
     class Meta:
         ordering = ["nombre"]
+        constraints = [
+            models.UniqueConstraint(fields=["telefono"], condition=~models.Q(telefono=""), name="telefono_cliente_unico")
+        ]
 
     def __str__(self):
         return self.nombre

@@ -1,0 +1,7 @@
+<div class="campo-cliente-caja">
+  <input name="cliente" class="campo-cliente buscar-cliente" placeholder="{{ texto|default:'Cliente (opcional)' }}"
+         aria-label="Nombre del cliente" autocomplete="off" onkeydown="if(event.key==='Enter')event.preventDefault()"
+         hx-get="{% url 'consolas:ficha' %}" hx-trigger="input changed delay:300ms" hx-target="next .ficha"
+         hx-vals='{"modo": "{{ modo|default:"iniciar" }}"}'{% if requerido %} required{% endif %}>
+  <div class="ficha" aria-live="polite"></div>
+</div>

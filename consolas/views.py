@@ -30,7 +30,7 @@ def _tarjetas():
         tarjetas.append({
             "consola": c,
             "alquiler": alquiler,
-            "progreso": _progreso(alquiler.cliente) if alquiler and alquiler.cliente else "",
+            "xp": _xp(alquiler.cliente) if alquiler and alquiler.cliente else None,
             "opciones": [(m, texto, servicios.precio_por_minutos(c, m)) for m, texto in OPCIONES],
         })
     return tarjetas
@@ -64,13 +64,16 @@ def tarjetas(request):
 
 
 def _cliente_del_formulario(request):
-    """Cliente según el teléfono escrito (None si no escribieron nada). FaltaNombre si es nuevo y sin nombre."""
-    telefono = fidelidad.normalizar_telefono(request.POST.get("telefono"))
-    if not telefono:
-        return None
-    if len(telefono) < 7:
-        raise fidelidad.FaltaNombre("El teléfono del cliente está incompleto.")
-    cliente, nuevo = fidelidad.buscar_o_crear(telefono, request.POST.get("nombre", ""))
+    """Cliente elegido o escrito (por nombre, o teléfono si tiene). None si no pusieron ninguno.
+    Lanza FaltaNombre si no se puede saber quién es."""
+    try:
+        cliente, nuevo = fidelidad.resolver(
+            request.POST.get("cliente_id"), request.POST.get("cliente", ""), request.POST.get("telefono", "")
+        )
+    except fidelidad.VariosClientes as e:
+        raise fidelidad.FaltaNombre(str(e)) from e
+    except Cliente.DoesNotExist as e:
+        raise fidelidad.FaltaNombre("Ese cliente ya no existe. Búscalo de nuevo.") from e
     if nuevo:
         messages.info(request, f"Cliente nuevo: {cliente} (Club 5+1).")
     return cliente
@@ -171,15 +174,32 @@ def _mensaje_tarjeta(request, alquiler):
 
 
 def ficha(request):
-    """Lo que se ve al escribir el teléfono en una consola libre."""
-    telefono = fidelidad.normalizar_telefono(request.GET.get("telefono"))
-    consola = Consola.objects.filter(pk=request.GET.get("consola")).first()
-    cliente = fidelidad.buscar(telefono) if len(telefono) >= 7 else None
+    """Lo que se ve al escribir el nombre (o teléfono) del cliente: la lista para elegir, o su tarjeta."""
+    cliente = Cliente.objects.filter(pk=request.GET.get("cliente_id") or None).first()
+    q = (request.GET.get("q") or request.GET.get("cliente") or "").strip()
     return render(request, "consolas/_ficha.html", {
-        "telefono": telefono, "cliente": cliente, "consola": consola,
+        "cliente": cliente, "q": q, "premio": request.GET.get("modo") != "asignar", "modo": request.GET.get("modo", "iniciar"),
+        "opciones": [] if cliente else list(fidelidad.coincidencias(q)),
+        "exacto": bool(q) and not fidelidad.es_telefono(q) and Cliente.objects.filter(nombre__iexact=q).exists(),
+        "es_telefono": fidelidad.es_telefono(q),
         "progreso": _progreso(cliente) if cliente else "",
         "casillas": _casillas(cliente) if cliente else [],
+        "xp": _xp(cliente) if cliente else None,
     })
+
+
+def _xp(cliente) -> dict:
+    """Barra de progreso «gamer» hacia la próxima hora gratis."""
+    meta = fidelidad.meta(cliente.plan)
+    faltan = meta - cliente.minutos
+    horas, resto = divmod(faltan, 60)
+    texto_faltan = (f"{horas} h" if horas else "") + (" " if horas and resto else "") + (f"{resto} min" if resto else "")
+    return {
+        "pct": round(cliente.minutos * 100 / meta),
+        "faltan": texto_faltan,
+        "bloques": _casillas(cliente),
+        "nivel": "BLACK" if cliente.plan == "black" else "CLUB",
+    }
 
 
 def _casillas(cliente):
@@ -243,7 +263,7 @@ def clientes(request):
         if digitos:
             filtro |= Q(telefono__contains=digitos)
         lista_ = lista_.filter(filtro)
-    filas = [(c, _progreso(c)) for c in lista_[:200]]
+    filas = [(c, _xp(c)) for c in lista_[:200]]
     return render(request, "consolas/clientes.html", {"filas": filas, "q": q})
 
 
