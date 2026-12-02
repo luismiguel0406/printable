@@ -15,6 +15,7 @@ Hoy los clientes de consolas tienen tarjetas de papel: **Club 5+1** (blanca, par
 - **Hora gratis:** alquiler de 60 min a RD$ 0, marcado como premio, visible en «Hoy en caja» y en ventas por día sin sumar dinero.
 - **Subir de plan:** se revisa al completar cada tarjeta. Al subir, las horas de la tarjeta en curso se conservan (3 de 5 pasa a 3 de 4). **No baja** nunca de Black (decisión de Claude: más simple y no castiga al cliente).
 - **Pantalla Clientes:** lista con buscador, plan, progreso y horas gratis. El dueño ve el historial y puede corregir el plan o el saldo a mano.
+- **Olvidaron poner el cliente:** en la tarjeta de la consola hay «Asignar cliente» mientras juega; los alquileres terminados hoy sin cliente aparecen debajo de las consolas para asignarlos hasta el cierre del día (aprobado por Luis). Al asignar uno terminado se le suman sus horas en ese momento.
 - **Aviso de subida:** mensaje en Consolas: «Ana Pérez subió a Plan Black: entrégale la tarjeta negra».
 - La tarjeta de papel sigue igual; lo que vale es lo del sistema.
 
