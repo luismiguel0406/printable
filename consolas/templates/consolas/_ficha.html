@@ -1,8 +1,7 @@
 {% if cliente %}
 <input type="hidden" name="cliente_id" value="{{ cliente.pk }}">
 <div class="ficha-cliente">
-  <p class="ficha-nombre"><b>{{ cliente.nombre }}</b> {% include "consolas/_plan.html" with c=cliente %}</p>
-  {% include "consolas/_xp.html" with c=cliente xp=xp %}
+  <p class="ficha-nombre"><b>{{ cliente.nombre }}</b>{% if cliente.plan == "black" %} <span class="corona" title="Plan Black">♛</span>{% endif %} {% include "consolas/_xp_mini.html" with c=cliente xp=xp %}</p>
   {% if premio and cliente.gratis %}<button name="premio" value="1" class="boton-premio">Usar hora gratis (RD$ 0)</button>{% endif %}
 </div>
 {% elif q %}

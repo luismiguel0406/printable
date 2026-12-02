@@ -115,7 +115,7 @@
     .articulo:hover { border-color:var(--cian); filter:none; }
     .articulo[hidden] { display:none; }
     /* Consolas */
-    .consolas { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:1rem; margin-top:1rem; }
+    .consolas { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:1rem; margin-top:1rem; align-items:start; }
     .consola { position:relative; overflow:hidden; min-height:300px; border-radius:var(--radio); border:1px solid var(--borde);
       background:var(--superficie); display:flex; flex-direction:column; justify-content:flex-end; }
     .consola-imagen { position:absolute; inset:0; background:var(--imagen) center/cover no-repeat; }
@@ -147,8 +147,7 @@
     .etq-plan.plan-black { background:#0d1220; color:#5ef2b5; border-color:#5ef2b5; }
     .etq-plan.plan-club { color:var(--texto); }
     .etq-premio { color:#5ef2b5; }
-    .asignar-cliente { margin-top:.4rem; font-size:.9rem; }
-    .asignar-cliente summary { cursor:pointer; color:#9fe9ff; }
+    .asignar-cliente { font-size:.9rem; }
     .asignar-cliente form { margin-top:.35rem; gap:.35rem; }
     .asignar-cliente .campo-cliente { flex:1; min-width:7rem; }
     .campo-cliente-caja { position:relative; }
@@ -165,6 +164,22 @@
     .asignar-cliente form { display:flex; gap:.4rem; align-items:flex-start; }
     .asignar-cliente .campo-cliente-caja { flex:1; }
     .asignar-cliente .buscar-cliente { width:100%; }
+    .boton-cliente { display:inline-block; cursor:pointer; list-style:none; font-size:.85rem; font-weight:700; padding:.3rem .7rem; border-radius:999px; border:1px solid #9fe9ff; color:#9fe9ff; background:rgba(5,8,14,.55); }
+    .boton-cliente::-webkit-details-marker { display:none; }
+    .consola-botones .boton-cliente { padding:.45rem .75rem; border-radius:var(--radio-control); }
+    .cliente-plegable { margin:.2rem 0 .1rem; }
+    .cliente-plegable[open] > summary { display:none; }
+    .cliente-plegable .buscar-cliente { width:100%; }
+    .consola-botones details[open] { flex-basis:100%; }
+    .consola-botones details[open] > summary { display:none; }
+    .consola-cliente { display:flex; align-items:center; gap:.45rem; flex-wrap:wrap; }
+    .corona { color:#5ef2b5; }
+    .xp-mini { display:inline-flex; align-items:center; gap:.4rem; }
+    .xp-mini .barra-xp { width:7.5rem; gap:2px; padding:2px; border-width:1.5px; }
+    .xp-mini .bloque-xp { height:8px; }
+    .xp-mini .meta-xp { flex:0 0 1.4rem; font-size:.4rem; height:8px; }
+    .xp-mini .xp-pct { font-size:.55rem; }
+    .ficha-cliente .boton-premio { margin-top:.2rem; padding:.4rem; }
     .fila-sin-cliente td { vertical-align:middle; }
     .asignar-tabla { display:flex; gap:.5rem; align-items:center; margin:0; }
     .asignar-tabla .campo-cliente-caja { flex:1; max-width:22rem; }
@@ -350,8 +365,7 @@
       <a href="/copias/"{% if r|slice:":8" == "/copias/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="1.5"/><path d="M16 8V4.5A1.5 1.5 0 0 0 14.5 3h-9A1.5 1.5 0 0 0 4 4.5v11A1.5 1.5 0 0 0 5.5 17H8"/></svg>Copias</a>
       <a href="/escanear/"{% if r|slice:":10" == "/escanear/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="12" width="18" height="8" rx="1.5"/><path d="M5 12l1.5-6h11L19 12"/><path d="M3 15.5h18"/><circle cx="17" cy="17.8" r=".7" fill="currentColor"/></svg>Escanear</a>
       <a href="/papeleria/"{% if r|slice:":11" == "/papeleria/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5l4 4L9 19H5v-4z"/><path d="M13 7l4 4"/></svg>Papelería</a>
-      <a href="/consolas/"{% if r|slice:":10" == "/consolas/" and r|slice:":19" != "/consolas/clientes/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10a4 4 0 0 1 4 4v1.5a3.5 3.5 0 0 1-6.3 2.1L14 15h-4l-.7.6A3.5 3.5 0 0 1 3 13.5V12a4 4 0 0 1 4-4z"/><path d="M8 11v3M6.5 12.5h3"/><circle cx="15.5" cy="11.5" r=".7" fill="currentColor"/><circle cx="17.5" cy="13.5" r=".7" fill="currentColor"/></svg>Consolas</a>
-      <a href="/consolas/clientes/"{% if r|slice:":19" == "/consolas/clientes/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h4M15 9h2"/><circle cx="9" cy="10" r="2"/></svg>Clientes</a>
+      <a href="/consolas/"{% if r|slice:":10" == "/consolas/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10a4 4 0 0 1 4 4v1.5a3.5 3.5 0 0 1-6.3 2.1L14 15h-4l-.7.6A3.5 3.5 0 0 1 3 13.5V12a4 4 0 0 1 4-4z"/><path d="M8 11v3M6.5 12.5h3"/><circle cx="15.5" cy="11.5" r=".7" fill="currentColor"/><circle cx="17.5" cy="13.5" r=".7" fill="currentColor"/></svg>Consolas</a>
       <a href="/historial/"{% if r == "/historial/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 3v4h4"/><path d="M12 8v4l3 2"/></svg>Historial</a>
       <a href="/tarifas/"{% if r == "/tarifas/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/></svg>Tarifas</a>
       {% endwith %}

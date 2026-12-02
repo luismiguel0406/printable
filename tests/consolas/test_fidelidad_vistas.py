@@ -163,3 +163,10 @@ def test_buscar_por_nombre_en_la_ficha(cliente_empleado, ps, ana):
 def test_progreso_gamer_en_clientes(cliente_empleado, ana):
     html = cliente_empleado.get(reverse("consolas:clientes")).content.decode()
     assert 'class="barra-xp' in html and "Faltan 2 h" in html
+
+
+def test_clientes_se_entra_desde_consolas(cliente_empleado):
+    html = cliente_empleado.get(reverse("consolas:clientes")).content.decode()
+    nav = html[html.index("<nav"):html.index("</nav>")]
+    assert "/consolas/clientes/" not in nav and 'href="/consolas/" aria-current="page"' in nav
+    assert reverse("consolas:clientes") in cliente_empleado.get(reverse("consolas:lista")).content.decode()
