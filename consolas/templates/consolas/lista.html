@@ -6,14 +6,43 @@
   <h1 style="margin:0">Consolas</h1>
   <div class="fila" style="align-items:center">
     <button type="button" class="secundario" id="probar-sonido">Probar sonido</button>
+    <a class="boton" style="background:var(--superficie-alta);color:var(--texto);border:1px solid var(--borde)" href="{% url 'consolas:clientes' %}">Clientes</a>
     {% if user.is_superuser %}<a class="boton" style="background:var(--superficie-alta);color:var(--texto);border:1px solid var(--borde)" href="{% url 'consolas:administrar' %}">Consolas y precios</a>{% endif %}
   </div>
 </div>
 <div class="aviso" id="activar-sonido" hidden>El navegador bloqueó el sonido del final. <button type="button" class="secundario">Activar sonido</button></div>
 
-<div id="tarjetas" class="consolas" hx-get="{% url 'consolas:tarjetas' %}" hx-trigger="every 15s" hx-swap="innerHTML">
+{% for c in avisos_black %}
+<div class="aviso aviso-black fila" style="align-items:center;justify-content:space-between">
+  <span><b>{{ c.nombre }}</b> subió a Plan Black: entrégale la tarjeta negra.</span>
+  <form method="post" action="{% url 'consolas:entregada' c.pk %}">{% csrf_token %}<button class="secundario">Entregada</button></form>
+</div>
+{% endfor %}
+{% if cliente_gratis %}
+<div class="aviso aviso-gratis"><b>{{ cliente_gratis.nombre }}</b> completó su tarjeta: tiene {{ cliente_gratis.gratis }} hora{{ cliente_gratis.gratis|pluralize }} gratis.</div>
+{% endif %}
+
+<div id="tarjetas" class="consolas" hx-get="{% url 'consolas:tarjetas' %}" hx-trigger="every 15s [window.puedeRefrescar ? puedeRefrescar() : true]" hx-swap="innerHTML">
   {% include "consolas/_tarjetas.html" %}
 </div>
+
+{% if sin_cliente %}
+<section class="tarjeta" style="margin-top:1.5rem">
+  <h2 style="margin-top:0">Terminados hoy sin cliente</h2>
+  <p><small>Si el cliente tiene tarjeta, asígnalo antes del cierre del día para sumarle sus horas.</small></p>
+  <table>
+    <tr><th>Consola</th><th>Hora</th><th class="numero">Tiempo</th><th>Cliente</th></tr>
+    {% for a in sin_cliente %}
+    <tr class="fila-sin-cliente">
+      <td>{{ a.consola }}</td><td>{{ a.inicio|time:"g:i A" }}</td><td class="numero">{{ a.minutos }} min</td>
+      <td><form method="post" action="{% url 'consolas:asignar' a.pk %}" class="asignar-tabla">{% csrf_token %}
+        {% include "consolas/_campo_cliente.html" with modo="asignar" requerido=True texto="Nombre del cliente" %}
+        <button class="secundario">Asignar</button></form></td>
+    </tr>
+    {% endfor %}
+  </table>
+</section>
+{% endif %}
 
 <dialog id="consola-grande" aria-label="Consola en grande">
   <button type="button" class="cerrar-grande secundario" aria-label="Cerrar">✕</button>

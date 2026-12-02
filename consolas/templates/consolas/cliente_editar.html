@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titulo %}{{ cliente }}{% endblock %}
+{% block contenido %}
+<div class="fila" style="justify-content:space-between;align-items:center">
+  <h1 style="margin:0">{{ cliente }}</h1>
+  <a href="{% url 'consolas:clientes' %}">Volver a clientes</a>
+</div>
+<form method="post" class="tarjeta" style="margin:1rem 0;max-width:32rem">{% csrf_token %}
+  {% for campo in form %}
+  <p><label for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}{% for e in campo.errors %}<span class="error">{{ e }}</span>{% endfor %}</p>
+  {% endfor %}
+  <button>Guardar</button>
+</form>
+<h2>Últimos alquileres</h2>
+<table>
+  <tr><th>Fecha</th><th>Consola</th><th class="numero">Tiempo</th><th class="numero">Cobrado</th><th class="numero">Sumado</th></tr>
+  {% for a in historial %}
+  <tr><td>{{ a.inicio|date:"d/m/Y g:i A" }}</td><td>{{ a.consola }}{% if a.premio %} · <b class="etq-premio">Hora gratis</b>{% endif %}{% if a.estado == "cancelado" %} (cancelado){% endif %}</td>
+    <td class="numero">{{ a.minutos }} min</td><td class="numero">RD$ {{ a.total|floatformat:2 }}</td><td class="numero">{{ a.acreditado }} min</td></tr>
+  {% empty %}<tr><td colspan="5">Sin alquileres.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

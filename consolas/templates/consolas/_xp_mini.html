@@ -1,0 +1,4 @@
+<span class="xp-mini{% if c.gratis %} con-premio{% endif %} plan-{{ c.plan }}" title="Faltan {{ xp.faltan }} para la hora gratis">
+  <span class="barra-xp" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ xp.pct }}" aria-label="Avance hacia la próxima hora gratis">{% for b in xp.bloques %}<span class="bloque-xp{% if b == 'media' %} medio{% elif b %} lleno{% endif %}"></span>{% endfor %}<span class="bloque-xp meta-xp">+1</span></span>
+  <span class="xp-pct">{{ xp.pct }}%</span>
+</span>

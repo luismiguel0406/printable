@@ -1,0 +1,29 @@
+{% if cliente %}
+<input type="hidden" name="cliente_id" value="{{ cliente.pk }}">
+<div class="ficha-cliente">
+  <p class="ficha-nombre"><b>{{ cliente.nombre }}</b>{% if cliente.plan == "black" %} <span class="corona" title="Plan Black">♛</span>{% endif %} {% include "consolas/_xp_mini.html" with c=cliente xp=xp %}</p>
+  {% if premio and cliente.gratis %}<button name="premio" value="1" class="boton-premio">Usar hora gratis (RD$ 0)</button>{% endif %}
+</div>
+{% elif q %}
+<div class="ficha-cliente">
+  {% for o in opciones %}
+  <button type="button" class="opcion-cliente" hx-get="{% url 'consolas:ficha' %}" hx-target="closest .ficha"
+          hx-vals='{"cliente_id": "{{ o.pk }}", "modo": "{{ modo }}"}'
+          onclick="this.closest('.campo-cliente-caja').querySelector('.buscar-cliente').value=this.dataset.nombre" data-nombre="{{ o.nombre }}">
+    <span class="opcion-nombre"><b>{{ o.nombre }}</b>{% if o.telefono %}<small>{{ o.telefono_legible }}</small>{% endif %}</span>
+    {% include "consolas/_plan.html" with c=o %}
+  </button>
+  {% endfor %}
+  {% if es_telefono %}
+    {% if not opciones %}<p class="ficha-detalle">Nadie con ese teléfono. Escribe el nombre del cliente.</p>{% endif %}
+  {% elif not exacto and not opciones %}
+  <p class="ficha-detalle">Cliente nuevo: <b>{{ q }}</b> (empieza en Club 5+1)</p>
+  <input type="tel" name="telefono" class="campo-cliente" placeholder="Teléfono (opcional)" aria-label="Teléfono del cliente nuevo">
+  {% elif not exacto %}
+  <details class="nuevo-cliente"><summary>+ Nuevo cliente «{{ q }}»</summary>
+    <input type="tel" name="telefono" class="campo-cliente" placeholder="Teléfono (opcional)" aria-label="Teléfono del cliente nuevo">
+    <p class="ficha-detalle">Se crea al iniciar o asignar.</p>
+  </details>
+  {% elif opciones|length > 1 %}<p class="ficha-detalle">Elige el cliente de la lista.</p>{% endif %}
+</div>
+{% endif %}

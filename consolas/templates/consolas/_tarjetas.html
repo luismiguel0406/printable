@@ -8,21 +8,39 @@
     {% if a %}
       <div class="contador" data-fin="{{ a.fin|date:'c' }}" data-inicio="{{ a.inicio|date:'c' }}" data-alquiler="{{ a.pk }}" data-al-terminar="GAME OVER" role="timer" aria-live="off">--:--</div>
       <div class="vida" aria-hidden="true"><div class="vida-relleno"></div></div>
-      <p class="consola-detalle">Hasta las {{ a.fin|time:"g:i A" }} · {{ a.minutos }} min · RD$ {{ a.total|floatformat:2 }}</p>
+      <p class="consola-detalle">Hasta las {{ a.fin|time:"g:i A" }} · {{ a.minutos }} min · RD$ {{ a.total|floatformat:2 }}{% if a.premio %} · <b class="etq-premio">Hora gratis</b>{% endif %}</p>
+      {% if a.cliente %}
+      <p class="consola-cliente"><b>{{ a.cliente.nombre }}</b>{% if a.cliente.plan == "black" %} <span class="corona" title="Plan Black">♛</span>{% endif %} {% include "consolas/_xp_mini.html" with c=a.cliente xp=t.xp %}</p>
+      {% endif %}
       <div class="fila consola-botones">
         <form method="post" action="{% url 'consolas:extender' a.pk %}">{% csrf_token %}<input type="hidden" name="minutos" value="30"><button class="secundario">+30 min</button></form>
         <form method="post" action="{% url 'consolas:extender' a.pk %}">{% csrf_token %}<input type="hidden" name="minutos" value="60"><button class="secundario">+1 h</button></form>
         {% if a.minutos > 30 %}<form method="post" action="{% url 'consolas:restar' a.pk %}">{% csrf_token %}<input type="hidden" name="minutos" value="30"><button class="secundario restar">−30 min</button></form>{% endif %}
         <form method="post" action="{% url 'consolas:terminar' a.pk %}">{% csrf_token %}<button>Terminar</button></form>
+        {% if not a.cliente %}
+        <details class="asignar-cliente">
+          <summary class="boton-cliente">+ Cliente</summary>
+          <form method="post" action="{% url 'consolas:asignar' a.pk %}">{% csrf_token %}
+            {% include "consolas/_campo_cliente.html" with modo="asignar" requerido=True texto="Nombre del cliente" %}
+            <button class="secundario">Asignar</button>
+          </form>
+        </details>
+        {% endif %}
         {% if user.is_superuser %}<form method="post" action="{% url 'consolas:cancelar' a.pk %}" onsubmit="return confirm('¿Cancelar este alquiler? No contará en la caja.')">{% csrf_token %}<button class="peligro">Cancelar</button></form>{% endif %}
       </div>
     {% else %}
       <span class="press-start" aria-hidden="true">PRESS START</span>
-      <div class="fila consola-botones">
-        {% for minutos, texto, precio in t.opciones %}
-        <form method="post" action="{% url 'consolas:iniciar' c.pk %}">{% csrf_token %}<input type="hidden" name="minutos" value="{{ minutos }}"><button>{{ texto }} · RD$ {{ precio|floatformat:2 }}</button></form>
-        {% endfor %}
-      </div>
+      <form method="post" action="{% url 'consolas:iniciar' c.pk %}" class="form-iniciar">{% csrf_token %}
+        <details class="cliente-plegable">
+          <summary class="boton-cliente">+ Cliente</summary>
+          {% include "consolas/_campo_cliente.html" with texto="Nombre del cliente" %}
+        </details>
+        <div class="fila consola-botones">
+          {% for minutos, texto, precio in t.opciones %}
+          <button name="minutos" value="{{ minutos }}">{{ texto }} · RD$ {{ precio|floatformat:2 }}</button>
+          {% endfor %}
+        </div>
+      </form>
     {% endif %}
   </div>
 </article>

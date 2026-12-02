@@ -70,6 +70,23 @@
     nota(ctx, 110, t + 0.36, 0.18, "triangle", 0.22);
   }
 
+  function sonidoPremio() {
+    const ctx = listo(); if (!ctx) return;
+    let t = ctx.currentTime + 0.05;
+    // Fanfarria corta que sube (original).
+    [523, 659, 784, 1047, 1319].forEach(f => { nota(ctx, f, t, 0.12, "square", 0.09); t += 0.09; });
+    nota(ctx, 1568, t, 0.45, "square", 0.08);
+  }
+
+  // El refresco automático no borra lo que el empleado está escribiendo.
+  window.puedeRefrescar = function () {
+    const zona = document.getElementById("tarjetas");
+    if (!zona) return true;
+    if (zona.querySelector("details[open]")) return false;
+    if (zona.contains(document.activeElement) && document.activeElement.matches("input")) return false;
+    return ![...zona.querySelectorAll("input.campo-cliente")].some(i => i.value.trim());
+  };
+
   function pitido(final) {
     const ctx = listo(); if (!ctx) return;
     nota(ctx, final ? 1175 : 880, ctx.currentTime + 0.01, final ? 0.18 : 0.06, "square", 0.07);
@@ -139,8 +156,16 @@
   function evento() {
     const params = new URLSearchParams(location.search);
     const tipo = params.get("evento"), alquiler = params.get("alquiler"), consola = params.get("consola");
-    if (!tipo || !(alquiler || consola)) return;
+    if (!tipo || !(alquiler || consola || tipo === "gratis")) return;
     history.replaceState(null, "", location.pathname);
+    if (tipo === "gratis") {
+      // Completó la tarjeta: «GAME OVER» si terminó antes de tiempo y luego «+1 HORA GRATIS».
+      const t = document.querySelector(`.consola[data-consola="${CSS.escape(consola || "")}"]`);
+      const regalo = () => { mostrarAviso(t, "regalo", "+1 HORA<br>GRATIS", 2400); sonidoPremio(); };
+      if (params.get("fin")) { mostrarAviso(t, "fin", "GAME OVER", 2800); gameOver(); setTimeout(regalo, 2900); }
+      else regalo();
+      return;
+    }
     if (tipo === "terminar") {
       // Terminado antes de tiempo: la tarjeta ya está libre, pero igual cae el «GAME OVER».
       const t = document.querySelector(`.consola[data-consola="${CSS.escape(consola)}"]`);
@@ -173,10 +198,10 @@
   const grande = document.getElementById("consola-grande");
   document.getElementById("tarjetas").addEventListener("click", e => {
     const tarjeta = e.target.closest(".consola");
-    if (!tarjeta || e.target.closest("form, button, a")) return;
+    if (!tarjeta || e.target.closest("form, button, a, details, input")) return;
     const copia = tarjeta.cloneNode(true);
     copia.classList.add("grande");
-    copia.querySelectorAll(".consola-botones, .aviso-evento").forEach(n => n.remove());
+    copia.querySelectorAll(".consola-botones, .aviso-evento, .asignar-cliente, .form-iniciar").forEach(n => n.remove());
     grande.querySelector(".grande-contenido").replaceChildren(copia);
     grande.showModal();
     tic();
