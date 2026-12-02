@@ -13,7 +13,7 @@
   <tr><th>Cliente</th><th>Teléfono</th><th>Plan</th><th>Tarjeta</th><th class="numero">Horas gratis</th>{% if user.is_superuser %}<th></th>{% endif %}</tr>
   {% for c, progreso in filas %}
   <tr>
-    <td>{{ c.nombre }}</td><td>{{ c.telefono }}</td>
+    <td>{{ c.nombre }}</td><td>{{ c.telefono_legible }}</td>
     <td><span class="etq-plan plan-{{ c.plan }}">{{ c.get_plan_display }}</span></td>
     <td>{{ progreso }}</td><td class="numero">{{ c.gratis }}</td>
     {% if user.is_superuser %}<td><a href="{% url 'consolas:cliente_editar' c.pk %}">Corregir</a></td>{% endif %}

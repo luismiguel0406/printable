@@ -147,7 +147,7 @@ def terminar(request, pk):
         messages.info(request, f"{alquiler.consola} quedó libre. Se cobran {alquiler.minutos} min: RD$ {alquiler.total:,.2f}")
     _mensaje_tarjeta(request, alquiler)
     if completadas:
-        extra = f"&consola={alquiler.consola_id}&fin=1" if antes_de_tiempo else ""
+        extra = f"&consola={alquiler.consola_id}" + ("&fin=1" if antes_de_tiempo else "")
         return redirect(f"{reverse('consolas:lista')}?evento=gratis&cliente={alquiler.cliente_id}{extra}")
     if not antes_de_tiempo:
         return redirect("consolas:lista")  # el «GAME OVER» ya salió cuando se acabó el tiempo

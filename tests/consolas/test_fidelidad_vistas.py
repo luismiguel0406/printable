@@ -83,7 +83,7 @@ def test_completar_tarjeta_avisa_hora_gratis(cliente_empleado, ps, ana):
     a = Alquiler.objects.get()
     vencer(a)
     r = cliente_empleado.post(reverse("consolas:terminar", args=[a.pk]))
-    assert "evento=gratis" in r.url
+    assert "evento=gratis" in r.url and f"consola={ps.pk}" in r.url  # el «+1 HORA GRATIS» sale en esa consola
     r = cliente_empleado.get(r.url)
     assert "completó su tarjeta" in r.content.decode()
 
@@ -130,3 +130,7 @@ def test_solo_el_dueno_corrige_clientes(client, cliente_empleado, ana):
     client.post(url, datos)
     ana.refresh_from_db()
     assert ana.plan == "black" and ana.gratis == 2
+
+
+def test_telefono_legible(ana):
+    assert ana.telefono_legible == "809-555-0142"

@@ -41,6 +41,11 @@ class Cliente(models.Model):
     def __str__(self):
         return self.nombre
 
+    @property
+    def telefono_legible(self) -> str:
+        t = self.telefono
+        return f"{t[:3]}-{t[3:6]}-{t[6:]}" if len(t) == 10 else t
+
 
 class TarjetaCompletada(models.Model):
     cliente = models.ForeignKey(Cliente, on_delete=models.CASCADE, related_name="tarjetas")
