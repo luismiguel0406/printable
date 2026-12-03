@@ -123,7 +123,7 @@ def test_lista_de_clientes_con_buscador(cliente_empleado, ana):
 
 def test_solo_el_dueno_corrige_clientes(client, cliente_empleado, ana):
     url = reverse("consolas:cliente_editar", args=[ana.pk])
-    datos = {"nombre": "Ana P.", "telefono": ana.telefono, "plan": "black", "minutos": 0, "gratis": 2}
+    datos = {"nombre": "Ana P.", "telefono": ana.telefono, "plan": "black", "minutos": 0, "gratis": 2, "regalo_min": 0}
     assert cliente_empleado.post(url, datos).status_code in (302, 403)
     ana.refresh_from_db()
     assert ana.plan == "club"
@@ -157,7 +157,7 @@ def test_dos_clientes_con_el_mismo_nombre_piden_elegir(cliente_empleado, ps):
 def test_buscar_por_nombre_en_la_ficha(cliente_empleado, ps, ana):
     Cliente.objects.create(nombre="Pedro", telefono="")
     html = cliente_empleado.get(reverse("consolas:ficha"), {"q": "an", "consola": ps.pk}).content.decode()
-    assert "Ana Pérez" in html and "Pedro" not in html
+    assert 'data-nombre="Ana Pérez"' in html and 'data-nombre="Pedro"' not in html
 
 
 def test_progreso_gamer_en_clientes(cliente_empleado, ana):

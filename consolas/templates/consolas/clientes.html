@@ -10,16 +10,17 @@
   <button class="secundario">Buscar</button>
 </form>
 <table>
-  <tr><th>Cliente</th><th>Plan</th><th style="width:45%">Progreso</th><th class="numero">Horas gratis</th>{% if user.is_superuser %}<th></th>{% endif %}</tr>
+  <tr><th>Cliente</th><th>Plan</th><th style="width:40%">Progreso</th><th>Logros</th><th class="numero">Horas gratis</th>{% if user.is_superuser %}<th></th>{% endif %}</tr>
   {% for c, xp in filas %}
   <tr class="fila-cliente">
-    <td><b>{{ c.nombre }}</b>{% if c.telefono %}<br><small>{{ c.telefono_legible }}</small>{% endif %}</td>
+    <td><a class="enlace-cliente" href="{% url 'consolas:cliente' c.pk %}"><b>{{ c.nombre }}</b></a>{% if c.telefono %}<br><small>{{ c.telefono_legible }}</small>{% endif %}</td>
     <td>{% include "consolas/_plan.html" with c=c %}</td>
     <td>{% include "consolas/_xp.html" with c=c xp=xp %}</td>
+    <td class="logros-fila">{% for l in c.logros.all|slice:":5" %}<span class="insignia-mini" title="Logro ganado">{% include "consolas/_icono_logro.html" with icono="corona" %}</span>{% endfor %}{% with n=c.logros.all|length %}{% if n %}<small>{{ n }}</small>{% endif %}{% endwith %} {% include "consolas/_racha.html" with racha=xp.racha %}</td>
     <td class="numero">{% if c.gratis %}<span class="gratis-grande">{{ c.gratis }}</span>{% else %}0{% endif %}</td>
     {% if user.is_superuser %}<td><a href="{% url 'consolas:cliente_editar' c.pk %}">Corregir</a></td>{% endif %}
   </tr>
-  {% empty %}<tr><td colspan="5">{% if q %}No hay clientes con «{{ q }}».{% else %}Todavía no hay clientes. Se registran al iniciar una consola con su nombre.{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="6">{% if q %}No hay clientes con «{{ q }}».{% else %}Todavía no hay clientes. Se registran al iniciar una consola con su nombre.{% endif %}</td></tr>
   {% endfor %}
 </table>
 <p><small>Club 5+1: 1 hora gratis cada 5 horas pagadas. Plan Black: cada 4. Un cliente sube a Black al completar 2 tarjetas de Club en 60 días.</small></p>

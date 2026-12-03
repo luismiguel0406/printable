@@ -3,6 +3,7 @@
 <div class="ficha-cliente">
   <p class="ficha-nombre"><b>{{ cliente.nombre }}</b>{% if cliente.plan == "black" %} <span class="corona" title="Plan Black">♛</span>{% endif %} {% include "consolas/_xp_mini.html" with c=cliente xp=xp %}</p>
   {% if premio and cliente.gratis %}<button name="premio" value="1" class="boton-premio">Usar hora gratis (RD$ 0)</button>{% endif %}
+  {% if premio and regalo %}<button name="regalo" value="1" class="boton-premio regalo">Usar {{ regalo }} min gratis (RD$ 0)</button>{% endif %}
 </div>
 {% elif q %}
 <div class="ficha-cliente">
@@ -19,9 +20,13 @@
   {% elif not exacto and not opciones %}
   <p class="ficha-detalle">Cliente nuevo: <b>{{ q }}</b> (empieza en Club 5+1)</p>
   <input type="tel" name="telefono" class="campo-cliente" placeholder="Teléfono (opcional)" aria-label="Teléfono del cliente nuevo">
+  <input name="trajo" class="campo-cliente" list="clientes-trajo" placeholder="¿Quién lo trajo? (opcional)" aria-label="Quién trajo al cliente nuevo">
+  <datalist id="clientes-trajo">{% for t in todos %}<option value="{{ t.nombre }}">{% endfor %}</datalist>
   {% elif not exacto %}
   <details class="nuevo-cliente"><summary>+ Nuevo cliente «{{ q }}»</summary>
     <input type="tel" name="telefono" class="campo-cliente" placeholder="Teléfono (opcional)" aria-label="Teléfono del cliente nuevo">
+    <input name="trajo" class="campo-cliente" list="clientes-trajo" placeholder="¿Quién lo trajo? (opcional)" aria-label="Quién trajo al cliente nuevo">
+    <datalist id="clientes-trajo">{% for t in todos %}<option value="{{ t.nombre }}">{% endfor %}</datalist>
     <p class="ficha-detalle">Se crea al iniciar o asignar.</p>
   </details>
   {% elif opciones|length > 1 %}<p class="ficha-detalle">Elige el cliente de la lista.</p>{% endif %}

@@ -26,6 +26,11 @@
   {% include "consolas/_tarjetas.html" %}
 </div>
 
+{% if logros_nuevos %}
+{{ logros_nuevos|json_script:"logros-nuevos" }}
+<div id="celebracion" class="celebracion" hidden aria-live="assertive"></div>
+{% endif %}
+
 {% if sin_cliente %}
 <section class="tarjeta" style="margin-top:1.5rem">
   <h2 style="margin-top:0">Terminados hoy sin cliente</h2>

@@ -200,6 +200,40 @@
     .xp-pct { font-family:"Press Start 2P", monospace; font-size:.62rem; color:#39e6a0; text-shadow:0 0 6px rgba(57,230,160,.6); }
     .xp-premio { font-family:"Press Start 2P", monospace; font-size:.55rem; color:#ffd23f; text-shadow:0 0 6px rgba(255,210,63,.6); }
     .gratis-grande { font-family:"Press Start 2P", monospace; font-size:.9rem; color:#ffd23f; text-shadow:0 0 8px rgba(255,210,63,.7); }
+    .racha { display:inline-flex; align-items:center; gap:.15rem; font-family:"Press Start 2P", monospace; font-size:.55rem; color:#ff9a3c; text-shadow:0 0 6px rgba(255,120,40,.7); }
+    .racha .icono-logro { width:14px; height:14px; color:#ff7a2f; filter:drop-shadow(0 0 4px rgba(255,110,40,.8)); }
+    .icono-logro { width:100%; height:100%; }
+    .boton-premio.regalo { background:#ffd23f; color:#2a1a00; margin-top:.3rem; }
+    .enlace-cliente { color:inherit; text-decoration:none; } .enlace-cliente:hover b { text-decoration:underline; }
+    .logros-fila { white-space:nowrap; } .logros-fila small { margin:0 .3rem 0 .15rem; color:var(--texto-suave); }
+    .insignia-mini { display:inline-block; width:16px; height:16px; color:#ffd23f; margin-right:1px; vertical-align:-3px; }
+    .perfil-jugador { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:.8rem; margin:1rem 0; }
+    .stat-jugador { display:flex; flex-direction:column; gap:.25rem; padding:.9rem 1rem; border-radius:var(--radio); background:#0b111c; color:#c9d2de; border:1px solid #1f2b3d; }
+    .stat-valor { font-family:"Press Start 2P", monospace; font-size:1.05rem; color:#9fe9ff; text-shadow:0 0 8px rgba(159,233,255,.5); }
+    .stat-valor.oro { color:#ffd23f; text-shadow:0 0 8px rgba(255,210,63,.5); }
+    .racha-grande .icono-logro { width:26px; height:26px; color:#55606f; }
+    .racha-grande.encendida .icono-logro { color:#ff7a2f; filter:drop-shadow(0 0 6px rgba(255,110,40,.9)); animation:parpadeo-suave 1.4s ease-in-out infinite; }
+    .racha-grande.encendida .stat-valor { color:#ff9a3c; text-shadow:0 0 8px rgba(255,120,40,.6); }
+    .vitrina { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:.8rem; margin-bottom:1.5rem; }
+    .insignia { display:flex; flex-direction:column; align-items:center; text-align:center; gap:.3rem; padding:1rem .7rem; border-radius:var(--radio); background:#0b111c; color:#c9d2de; border:1px solid #1f2b3d; }
+    .insignia b { color:#eef3f8; font-size:.9rem; }
+    .insignia small { font-size:.75rem; }
+    .insignia-icono { width:56px; height:56px; padding:12px; border-radius:50%; display:grid; place-items:center; }
+    .insignia.ganada .insignia-icono { color:#ffd23f; background:radial-gradient(circle,#3a2a00,#1a1300); border:2px solid #ffd23f; box-shadow:0 0 14px rgba(255,210,63,.45); }
+    .insignia.bloqueada { opacity:.75; border-style:dashed; }
+    .insignia.bloqueada .insignia-icono { color:#55606f; border:2px dashed #3a4656; filter:grayscale(1); }
+    .avance-insignia { width:80%; height:6px; border-radius:3px; background:#1a2433; overflow:hidden; }
+    .avance-insignia span { display:block; height:100%; background:#39e6a0; }
+    .celebracion { position:fixed; inset:0; z-index:50; display:grid; place-items:center; background:rgba(3,5,10,.72); cursor:pointer; }
+    .celebracion[hidden] { display:none; }
+    .logro-card { text-align:center; padding:2rem 2.5rem; border-radius:16px; background:#0b111c; border:2px solid #ffd23f; box-shadow:0 0 40px rgba(255,210,63,.35); color:#eef3f8; min-width:20rem; animation:logro-entra .6s cubic-bezier(.2,1.4,.4,1) both; }
+    .logro-card .logro-titulo-sup { font-family:"Press Start 2P", monospace; font-size:.8rem; color:#ffd23f; text-shadow:0 0 10px rgba(255,210,63,.8); letter-spacing:1px; }
+    .logro-card .insignia-icono { width:96px; height:96px; padding:20px; margin:1.1rem auto; color:#ffd23f; background:radial-gradient(circle,#3a2a00,#1a1300); border:3px solid #ffd23f; box-shadow:0 0 30px rgba(255,210,63,.6); animation:logro-gira 1s ease-out both; }
+    .logro-card h2 { margin:.2rem 0; font-size:1.6rem; }
+    .logro-card p { margin:.2rem 0; color:#c9d2de; }
+    @keyframes logro-entra { from { transform:scale(.4); opacity:0; } to { transform:scale(1); opacity:1; } }
+    @keyframes logro-gira { from { transform:rotateY(180deg) scale(.6); } to { transform:rotateY(0) scale(1); } }
+    @media (prefers-reduced-motion: reduce) { .logro-card, .logro-card .insignia-icono { animation:none; } }
     .aviso.aviso-black, .aviso.aviso-gratis { border-color:#2fd48f; background:color-mix(in srgb, #2fd48f 14%, var(--superficie)); }
     .aviso-evento.regalo { animation:aviso-listo 2.4s ease-out both; color:#b6ffcf; text-shadow:0 0 8px #39e66b, 0 0 26px #39e66b; background:rgba(5,6,12,.7); font-size:1.4rem; text-align:center; }
     .consola.ultimos-minutos .contador { color:var(--amarillo-boton); }
