@@ -62,6 +62,12 @@ class Logro(models.Model):
         constraints = [models.UniqueConstraint(fields=["cliente", "codigo"], name="logro_unico")]
         ordering = ["fecha"]
 
+    @property
+    def info(self):
+        from .logros import info
+
+        return info(self.codigo)
+
 
 class TarjetaCompletada(models.Model):
     cliente = models.ForeignKey(Cliente, on_delete=models.CASCADE, related_name="tarjetas")

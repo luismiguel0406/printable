@@ -16,7 +16,7 @@
     <td><a class="enlace-cliente" href="{% url 'consolas:cliente' c.pk %}"><b>{{ c.nombre }}</b></a>{% if c.telefono %}<br><small>{{ c.telefono_legible }}</small>{% endif %}</td>
     <td>{% include "consolas/_plan.html" with c=c %}</td>
     <td>{% include "consolas/_xp.html" with c=c xp=xp %}</td>
-    <td class="logros-fila">{% for l in c.logros.all|slice:":5" %}<span class="insignia-mini" title="Logro ganado">{% include "consolas/_icono_logro.html" with icono="corona" %}</span>{% endfor %}{% with n=c.logros.all|length %}{% if n %}<small>{{ n }}</small>{% endif %}{% endwith %} {% include "consolas/_racha.html" with racha=xp.racha %}</td>
+    <td class="logros-fila">{% for l in c.logros.all|slice:":6" %}<span class="insignia-mini" title="{{ l.info.titulo }}">{% include "consolas/_icono_logro.html" with icono=l.info.icono %}</span>{% endfor %}{% with n=c.logros.all|length %}{% if n %}<small>{{ n }}</small>{% endif %}{% endwith %} {% include "consolas/_racha.html" with racha=xp.racha %}</td>
     <td class="numero">{% if c.gratis %}<span class="gratis-grande">{{ c.gratis }}</span>{% else %}0{% endif %}</td>
     {% if user.is_superuser %}<td><a href="{% url 'consolas:cliente_editar' c.pk %}">Corregir</a></td>{% endif %}
   </tr>
