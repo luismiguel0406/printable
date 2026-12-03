@@ -33,6 +33,9 @@ class Cliente(models.Model):
     minutos = models.PositiveIntegerField(default=0)  # avance de la tarjeta en curso
     gratis = models.PositiveIntegerField("horas gratis", default=0)
     aviso_black = models.BooleanField(default=False)  # falta entregarle la tarjeta negra
+    regalo_min = models.PositiveIntegerField("minutos gratis de premio", default=0)  # logros (Recluta, Racha)
+    referido_por = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL, related_name="reclutas")
+    recluta_pagado = models.BooleanField(default=False)  # ya se premió a quien lo trajo
     creado = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -48,6 +51,16 @@ class Cliente(models.Model):
     def telefono_legible(self) -> str:
         t = self.telefono
         return f"{t[:3]}-{t[3:6]}-{t[6:]}" if len(t) == 10 else t
+
+
+class Logro(models.Model):
+    cliente = models.ForeignKey(Cliente, on_delete=models.CASCADE, related_name="logros")
+    codigo = models.CharField(max_length=20)
+    fecha = models.DateTimeField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["cliente", "codigo"], name="logro_unico")]
+        ordering = ["fecha"]
 
 
 class TarjetaCompletada(models.Model):
@@ -68,7 +81,8 @@ class Alquiler(models.Model):
     terminado_en = models.DateTimeField(null=True, blank=True)
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
     cliente = models.ForeignKey(Cliente, null=True, blank=True, on_delete=models.SET_NULL, related_name="alquileres")
-    premio = models.BooleanField(default=False)  # usa una hora gratis: los primeros 60 min no se cobran
+    premio = models.BooleanField(default=False)  # usa tiempo gratis (hora gratis o 30 min de premio)
+    minutos_gratis = models.PositiveIntegerField(default=0)  # los primeros N minutos no se cobran
     acreditado = models.PositiveIntegerField(default=0)  # minutos que se sumaron a la tarjeta del cliente
 
     class Meta:
