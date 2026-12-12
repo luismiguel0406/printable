@@ -1,0 +1,137 @@
+{% load static %}<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muro de los logros</title>
+<link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
+<script src="{% static 'js/htmx.min.js' %}"></script>
+<style>
+  @font-face { font-family:"Atkinson Hyperlegible"; font-weight:400; src:url("{% static 'fonts/atkinson-hyperlegible-latin-400-normal.woff2' %}") format("woff2"); }
+  @font-face { font-family:"Atkinson Hyperlegible"; font-weight:700; src:url("{% static 'fonts/atkinson-hyperlegible-latin-700-normal.woff2' %}") format("woff2"); }
+  @font-face { font-family:"Press Start 2P"; src:url("{% static 'fonts/press-start-2p-latin-400-normal.woff2' %}") format("woff2"); }
+  :root { --oro:#ffd23f; --cian:#9fe9ff; --verde:#39e6a0; --fondo:#05080f; --panel:#0b111c; --borde:#1f2b3d; --texto:#e6ecf3; --suave:#93a3b8; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:var(--fondo); color:var(--texto); font-family:"Atkinson Hyperlegible", system-ui, sans-serif; overflow:hidden; cursor:none; }
+  body { background:radial-gradient(ellipse at 50% -20%, #1a1530 0%, var(--fondo) 55%); }
+  .tv { display:grid; grid-template-rows:auto 1fr; height:100vh; padding:2.2vh 2.4vw; gap:2vh; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:2vw; }
+  header h1 { margin:0; font-family:"Press Start 2P", monospace; font-size:2.6vw; color:var(--oro); text-shadow:0 0 1.2vw rgba(255,210,63,.6); line-height:1.3; }
+  header p { margin:.6vh 0 0; font-size:1.35vw; color:var(--suave); }
+  .reloj { font-family:"Press Start 2P", monospace; font-size:1.6vw; color:var(--cian); text-shadow:0 0 .8vw rgba(159,233,255,.5); }
+  .cuerpo { display:grid; grid-template-columns:minmax(0,2.15fr) minmax(0,1fr); gap:1.6vw; min-height:0; }
+  .rotativo { position:relative; min-height:0; }
+  .pagina { position:absolute; inset:0; opacity:0; transform:translateY(1.5vh); transition:opacity .8s, transform .8s; display:flex; flex-direction:column; gap:1.4vh; }
+  .pagina.visible { opacity:1; transform:none; }
+  .pagina h2 { margin:0; font-size:1.7vw; display:flex; align-items:baseline; gap:1vw; }
+  .pagina h2 small { font-size:1.05vw; font-weight:400; color:var(--suave); }
+  .rejilla { display:grid; gap:1.2vh 1vw; flex:1; min-height:0; align-content:start; }
+  .juego { grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .casa { grid-template-columns:repeat(3, minmax(0,1fr)); }
+  .carta { display:flex; gap:1vw; align-items:center; padding:1.4vh 1vw; border-radius:.8vw; background:var(--panel); border:1px solid var(--borde); }
+  .carta.premio { border-color:#3a3010; }
+  .icono { flex:0 0 3.6vw; width:3.6vw; height:3.6vw; padding:.75vw; border-radius:50%; display:grid; place-items:center; color:var(--cian); border:.18vw solid #2d4a5e; }
+  .premio .icono, .juego .icono { color:var(--oro); border-color:var(--oro); background:radial-gradient(circle,#3a2a00,#1a1300); box-shadow:0 0 1vw rgba(255,210,63,.35); }
+  .icono svg { width:100%; height:100%; }
+  .carta h3 { margin:0; font-size:1.3vw; color:#fff3c4; }
+  .casa .carta h3 { font-size:1.12vw; color:var(--texto); }
+  .carta .juego-nombre { margin:.2vh 0 0; font-size:.88vw; color:var(--cian); }
+  .carta p { margin:.3vh 0 0; font-size:.98vw; line-height:1.3; color:#c3cfdc; }
+  .casa .carta p { font-size:.85vw; }
+  .carta .gana { color:var(--verde); font-weight:700; }
+  .lado { display:flex; flex-direction:column; gap:1.6vh; min-height:0; }
+  .panel { background:var(--panel); border:1px solid var(--borde); border-radius:.8vw; padding:1.6vh 1.2vw; }
+  .panel h2 { margin:0 0 1vh; font-size:1.45vw; }
+  .ultimo { display:flex; align-items:center; gap:.8vw; padding:.9vh 0; border-bottom:1px solid var(--borde); font-size:1.05vw; }
+  .ultimo:last-child { border-bottom:0; }
+  .ultimo .mini { flex:0 0 1.8vw; width:1.8vw; height:1.8vw; color:var(--oro); }
+  .ultimo b { color:#fff; }
+  .ultimo .oro { color:var(--oro); font-weight:700; }
+  .lideres { list-style:none; margin:0; padding:0; counter-reset:pos; }
+  .lideres li { counter-increment:pos; display:flex; align-items:center; gap:1vw; padding:.9vh 0; font-size:1.2vw; border-bottom:1px solid var(--borde); }
+  .lideres li:last-child { border-bottom:0; }
+  .lideres li::before { content:counter(pos); font-family:"Press Start 2P", monospace; font-size:.9vw; width:2vw; height:2vw; display:grid; place-items:center; border-radius:50%; background:#1a2433; color:var(--cian); }
+  .lideres li:nth-child(1)::before { background:var(--oro); color:#2a1a00; box-shadow:0 0 1vw rgba(255,210,63,.6); }
+  .lideres li:nth-child(2)::before { background:#c9d2de; color:#111; }
+  .lideres li:nth-child(3)::before { background:#c98a4b; color:#1a0f00; }
+  .lideres li span { flex:1; } .lideres li b { color:var(--verde); font-size:1vw; }
+  .vacio { color:var(--suave); font-size:1.05vw; }
+  .puntos { display:flex; gap:.5vw; justify-content:center; }
+  .puntos i { width:.6vw; height:.6vw; border-radius:50%; background:#2a3a4e; } .puntos i.on { background:var(--oro); }
+  .celebracion { position:fixed; inset:0; display:grid; place-items:center; background:rgba(2,3,8,.78); z-index:9; }
+  .celebracion[hidden] { display:none; }
+  .logro-card { text-align:center; padding:4vh 4vw; border-radius:1.6vw; background:var(--panel); border:.25vw solid var(--oro); box-shadow:0 0 5vw rgba(255,210,63,.4); min-width:40vw; animation:entra .7s cubic-bezier(.2,1.4,.4,1) both; }
+  .logro-card .sup { font-family:"Press Start 2P", monospace; font-size:1.6vw; color:var(--oro); text-shadow:0 0 1.2vw rgba(255,210,63,.9); }
+  .logro-card .icono { width:11vw; height:11vw; flex:none; margin:3vh auto; padding:2.4vw; border-width:.35vw; color:var(--oro); border-color:var(--oro); background:radial-gradient(circle,#3a2a00,#1a1300); box-shadow:0 0 4vw rgba(255,210,63,.6); animation:gira 1.1s ease-out both; }
+  .logro-card h2 { margin:0; font-size:3.4vw; }
+  .logro-card .quien { margin:1.2vh 0 0; font-size:2.4vw; color:var(--cian); font-weight:700; }
+  .logro-card .que { margin:.8vh 0 0; font-size:1.7vw; color:var(--verde); }
+  .chispa { position:fixed; width:.7vw; height:.7vw; border-radius:2px; top:-2vh; animation:cae linear forwards; z-index:10; }
+  @keyframes entra { from { transform:scale(.4); opacity:0; } to { transform:scale(1); opacity:1; } }
+  @keyframes gira { from { transform:rotateY(180deg) scale(.6); } to { transform:none; } }
+  @keyframes cae { to { transform:translateY(110vh) rotate(720deg); } }
+  @media (prefers-reduced-motion: reduce) { .logro-card, .logro-card .icono, .pagina { animation:none; transition:none; } .chispa { display:none; } }
+</style>
+</head>
+<body>
+<main class="tv">
+  <header>
+    <div>
+      <h1>Muro de los logros</h1>
+      <p>Demuestra que eres el mejor del barrio y juega gratis.</p>
+    </div>
+    <div class="reloj" id="reloj" aria-hidden="true">--:--</div>
+  </header>
+  <div class="cuerpo">
+    <div class="rotativo" id="rotativo">
+      <section class="pagina visible">
+        <h2>Logros de juego <small>pídele al encargado que te lo marque</small></h2>
+        <div class="rejilla juego">
+          {% for l in catalogo %}
+          <article class="carta">
+            <span class="icono">{% include "consolas/_icono_logro.html" with icono="trofeo" %}</span>
+            <div>
+              <h3>{{ l.nombre }}</h3>
+              {% if l.juego %}<p class="juego-nombre">{{ l.juego }}{% if l.equipo %} · en equipo{% endif %}</p>{% endif %}
+              <p>{{ l.mision }}</p>
+              <p class="gana">{{ l.premio_texto }}</p>
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+      </section>
+      <section class="pagina">
+        <h2>Logros de la casa <small>se ganan solos jugando</small></h2>
+        <div class="rejilla casa">
+          {% for a in automaticos %}
+          <article class="carta{% if a.premio != 'Insignia' %} premio{% endif %}">
+            <span class="icono">{% include "consolas/_icono_logro.html" with icono=a.icono %}</span>
+            <div><h3>{{ a.titulo }}</h3><p>{{ a.pista }}</p><p class="gana">{{ a.premio }}</p></div>
+          </article>
+          {% endfor %}
+        </div>
+      </section>
+      <div class="puntos" style="position:absolute;bottom:0;left:0;right:0" aria-hidden="true"><i class="on"></i><i></i></div>
+    </div>
+    <aside class="lado" id="lado" hx-get="{% url 'consolas:muro_tv' %}" hx-trigger="every 60s" hx-select="#lado" hx-swap="outerHTML">
+      <section class="panel">
+        <h2>Últimos logros</h2>
+        {% for d in ultimos %}
+        <div class="ultimo"><span class="mini">{% include "consolas/_icono_logro.html" with icono="trofeo" %}</span><span><b>{{ d.cliente.nombre }}</b> ganó <span class="oro">{{ d.logro }}</span></span></div>
+        {% empty %}<p class="vacio">Todavía nadie. ¿Serás el primero?</p>{% endfor %}
+      </section>
+      <section class="panel">
+        <h2>Líderes del mes</h2>
+        <ol class="lideres">
+          {% for c in lideres %}<li><span>{{ c.nombre }}</span><b>{{ c.n }} logro{{ c.n|pluralize }}</b></li>
+          {% empty %}<li><span class="vacio">El primer logro del mes te pone arriba.</span></li>{% endfor %}
+        </ol>
+      </section>
+    </aside>
+  </div>
+</main>
+<div id="celebracion" class="celebracion" hidden aria-live="assertive"></div>
+<script>window.MURO_TV = { nuevos: "{% url 'consolas:muro_tv_nuevos' %}", desde: {{ ahora|stringformat:".3f" }} };</script>
+<script src="{% static 'js/muro_tv.js' %}"></script>
+</body>
+</html>

@@ -1,8 +1,13 @@
+from datetime import datetime
+from datetime import timezone as dt_timezone
+
 from django import forms
-from django.db.models import Q
 from django.contrib import messages
-from django.template.loader import render_to_string
+from django.contrib.auth.decorators import login_not_required
+from django.db.models import Q
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -10,7 +15,7 @@ from django.views.decorators.http import require_POST
 from config.permisos import solo_dueno
 
 from . import fidelidad, logros, muro, servicios
-from .models import Alquiler, Cliente, Consola, LogroDado, LogroMuro
+from .models import Alquiler, Cliente, Consola, Logro, LogroDado, LogroMuro
 
 OPCIONES = [(30, "30 min"), (60, "1 h"), (120, "2 h")]
 
@@ -104,7 +109,7 @@ def _jugadores_del_formulario(request) -> list:
     jugadores = []
     for nombre in request.POST.getlist("jugadores"):
         try:
-            c, nuevo = fidelidad.resolver(None, nombre)
+            c, _ = fidelidad.resolver(None, nombre)
         except fidelidad.VariosClientes as e:
             raise fidelidad.FaltaNombre(str(e)) from e
         if c:
@@ -478,3 +483,41 @@ def muro_pantalla(request):
         "catalogo": LogroMuro.objects.filter(activo=True), "ultimos": ultimos,
         "lideres": muro.lideres_del_mes(), "automaticos": logros.para_el_muro(),
     })
+
+
+# --- Muro en la TV -----------------------------------------------------------------------------
+# Se ve sin iniciar sesión: Printable solo atiende a esta PC (127.0.0.1) y el muro solo muestra
+# nombres y logros (nada de dinero ni botones). Así la TV no se sale cuando vence una sesión.
+
+def _evento_tv(cliente, titulo, texto, icono, fecha):
+    return {"cliente": cliente, "titulo": titulo, "texto": texto, "icono": icono, "t": fecha.timestamp(),
+            "svg": render_to_string("consolas/_icono_logro.html", {"icono": icono})}
+
+
+@login_not_required
+def muro_tv(request):
+    ultimos = LogroDado.objects.filter(anulado=False).select_related("logro", "cliente")[:6]
+    return render(request, "consolas/muro_tv.html", {
+        "catalogo": LogroMuro.objects.filter(activo=True), "ultimos": ultimos,
+        "lideres": muro.lideres_del_mes(), "automaticos": logros.para_el_muro(),
+        "ahora": timezone.now().timestamp(),
+    })
+
+
+@login_not_required
+def muro_tv_nuevos(request):
+    """Logros ganados desde `desde` (segundos), para anunciarlos en grande en la TV."""
+    try:
+        desde = datetime.fromtimestamp(float(request.GET.get("desde", "")), tz=dt_timezone.utc)
+    except (TypeError, ValueError, OverflowError):
+        desde = timezone.now()
+    ahora = timezone.now()
+    eventos = [
+        _evento_tv(d.cliente.nombre, d.logro.nombre, d.logro.premio_texto.replace(" para cada uno", ""), "trofeo", d.fecha)
+        for d in LogroDado.objects.filter(anulado=False, fecha__gt=desde, fecha__lte=ahora).select_related("logro", "cliente")
+    ]
+    for l in Logro.objects.filter(fecha__gt=desde, fecha__lte=ahora).select_related("cliente"):
+        i = logros.info(l.codigo)
+        eventos.append(_evento_tv(l.cliente.nombre, i.titulo, f"{i.premio} min gratis" if i.premio else "¡Nueva insignia!", i.icono, l.fecha))
+    eventos.sort(key=lambda e: e["t"])
+    return JsonResponse({"eventos": eventos[:12], "ahora": ahora.timestamp()})
