@@ -166,3 +166,16 @@ def vitrina(cliente, ahora=None) -> list[dict]:
             filas.append({"codigo": codigo, "titulo": i.titulo, "pista": i.pista, "icono": i.icono,
                           "ganado": True, "fecha": fecha, "hecho": 0, "meta": 0})
     return filas
+
+
+def para_el_muro() -> list[dict]:
+    """Los logros automáticos, explicados para los clientes en el muro."""
+    hoy = timezone.localdate()
+    filas = []
+    for codigo in ["recluta", "racha_4", f"viciado-{hoy:%Y%m%d}", "bienvenida", "racha_2", "racha_8",
+                   f"mes-{hoy:%Y%m}", "horas_10", "horas_50", "horas_150", "recluta_3", "recluta_10"]:
+        i = info(codigo)
+        pista = i.pista.split(":")[0]
+        filas.append({"titulo": i.titulo, "pista": pista, "icono": i.icono,
+                      "premio": f"{i.premio} min gratis" + (" por cada amigo" if codigo == "recluta" else "") if i.premio else "Insignia"})
+    return filas

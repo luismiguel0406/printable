@@ -130,3 +130,8 @@ def test_pantalla_del_muro(cliente_empleado, ps, juan, perfect):
     muro.dar(perfect, a, [], None)
     html = cliente_empleado.get(reverse("consolas:muro")).content.decode()
     assert "Muro de los logros" in html and "Gana una ronda" in html and "Juan Díaz" in html and "Líderes del mes" in html
+
+
+def test_muro_muestra_los_logros_de_la_casa(cliente_empleado):
+    html = cliente_empleado.get(reverse("consolas:muro")).content.decode()
+    assert "Logros de la casa" in html and "Recluta" in html and "30 min gratis por cada amigo" in html and "El Viciado del Barrio" in html

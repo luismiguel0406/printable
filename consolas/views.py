@@ -428,5 +428,5 @@ def muro_pantalla(request):
     ultimos = LogroDado.objects.filter(anulado=False).select_related("logro", "cliente")[:8]
     return render(request, "consolas/muro.html", {
         "catalogo": LogroMuro.objects.filter(activo=True), "ultimos": ultimos,
-        "lideres": muro.lideres_del_mes(), "viciado": logros.info("viciado-20000101"),
+        "lideres": muro.lideres_del_mes(), "automaticos": logros.para_el_muro(),
     })

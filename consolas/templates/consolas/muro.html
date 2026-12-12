@@ -7,6 +7,8 @@
     <p>Demuestra que eres el mejor del barrio y juega gratis.</p>
   </header>
   <div class="muro-cuerpo">
+    <div>
+    <h2 class="muro-seccion">Logros de juego <small>pídele al encargado que te lo marque</small></h2>
     <section class="muro-misiones">
       {% for l in catalogo %}
       <article class="mision">
@@ -19,16 +21,22 @@
         </div>
       </article>
       {% endfor %}
-      <article class="mision">
-        <span class="insignia-icono">{% include "consolas/_icono_logro.html" with icono="reloj" %}</span>
-        <div><h3>{{ viciado.titulo }}</h3><p class="mision-juego">Cualquier juego</p><p>Renta y paga 3 horas el mismo día.</p><p class="mision-premio">30 min gratis</p></div>
-      </article>
     </section>
+    <h2 class="muro-seccion">Logros de la casa <small>se ganan solos jugando</small></h2>
+    <section class="muro-casa">
+      {% for a in automaticos %}
+      <article class="logro-casa{% if a.premio != 'Insignia' %} con-premio{% endif %}">
+        <span class="insignia-icono">{% include "consolas/_icono_logro.html" with icono=a.icono %}</span>
+        <div><h3>{{ a.titulo }}</h3><p>{{ a.pista }}</p><p class="mision-premio">{{ a.premio }}</p></div>
+      </article>
+      {% endfor %}
+    </section>
+    </div>
     <aside class="muro-lado">
       <section class="tarjeta muro-panel">
         <h2>Últimos logros</h2>
         {% for d in ultimos %}
-        <p class="ultimo-logro"><b>{{ d.cliente.nombre }}</b> ganó <span class="oro">{{ d.logro }}</span><small>{{ d.fecha|timesince }}</small></p>
+        <p class="ultimo-logro"><b>{{ d.cliente.nombre }}</b> ganó <span class="oro">{{ d.logro }}</span><small>{% with t=d.fecha|timesince %}{% if t == "0 minutos" %}ahora{% else %}hace {{ t }}{% endif %}{% endwith %}</small></p>
         {% empty %}<p>Todavía nadie. ¿Serás el primero?</p>{% endfor %}
       </section>
       <section class="tarjeta muro-panel">

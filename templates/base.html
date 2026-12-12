@@ -254,6 +254,17 @@
     .mision-juego { color:#9fe9ff; font-size:.8rem !important; }
     .mision-premio { color:#39e6a0; font-weight:700; }
     .etq-equipo { font-size:.7rem; padding:.05rem .45rem; border-radius:999px; border:1px solid #9fe9ff; color:#9fe9ff; vertical-align:middle; }
+    .muro-seccion { margin:0 0 .8rem; display:flex; align-items:baseline; gap:.7rem; flex-wrap:wrap; }
+    .muro-seccion small { font-size:.85rem; font-weight:400; color:var(--texto-suave); }
+    .muro-misiones + .muro-seccion { margin-top:1.6rem; }
+    .muro-casa { display:grid; grid-template-columns:repeat(auto-fill,minmax(13rem,1fr)); gap:.7rem; }
+    .logro-casa { display:flex; gap:.6rem; align-items:center; padding:.7rem .8rem; border-radius:var(--radio); background:#0b111c; border:1px solid #1f2b3d; color:#c9d2de; }
+    .logro-casa .insignia-icono { flex:0 0 38px; width:38px; height:38px; padding:8px; color:#9fe9ff; border:2px solid #2d4a5e; }
+    .logro-casa.con-premio { border-color:#2a2410; }
+    .logro-casa.con-premio .insignia-icono { color:#ffd23f; border-color:#ffd23f; background:radial-gradient(circle,#3a2a00,#1a1300); box-shadow:0 0 10px rgba(255,210,63,.35); }
+    .logro-casa h3 { margin:0; font-size:.92rem; color:#eef3f8; }
+    .logro-casa p { margin:.1rem 0 0; font-size:.78rem; }
+    .logro-casa .mision-premio { font-size:.78rem; }
     .muro-panel { margin-bottom:1rem; } .muro-panel h2 { margin-top:0; }
     .ultimo-logro { margin:.45rem 0; display:flex; flex-wrap:wrap; gap:.3rem; align-items:baseline; } .ultimo-logro small { color:var(--texto-suave); margin-left:auto; }
     .oro { color:#e0a800; font-weight:700; } [data-modo="oscuro"] .oro { color:#ffd23f; }
