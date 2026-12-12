@@ -208,8 +208,20 @@ def comando_permisos(datos: Path) -> list[str]:
     return ["icacls", str(datos), "/grant", f"{USUARIOS}:(OI)(CI)M", "/T", "/C", "/Q"]
 
 
+POLITICA_NOMBRES = r"HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Printers"
+
+
 def comando_registro() -> list[str]:
     return ["wevtutil", "sl", REGISTRO_IMPRESION, "/e:true"]
+
+
+def comandos_registro() -> list[list[str]]:
+    """Activa el registro de impresiones y pide a Windows anotar el nombre del documento
+    (tras una actualización de seguridad anota «Print Document» salvo que esta política esté activa)."""
+    return [
+        comando_registro(),
+        ["reg", "add", POLITICA_NOMBRES, "/v", "ShowJobTitleInEventLogs", "/t", "REG_DWORD", "/d", "1", "/f"],
+    ]
 
 
 def xml_tarea(python_dir: Path, app_dir: Path) -> str:
@@ -247,7 +259,9 @@ def permisos() -> None:
 
 
 def registro() -> None:
-    _ejecutar(comando_registro())
+    principal, politica = comandos_registro()
+    _ejecutar(principal)
+    _ejecutar(politica, obligatorio=False)
 
 
 def vigilante() -> None:
