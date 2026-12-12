@@ -1,6 +1,7 @@
 from django import forms
 from django.db.models import Q
 from django.contrib import messages
+from django.template.loader import render_to_string
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -8,8 +9,8 @@ from django.views.decorators.http import require_POST
 
 from config.permisos import solo_dueno
 
-from . import fidelidad, servicios
-from .models import Alquiler, Cliente, Consola
+from . import fidelidad, logros, muro, servicios
+from .models import Alquiler, Cliente, Consola, LogroDado, LogroMuro
 
 OPCIONES = [(30, "30 min"), (60, "1 h"), (120, "2 h")]
 
@@ -17,10 +18,20 @@ OPCIONES = [(30, "30 min"), (60, "1 h"), (120, "2 h")]
 class ConsolaForm(forms.ModelForm):
     precio_hora = forms.DecimalField(min_value=0, max_digits=8, decimal_places=2, label="Precio por hora (RD$)")
     precio_media_hora = forms.DecimalField(min_value=0, max_digits=8, decimal_places=2, label="Precio por media hora (RD$)")
+    extra_control_hora = forms.DecimalField(min_value=0, max_digits=8, decimal_places=2, initial=0, required=False,
+                                            label="Control extra por hora (RD$, desde el 3.º control)")
+    extra_control_media_hora = forms.DecimalField(min_value=0, max_digits=8, decimal_places=2, initial=0, required=False,
+                                                  label="Control extra por media hora (RD$)")
+
+    def clean_extra_control_hora(self):
+        return self.cleaned_data.get("extra_control_hora") or 0
+
+    def clean_extra_control_media_hora(self):
+        return self.cleaned_data.get("extra_control_media_hora") or 0
 
     class Meta:
         model = Consola
-        fields = ["nombre", "imagen", "precio_hora", "precio_media_hora"]
+        fields = ["nombre", "imagen", "precio_hora", "precio_media_hora", "extra_control_hora", "extra_control_media_hora"]
 
 
 def _tarjetas():
@@ -31,6 +42,7 @@ def _tarjetas():
             "consola": c,
             "alquiler": alquiler,
             "xp": _xp(alquiler.cliente) if alquiler and alquiler.cliente else None,
+            "jugadores": servicios.jugadores_de(alquiler) if alquiler else [],
             "opciones": [(m, texto, servicios.precio_por_minutos(c, m)) for m, texto in OPCIONES],
         })
     return tarjetas
@@ -54,13 +66,17 @@ def lista(request):
     if request.GET.get("evento") == "gratis":
         gratis = Cliente.objects.filter(pk=request.GET.get("cliente")).first()
     return render(request, "consolas/lista.html", {
-        "tarjetas": _tarjetas(), "avisos_black": Cliente.objects.filter(aviso_black=True),
+        "tarjetas": _tarjetas(), "logros_muro": LogroMuro.objects.filter(activo=True),
+        "avisos_black": Cliente.objects.filter(aviso_black=True),
         "sin_cliente": _sin_cliente_hoy(), "cliente_gratis": gratis,
+        "nombres_clientes": Cliente.objects.values_list("nombre", flat=True),
+        "logros_nuevos": [{**e, "svg": render_to_string("consolas/_icono_logro.html", {"icono": e["icono"]})}
+                          for e in request.session.pop("logros", [])],
     })
 
 
 def tarjetas(request):
-    return render(request, "consolas/_tarjetas.html", {"tarjetas": _tarjetas()})
+    return render(request, "consolas/_tarjetas.html", {"tarjetas": _tarjetas(), "logros_muro": LogroMuro.objects.filter(activo=True)})
 
 
 def _cliente_del_formulario(request):
@@ -75,25 +91,68 @@ def _cliente_del_formulario(request):
     except Cliente.DoesNotExist as e:
         raise fidelidad.FaltaNombre("Ese cliente ya no existe. Búscalo de nuevo.") from e
     if nuevo:
-        messages.info(request, f"Cliente nuevo: {cliente} (Club 5+1).")
+        quien = _quien_lo_trajo(request.POST.get("trajo", ""), cliente)
+        if quien:
+            cliente.referido_por = quien
+            cliente.save(update_fields=["referido_por"])
+        messages.info(request, f"Cliente nuevo: {cliente} (Club 5+1)." + (f" Lo trajo {quien}." if quien else ""))
     return cliente
+
+
+def _jugadores_del_formulario(request) -> list:
+    """Los otros jugadores con nombre (se registran si son nuevos). FaltaNombre si un nombre es ambiguo."""
+    jugadores = []
+    for nombre in request.POST.getlist("jugadores"):
+        try:
+            c, nuevo = fidelidad.resolver(None, nombre)
+        except fidelidad.VariosClientes as e:
+            raise fidelidad.FaltaNombre(str(e)) from e
+        if c:
+            jugadores.append(c)
+    return jugadores
+
+
+def _quien_lo_trajo(texto: str, nuevo):
+    texto = (texto or "").strip()
+    if not texto:
+        return None
+    if fidelidad.es_telefono(texto):
+        quien = fidelidad.buscar(texto)
+    else:
+        iguales = list(Cliente.objects.filter(nombre__iexact=texto).exclude(pk=nuevo.pk)[:2])
+        quien = iguales[0] if len(iguales) == 1 else None
+    return quien if quien and quien.pk != nuevo.pk else None
+
+
+def _celebrar(request, alquiler):
+    nuevos = getattr(alquiler, "logros_nuevos", None)
+    if nuevos:
+        request.session["logros"] = request.session.get("logros", []) + nuevos
 
 
 @require_POST
 def iniciar(request, pk):
     consola = get_object_or_404(Consola, pk=pk, activa=True)
     premio = request.POST.get("premio") == "1"
-    minutos = servicios.minutos_validos(request.POST.get("minutos") or (60 if premio else None))
+    regalo = request.POST.get("regalo") == "1" and not premio
+    minutos = servicios.minutos_validos(request.POST.get("minutos") or (60 if premio else 30 if regalo else None))
     try:
         cliente = _cliente_del_formulario(request)
     except fidelidad.FaltaNombre as e:
         messages.error(request, str(e))
         return redirect("consolas:lista")
+    try:
+        jugadores = _jugadores_del_formulario(request) if cliente else []
+    except fidelidad.FaltaNombre as e:
+        messages.error(request, str(e))
+        return redirect("consolas:lista")
+    controles = servicios.controles_validos(request.POST.get("controles"))
     if minutos is None:
         messages.error(request, "Elige un tiempo en bloques de 30 minutos (máximo 12 horas).")
     else:
         try:
-            alquiler = servicios.iniciar(consola, minutos, request.user, cliente=cliente, premio=premio)
+            alquiler = servicios.iniciar(consola, minutos, request.user, cliente=cliente, premio=premio, regalo=regalo,
+                                         controles=controles, jugadores=jugadores)
         except fidelidad.SinHoraGratis as e:
             messages.error(request, str(e))
             return redirect("consolas:lista")
@@ -101,7 +160,8 @@ def iniciar(request, pk):
             messages.error(request, f"{consola} ya está en uso.")
         else:
             if alquiler.premio:
-                messages.info(request, f"{consola}: hora gratis de {cliente} (RD$ 0).")
+                que = "hora gratis" if premio else f"{alquiler.minutos_gratis} min gratis"
+                messages.info(request, f"{consola}: {que} de {cliente} (RD$ 0).")
             else:
                 messages.info(request, f"{consola}: {alquiler.minutos} min, RD$ {alquiler.total:,.2f}")
             # El navegador muestra «READY? GO!» en esa tarjeta.
@@ -144,6 +204,7 @@ def terminar(request, pk):
     alquiler = get_object_or_404(Alquiler, pk=pk, estado="activo")
     antes_de_tiempo = timezone.now() < alquiler.fin
     completadas = servicios.terminar(alquiler)
+    _celebrar(request, alquiler)
     if alquiler.minutos == 0:
         messages.info(request, f"{alquiler.consola} quedó libre. Terminó en los primeros 2 minutos: no se cobra.")
     else:
@@ -164,13 +225,18 @@ def _horas(minutos: int) -> str:
 
 
 def _mensaje_tarjeta(request, alquiler):
-    c = alquiler.cliente
-    if c is None or not alquiler.acreditado:
+    if alquiler.cliente is None or not alquiler.acreditado:
         return
-    texto = f"{c}: +{_horas(alquiler.acreditado)} ({_progreso(c)})"
-    if c.gratis:
-        texto += f" · {c.gratis} hora{'s' if c.gratis > 1 else ''} gratis"
-    messages.info(request, texto)
+    jugadores = servicios.jugadores_de(alquiler)
+    partes = []
+    for c in jugadores:
+        c.refresh_from_db()
+        texto = f"{c}: +{_horas(alquiler.acreditado)} ({_progreso(c)})"
+        if c.gratis:
+            texto += f" · {c.gratis} hora{'s' if c.gratis > 1 else ''} gratis"
+        partes.append(texto)
+    prefijo = f"Tiempo repartido entre {len(jugadores)}: " if len(jugadores) > 1 else ""
+    messages.info(request, prefijo + " · ".join(partes))
 
 
 def ficha(request):
@@ -185,6 +251,8 @@ def ficha(request):
         "progreso": _progreso(cliente) if cliente else "",
         "casillas": _casillas(cliente) if cliente else [],
         "xp": _xp(cliente) if cliente else None,
+        "regalo": logros.PREMIO_MIN if cliente and cliente.regalo_min >= logros.PREMIO_MIN else 0,
+        "todos": Cliente.objects.only("nombre") if not cliente else [],
     })
 
 
@@ -199,6 +267,7 @@ def _xp(cliente) -> dict:
         "faltan": texto_faltan,
         "bloques": _casillas(cliente),
         "nivel": "BLACK" if cliente.plan == "black" else "CLUB",
+        "racha": logros.racha(cliente),
     }
 
 
@@ -224,6 +293,7 @@ def asignar(request, pk):
     if completadas is None:
         messages.error(request, "Ese alquiler ya tiene cliente o es de otro día.")
         return redirect("consolas:lista")
+    _celebrar(request, alquiler)
     alquiler.refresh_from_db()
     cliente.refresh_from_db()
     if alquiler.estado == "activo":
@@ -244,12 +314,13 @@ def entregada(request, pk):
 class ClienteForm(forms.ModelForm):
     class Meta:
         model = Cliente
-        fields = ["nombre", "telefono", "plan", "minutos", "gratis"]
-        labels = {"telefono": "Teléfono", "minutos": "Minutos en la tarjeta actual"}
+        fields = ["nombre", "telefono", "plan", "minutos", "gratis", "regalo_min"]
+        labels = {"telefono": "Teléfono (opcional)", "minutos": "Minutos en la tarjeta actual",
+                  "regalo_min": "Minutos gratis de logros"}
 
     def clean_telefono(self):
         tel = fidelidad.normalizar_telefono(self.cleaned_data["telefono"])
-        if len(tel) < 7:
+        if tel and len(tel) < 7:
             raise forms.ValidationError("Teléfono incompleto.")
         return tel
 
@@ -263,8 +334,20 @@ def clientes(request):
         if digitos:
             filtro |= Q(telefono__contains=digitos)
         lista_ = lista_.filter(filtro)
-    filas = [(c, _xp(c)) for c in lista_[:200]]
+    filas = [(c, _xp(c)) for c in lista_.prefetch_related("logros")[:200]]
     return render(request, "consolas/clientes.html", {"filas": filas, "q": q})
+
+
+def cliente(request, pk):
+    """Ficha del cliente: tarjeta, racha, vitrina de logros, amigos que trajo e historial."""
+    c = get_object_or_404(Cliente, pk=pk)
+    vitrina = logros.vitrina(c)
+    return render(request, "consolas/cliente.html", {
+        "cliente": c, "xp": _xp(c), "vitrina": vitrina,
+        "ganados": sum(1 for v in vitrina if v["ganado"]), "total_logros": len(vitrina),
+        "reclutas": c.reclutas.all(), "historial": c.alquileres.select_related("consola")[:30],
+        "horas": logros.horas_jugadas(c),
+    })
 
 
 @solo_dueno
@@ -274,9 +357,8 @@ def cliente_editar(request, pk):
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.info(request, f"Cliente «{cliente}» guardado.")
-        return redirect("consolas:clientes")
-    historial = cliente.alquileres.select_related("consola")[:30]
-    return render(request, "consolas/cliente_editar.html", {"form": form, "cliente": cliente, "historial": historial})
+        return redirect("consolas:cliente", pk=cliente.pk)
+    return render(request, "consolas/cliente_editar.html", {"form": form, "cliente": cliente})
 
 
 @solo_dueno
@@ -322,3 +404,77 @@ def activa(request, pk):
     consola.activa = not consola.activa
     consola.save(update_fields=["activa"])
     return redirect("consolas:administrar")
+
+
+@require_POST
+def controles(request, pk):
+    alquiler = get_object_or_404(Alquiler, pk=pk, estado="activo")
+    antes = alquiler.total
+    servicios.cambiar_controles(alquiler, request.POST.get("controles"))
+    messages.info(request, f"{alquiler.consola}: {alquiler.controles} control{'es' if alquiler.controles > 1 else ''}. "
+                           f"Total RD$ {alquiler.total:,.2f}" + (f" (antes RD$ {antes:,.2f})" if antes != alquiler.total else ""))
+    return redirect("consolas:lista")
+
+
+@require_POST
+def dar_logro(request, pk):
+    alquiler = get_object_or_404(Alquiler, pk=pk)
+    logro = get_object_or_404(LogroMuro, pk=request.POST.get("logro"), activo=True)
+    jugador = next((j for j in servicios.jugadores_de(alquiler) if str(j.pk) == request.POST.get("jugador")), None)
+    companeros = []
+    try:
+        if logro.equipo:
+            for nombre in request.POST.getlist("companeros"):
+                c, _ = fidelidad.resolver(None, nombre)
+                if c:
+                    companeros.append(c)
+        eventos = muro.dar(logro, alquiler, companeros, request.user, jugador=jugador)
+    except (muro.YaLoTiene, muro.SinCliente, fidelidad.FaltaNombre, fidelidad.VariosClientes) as e:
+        messages.error(request, str(e))
+        return redirect("consolas:lista")
+    request.session["logros"] = request.session.get("logros", []) + eventos
+    messages.info(request, f"«{logro}» para {', '.join(e['cliente'] for e in eventos)}: {logro.premio_texto}.")
+    return redirect("consolas:lista")
+
+
+@solo_dueno
+@require_POST
+def anular_logro(request, pk):
+    dado = get_object_or_404(LogroDado, pk=pk)
+    muro.anular(dado, request.user)
+    messages.info(request, f"Anulado «{dado.logro}» de {dado.cliente}: se le quitó el premio.")
+    return redirect("consolas:muro_admin")
+
+
+class LogroMuroForm(forms.ModelForm):
+    class Meta:
+        model = LogroMuro
+        fields = ["nombre", "juego", "mision", "premio_tipo", "premio_minutos", "equipo", "activo", "orden"]
+        widgets = {"mision": forms.Textarea(attrs={"rows": 2})}
+
+
+@solo_dueno
+def muro_admin(request):
+    return render(request, "consolas/muro_admin.html", {
+        "catalogo": LogroMuro.objects.all(), "dados": muro.dados_hoy(),
+    })
+
+
+@solo_dueno
+def muro_logro(request, pk=None):
+    logro = get_object_or_404(LogroMuro, pk=pk) if pk else None
+    form = LogroMuroForm(request.POST or None, instance=logro)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.info(request, f"Logro «{form.instance}» guardado.")
+        return redirect("consolas:muro_admin")
+    return render(request, "consolas/muro_logro.html", {"form": form, "logro": logro})
+
+
+def muro_pantalla(request):
+    """Para la TV del local: misiones, últimos logros y líderes del mes."""
+    ultimos = LogroDado.objects.filter(anulado=False).select_related("logro", "cliente")[:8]
+    return render(request, "consolas/muro.html", {
+        "catalogo": LogroMuro.objects.filter(activo=True), "ultimos": ultimos,
+        "lideres": muro.lideres_del_mes(), "automaticos": logros.para_el_muro(),
+    })

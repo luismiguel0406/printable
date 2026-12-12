@@ -78,12 +78,87 @@
     nota(ctx, 1568, t, 0.45, "square", 0.08);
   }
 
+  function sonidoLogro() {
+    const ctx = listo(); if (!ctx) return;
+    let t = ctx.currentTime + 0.05;
+    // Arpegio brillante y acorde final (original).
+    [392, 523, 659, 784].forEach(f => { nota(ctx, f, t, 0.1, "triangle", 0.12); t += 0.08; });
+    [784, 988, 1175].forEach(f => nota(ctx, f, t, 0.6, "square", 0.05));
+  }
+
+  // «LOGRO DESBLOQUEADO»: uno tras otro; un clic pasa al siguiente.
+  function celebrarLogros(retraso) {
+    const datos = document.getElementById("logros-nuevos");
+    const caja = document.getElementById("celebracion");
+    if (!datos || !caja) return;
+    const cola = JSON.parse(datos.textContent);
+    let reloj = null;
+    const siguiente = () => {
+      clearTimeout(reloj);
+      const e = cola.shift();
+      if (!e) { caja.hidden = true; caja.innerHTML = ""; return; }
+      caja.innerHTML = "";
+      const card = document.createElement("div");
+      card.className = "logro-card";
+      card.innerHTML = '<div class="logro-titulo-sup">LOGRO DESBLOQUEADO</div>' +
+        '<div class="insignia-icono">' + e.svg + "</div>";
+      const h = document.createElement("h2"); h.textContent = e.titulo;
+      const quien = document.createElement("p"); quien.innerHTML = "<b></b>"; quien.firstChild.textContent = e.cliente;
+      const texto = document.createElement("p"); texto.textContent = e.texto;
+      card.append(h, quien, texto);
+      caja.append(card);
+      caja.hidden = false;
+      sonidoLogro();
+      reloj = setTimeout(siguiente, 3600);
+    };
+    caja.addEventListener("click", siguiente);
+    setTimeout(siguiente, retraso);
+  }
+
+  // Controles: con 3 o más, cada control extra suma su precio; y se piden los nombres de los otros jugadores.
+  const plata = n => "RD$ " + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function actualizarControles(form) {
+    const tarjeta = form.closest(".consola");
+    const n = parseInt(form.querySelector("input[name=controles]:checked")?.value || "1", 10);
+    const extras = Math.max(0, n - 2);
+    const hora = parseFloat(tarjeta.dataset.extraHora || "0"), media = parseFloat(tarjeta.dataset.extraMedia || "0");
+    form.querySelectorAll("button[data-precio]").forEach(b => {
+      const m = parseInt(b.value, 10);
+      const extra = extras * (Math.floor(m / 60) * hora + (m % 60 ? media : 0));
+      b.textContent = `${b.dataset.texto} · ${plata(parseFloat(b.dataset.precio) + extra)}`;
+    });
+    const nota = form.querySelector(".nota-extra");
+    if (nota) { nota.hidden = !extras; nota.textContent = extras ? `+${extras} control${extras > 1 ? "es" : ""} extra` : ""; }
+    const caja = form.querySelector(".mas-jugadores");
+    if (caja) {
+      caja.hidden = n < 2;
+      caja.querySelectorAll(".jugador-extra").forEach((i, k) => { i.hidden = k >= n - 1; if (i.hidden) i.value = ""; });
+    }
+  }
+  document.addEventListener("change", e => {
+    const radio = e.target.closest("input[name=controles]");
+    if (!radio) return;
+    const cuenta = radio.closest(".selector-controles")?.querySelector(".cuenta-controles");
+    if (cuenta) cuenta.textContent = "×" + radio.value;
+    if (radio.closest(".form-iniciar")) actualizarControles(radio.form);
+  });
+
+  // «Dar logro»: los compañeros solo aparecen si el logro es de equipo.
+  document.addEventListener("change", e => {
+    const sel = e.target.closest(".dar-logro select");
+    if (!sel) return;
+    const caja = sel.form.querySelector(".companeros");
+    caja.hidden = !sel.selectedOptions[0]?.dataset.equipo;
+    if (caja.hidden) caja.querySelectorAll("input").forEach(i => { i.value = ""; });
+  });
+
   // El refresco automático no borra lo que el empleado está escribiendo.
   window.puedeRefrescar = function () {
     const zona = document.getElementById("tarjetas");
     if (!zona) return true;
     if (zona.querySelector("details[open]")) return false;
     if (zona.contains(document.activeElement) && document.activeElement.matches("input")) return false;
+    if ([...zona.querySelectorAll(".form-iniciar input[name=controles]:checked")].some(r => r.value !== "1")) return false;
     return ![...zona.querySelectorAll("input.campo-cliente")].some(i => i.value.trim());
   };
 
@@ -156,22 +231,22 @@
   function evento() {
     const params = new URLSearchParams(location.search);
     const tipo = params.get("evento"), alquiler = params.get("alquiler"), consola = params.get("consola");
-    if (!tipo || !(alquiler || consola || tipo === "gratis")) return;
+    if (!tipo || !(alquiler || consola || tipo === "gratis")) return 300;
     history.replaceState(null, "", location.pathname);
     if (tipo === "gratis") {
       // Completó la tarjeta: «GAME OVER» si terminó antes de tiempo y luego «+1 HORA GRATIS».
       const t = document.querySelector(`.consola[data-consola="${CSS.escape(consola || "")}"]`);
       const regalo = () => { mostrarAviso(t, "regalo", "+1 HORA<br>GRATIS", 2400); sonidoPremio(); };
-      if (params.get("fin")) { mostrarAviso(t, "fin", "GAME OVER", 2800); gameOver(); setTimeout(regalo, 2900); }
-      else regalo();
-      return;
+      if (params.get("fin")) { mostrarAviso(t, "fin", "GAME OVER", 2800); gameOver(); setTimeout(regalo, 2900); return 5500; }
+      regalo();
+      return 2600;
     }
     if (tipo === "terminar") {
       // Terminado antes de tiempo: la tarjeta ya está libre, pero igual cae el «GAME OVER».
       const t = document.querySelector(`.consola[data-consola="${CSS.escape(consola)}"]`);
       mostrarAviso(t, "fin", "GAME OVER", 2800);
       gameOver();
-      return;
+      return 3000;
     }
     const tarjeta = tarjetaDe(alquiler);
     if (tipo === "inicio") {
@@ -192,6 +267,7 @@
       mostrarAviso(tarjeta, "moneda", `<span><span class="moneda-icono"></span>+${minutos} MIN</span>`, 1300);
       sonidoMoneda();
     }
+    return 1500;
   }
 
   // Vista grande: clic en una consola (fuera de los botones) la abre en pantalla completa.
@@ -213,5 +289,5 @@
   document.body.addEventListener("htmx:afterSwap", tic);
   setInterval(tic, 250);
   tic();
-  evento();
+  celebrarLogros(evento());
 })();

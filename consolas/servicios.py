@@ -5,7 +5,7 @@ from decimal import Decimal
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from . import fidelidad
+from . import fidelidad, logros
 from .models import Alquiler, Consola
 
 BLOQUE = 30
@@ -25,34 +25,75 @@ def precio_por_minutos(consola: Consola, minutos: int) -> Decimal:
     return consola.precio_hora * horas + (consola.precio_media_hora if resto else Decimal("0"))
 
 
+CONTROLES_INCLUIDOS = 2
+MAX_CONTROLES = 4
+
+
+def precio_extra_control(consola: Consola, minutos: int) -> Decimal:
+    horas, resto = divmod(minutos, 60)
+    return consola.extra_control_hora * horas + (consola.extra_control_media_hora if resto else Decimal("0"))
+
+
+def controles_validos(valor) -> int:
+    try:
+        n = int(valor)
+    except (TypeError, ValueError):
+        return 1
+    return min(max(n, 1), MAX_CONTROLES)
+
+
+def jugadores_de(alquiler: Alquiler) -> list:
+    """Los jugadores con nombre: el cliente y los que se agregaron (sin repetir)."""
+    if alquiler.cliente_id is None:
+        return []
+    vistos, lista = {alquiler.cliente_id}, [alquiler.cliente]
+    if alquiler.pk:
+        for j in alquiler.jugadores.all():
+            if j.pk not in vistos:
+                vistos.add(j.pk)
+                lista.append(j)
+    return lista
+
+
 def minutos_pagados(alquiler: Alquiler) -> int:
     """Lo que se cobra: en un alquiler con hora gratis, la primera hora no."""
-    return max(0, alquiler.minutos - fidelidad.HORA_GRATIS) if alquiler.premio else alquiler.minutos
+    return max(0, alquiler.minutos - alquiler.minutos_gratis)
 
 
 def _cobro(alquiler: Alquiler) -> Decimal:
     pagados = minutos_pagados(alquiler)
-    return precio_por_minutos(alquiler.consola, pagados) if pagados else Decimal("0")
+    if not pagados:
+        return Decimal("0")
+    extras = max(0, alquiler.controles - CONTROLES_INCLUIDOS)
+    return precio_por_minutos(alquiler.consola, pagados) + extras * precio_extra_control(alquiler.consola, pagados)
 
 
-def iniciar(consola: Consola, minutos: int, usuario=None, cliente=None, premio: bool = False) -> Alquiler | None:
-    """None si la consola ya está ocupada. Con `premio`, usa una hora gratis del cliente (SinHoraGratis si no tiene)."""
+def iniciar(consola: Consola, minutos: int, usuario=None, cliente=None, premio: bool = False,
+            regalo: bool = False, controles: int = 1, jugadores=()) -> Alquiler | None:
+    """None si la consola ya está ocupada. `premio` usa una hora gratis del cliente; `regalo`, 30 min de premio
+    de sus logros (SinHoraGratis si no tiene)."""
     ahora = timezone.now()
-    if premio:
+    gratis = fidelidad.HORA_GRATIS if premio else (logros.PREMIO_MIN if regalo else 0)
+    if gratis:
         if cliente is None:
-            raise fidelidad.SinHoraGratis("La hora gratis necesita un cliente.")
-        minutos = max(minutos, fidelidad.HORA_GRATIS)
+            raise fidelidad.SinHoraGratis("El tiempo gratis necesita un cliente.")
+        minutos = max(minutos, gratis)
     try:
         with transaction.atomic():
             if premio:
                 fidelidad.usar_hora_gratis(cliente)
+            elif regalo:
+                fidelidad.usar_regalo(cliente, gratis)
             a = Alquiler(
                 consola=consola, inicio=ahora, fin=ahora + timedelta(minutes=minutos), minutos=minutos,
                 usuario=usuario if usuario is not None and usuario.is_authenticated else None,
-                cliente=cliente, premio=premio,
+                cliente=cliente, premio=bool(gratis), minutos_gratis=gratis, controles=controles_validos(controles),
             )
             a.total = _cobro(a)
             a.save()
+            if cliente is not None:
+                otros = [j for j in jugadores if j and j.pk != cliente.pk][: MAX_CONTROLES - 1]
+                a.jugadores.set(otros)
             return a
     except IntegrityError:
         if cliente is not None:
@@ -74,7 +115,7 @@ MINIMO = 30
 
 def restar(alquiler: Alquiler, minutos: int) -> bool:
     """Quita tiempo (y lo que se cobra). No deja el alquiler en menos de 30 minutos: para eso, Terminar."""
-    minimo = fidelidad.HORA_GRATIS if alquiler.premio else MINIMO
+    minimo = alquiler.minutos_gratis or MINIMO
     if alquiler.minutos - minutos < minimo:
         return False
     alquiler.fin -= timedelta(minutes=minutos)
@@ -96,6 +137,12 @@ def minutos_a_cobrar(transcurrido: timedelta, contratados: int) -> int:
     return min(bloques * BLOQUE, contratados)
 
 
+def cambiar_controles(alquiler: Alquiler, controles: int) -> None:
+    alquiler.controles = controles_validos(controles)
+    alquiler.total = _cobro(alquiler)
+    alquiler.save(update_fields=["controles", "total"])
+
+
 def terminar(alquiler: Alquiler, estado: str = "terminado") -> int:
     """Termina o cancela. Devuelve cuántas tarjetas completó el cliente con este alquiler."""
     ahora = timezone.now()
@@ -109,27 +156,44 @@ def terminar(alquiler: Alquiler, estado: str = "terminado") -> int:
     alquiler.estado = estado
     alquiler.terminado_en = ahora
     alquiler.save(update_fields=campos)
+    alquiler.logros_nuevos = []
     if alquiler.cliente is None:
         return 0
     if estado == "cancelado":
-        fidelidad.descontar(alquiler.cliente, alquiler.acreditado)
-        if alquiler.premio:
-            fidelidad.devolver_hora_gratis(alquiler.cliente)
+        for j in jugadores_de(alquiler):
+            fidelidad.descontar(j, alquiler.acreditado)
+        _devolver_gratis(alquiler)
         Alquiler.objects.filter(pk=alquiler.pk).update(acreditado=0)
         alquiler.acreditado = 0
         return 0
-    if alquiler.premio and alquiler.minutos == 0:  # terminó en los primeros 2 minutos
-        fidelidad.devolver_hora_gratis(alquiler.cliente)
+    if alquiler.minutos_gratis and alquiler.minutos == 0:  # terminó en los primeros 2 minutos
+        _devolver_gratis(alquiler)
         return 0
-    return _acreditar(alquiler)
+    completadas = _acreditar(alquiler)
+    alquiler.logros_nuevos = [e for j in jugadores_de(alquiler) for e in logros.evaluar(j)]
+    return completadas
+
+
+def _devolver_gratis(alquiler: Alquiler) -> None:
+    if alquiler.minutos_gratis == fidelidad.HORA_GRATIS:
+        fidelidad.devolver_hora_gratis(alquiler.cliente)
+    elif alquiler.minutos_gratis:
+        fidelidad.devolver_regalo(alquiler.cliente, alquiler.minutos_gratis)
 
 
 def _acreditar(alquiler: Alquiler) -> int:
+    """Reparte lo pagado entre los jugadores con nombre. Devuelve las tarjetas que completó el cliente principal."""
     pagados = minutos_pagados(alquiler)
-    if pagados <= 0 or alquiler.acreditado:
+    jugadores = jugadores_de(alquiler)
+    if pagados <= 0 or alquiler.acreditado or not jugadores:
         return 0
-    completadas = fidelidad.acreditar(alquiler.cliente, pagados)
-    alquiler.acreditado = pagados
+    parte = pagados // len(jugadores)
+    completadas = 0
+    for i, j in enumerate(jugadores):
+        hechas = fidelidad.acreditar(j, parte)
+        if i == 0:
+            completadas = hechas
+    alquiler.acreditado = parte
     alquiler.save(update_fields=["acreditado"])
     return completadas
 
@@ -151,8 +215,10 @@ def asignar(alquiler: Alquiler, cliente) -> int | None:
         a.cliente = cliente
         a.save(update_fields=["cliente"])
         alquiler.cliente = cliente
+        alquiler.logros_nuevos = []
         if a.estado == "terminado":
             completadas = _acreditar(a)
             alquiler.acreditado = a.acreditado
+            alquiler.logros_nuevos = logros.evaluar(cliente)
             return completadas
     return 0

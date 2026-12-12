@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block titulo %}Logros del muro{% endblock %}
+{% block contenido %}
+<div class="fila" style="justify-content:space-between;align-items:center">
+  <h1 style="margin:0">Logros del muro</h1>
+  <span class="fila" style="gap:1rem"><a href="{% url 'consolas:muro' %}">Ver el muro</a><a href="{% url 'consolas:lista' %}">Volver a consolas</a></span>
+</div>
+
+<h2>Logros dados hoy</h2>
+<p><small>Revisa que cuadren. Si anulas uno, se le quita el premio al cliente.</small></p>
+<table>
+  <tr><th>Hora</th><th>Logro</th><th>Cliente</th><th>Consola</th><th>Lo dio</th><th>Premio</th><th></th></tr>
+  {% for d in dados %}
+  <tr{% if d.anulado %} class="anulado"{% endif %}>
+    <td>{{ d.fecha|time:"g:i A" }}</td><td>{{ d.logro }}</td><td>{{ d.cliente }}</td>
+    <td>{{ d.alquiler.consola|default:"—" }}</td><td>{{ d.usuario|default:"—" }}</td>
+    <td>{% if d.premio_tipo == "sello" %}1 sello{% else %}{{ d.premio_minutos }} min{% endif %}</td>
+    <td>{% if d.anulado %}Anulado{% else %}<form method="post" action="{% url 'consolas:anular_logro' d.pk %}">{% csrf_token %}<button class="secundario">Anular</button></form>{% endif %}</td>
+  </tr>
+  {% empty %}<tr><td colspan="7">Hoy todavía no se ha dado ningún logro.</td></tr>
+  {% endfor %}
+</table>
+
+<div class="fila" style="justify-content:space-between;align-items:center;margin-top:2rem">
+  <h2 style="margin:0">Catálogo</h2>
+  <a class="boton" href="{% url 'consolas:muro_logro_nuevo' %}">Nuevo logro</a>
+</div>
+<table>
+  <tr><th>Logro</th><th>Juego</th><th>Misión</th><th>Premio</th><th></th></tr>
+  {% for l in catalogo %}
+  <tr{% if not l.activo %} class="anulado"{% endif %}>
+    <td><b>{{ l.nombre }}</b>{% if l.equipo %} <small>(equipo)</small>{% endif %}{% if not l.activo %} <small>(oculto)</small>{% endif %}</td>
+    <td>{{ l.juego }}</td><td><small>{{ l.mision }}</small></td><td>{{ l.premio_texto }}</td>
+    <td><a href="{% url 'consolas:muro_logro_editar' l.pk %}">Editar</a></td>
+  </tr>
+  {% endfor %}
+  <tr><td><b>El Viciado del Barrio</b> <small>(automático)</small></td><td>Cualquier juego</td><td><small>3 horas pagadas el mismo día.</small></td><td>30 min gratis</td><td></td></tr>
+</table>
+{% endblock %}

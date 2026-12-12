@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block titulo %}{{ cliente }}{% endblock %}
+{% block contenido %}
+<div class="fila" style="justify-content:space-between;align-items:center">
+  <h1 style="margin:0;display:flex;gap:.6rem;align-items:center">{{ cliente.nombre }} {% include "consolas/_plan.html" with c=cliente %}</h1>
+  <span class="fila" style="gap:1rem">{% if user.is_superuser %}<a href="{% url 'consolas:cliente_editar' cliente.pk %}">Corregir</a>{% endif %}<a href="{% url 'consolas:clientes' %}">Volver a clientes</a></span>
+</div>
+
+<section class="perfil-jugador">
+  <div class="stat-jugador"><span class="stat-valor">{{ horas }} h</span><span>jugadas</span></div>
+  <div class="stat-jugador racha-grande{% if xp.racha %} encendida{% endif %}">{% include "consolas/_icono_logro.html" with icono="fuego" %}<span class="stat-valor">{{ xp.racha }}</span><span>semana{{ xp.racha|pluralize }} de racha</span></div>
+  <div class="stat-jugador"><span class="stat-valor">{{ ganados }}/{{ total_logros }}</span><span>logros</span></div>
+  <div class="stat-jugador"><span class="stat-valor oro">{{ cliente.gratis }} h{% if cliente.regalo_min %} + {{ cliente.regalo_min }} min{% endif %}</span><span>gratis para usar</span></div>
+</section>
+
+<section class="tarjeta" style="margin:1rem 0">
+  <h2 style="margin-top:0">Tarjeta {{ cliente.get_plan_display }}</h2>
+  {% include "consolas/_xp.html" with c=cliente xp=xp %}
+</section>
+
+<h2>Vitrina de logros</h2>
+<div class="vitrina">
+  {% for l in vitrina %}
+  <div class="insignia{% if l.ganado %} ganada{% else %} bloqueada{% endif %}" {% if not l.ganado %}aria-label="logro bloqueado: {{ l.titulo }}"{% endif %}>
+    <span class="insignia-icono">{% include "consolas/_icono_logro.html" with icono=l.icono %}</span>
+    <b>{{ l.titulo }}</b>
+    {% if l.ganado %}<small>{{ l.fecha|date:"d/m/Y" }}</small>
+    {% else %}<small>{{ l.pista }}</small>{% if l.meta %}<span class="avance-insignia"><span style="width:{% widthratio l.hecho l.meta 100 %}%"></span></span><small>{{ l.hecho }} de {{ l.meta }}</small>{% endif %}{% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+{% if reclutas %}
+<h2>Amigos que trajo</h2>
+<ul>{% for r in reclutas %}<li><a href="{% url 'consolas:cliente' r.pk %}">{{ r.nombre }}</a> — {% if r.recluta_pagado %}volvió (premio ganado){% else %}falta que vuelva otro día{% endif %}</li>{% endfor %}</ul>
+{% endif %}
+{% if cliente.referido_por %}<p><small>Lo trajo <a href="{% url 'consolas:cliente' cliente.referido_por.pk %}">{{ cliente.referido_por }}</a>.</small></p>{% endif %}
+
+<h2>Últimos alquileres</h2>
+<table>
+  <tr><th>Fecha</th><th>Consola</th><th class="numero">Tiempo</th><th class="numero">Cobrado</th></tr>
+  {% for a in historial %}
+  <tr><td>{{ a.inicio|date:"d/m/Y g:i A" }}</td><td>{{ a.consola }}{% if a.premio %} · <b class="etq-premio">{{ a.minutos_gratis }} min gratis</b>{% endif %}{% if a.estado == "cancelado" %} (cancelado){% endif %}</td>
+    <td class="numero">{{ a.minutos }} min</td><td class="numero">RD$ {{ a.total|floatformat:2 }}</td></tr>
+  {% empty %}<tr><td colspan="4">Sin alquileres.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

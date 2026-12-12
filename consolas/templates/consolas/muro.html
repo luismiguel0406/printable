@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block titulo %}Muro de los logros{% endblock %}
+{% block contenido %}
+<div class="muro" hx-get="{% url 'consolas:muro' %}" hx-trigger="every 30s" hx-select=".muro" hx-swap="outerHTML">
+  <header class="muro-cabecera">
+    <h1>Muro de los logros</h1>
+    <p>Demuestra que eres el mejor del barrio y juega gratis.</p>
+  </header>
+  <div class="muro-cuerpo">
+    <div>
+    <h2 class="muro-seccion">Logros de juego <small>pídele al encargado que te lo marque</small></h2>
+    <section class="muro-misiones">
+      {% for l in catalogo %}
+      <article class="mision">
+        <span class="insignia-icono">{% include "consolas/_icono_logro.html" with icono="trofeo" %}</span>
+        <div>
+          <h3>{{ l.nombre }}{% if l.equipo %} <small class="etq-equipo">equipo</small>{% endif %}</h3>
+          {% if l.juego %}<p class="mision-juego">{{ l.juego }}</p>{% endif %}
+          <p>{{ l.mision }}</p>
+          <p class="mision-premio">{{ l.premio_texto }}</p>
+        </div>
+      </article>
+      {% endfor %}
+    </section>
+    <h2 class="muro-seccion">Logros de la casa <small>se ganan solos jugando</small></h2>
+    <section class="muro-casa">
+      {% for a in automaticos %}
+      <article class="logro-casa{% if a.premio != 'Insignia' %} con-premio{% endif %}">
+        <span class="insignia-icono">{% include "consolas/_icono_logro.html" with icono=a.icono %}</span>
+        <div><h3>{{ a.titulo }}</h3><p>{{ a.pista }}</p><p class="mision-premio">{{ a.premio }}</p></div>
+      </article>
+      {% endfor %}
+    </section>
+    </div>
+    <aside class="muro-lado">
+      <section class="tarjeta muro-panel">
+        <h2>Últimos logros</h2>
+        {% for d in ultimos %}
+        <p class="ultimo-logro"><b>{{ d.cliente.nombre }}</b> ganó <span class="oro">{{ d.logro }}</span><small>{% with t=d.fecha|timesince %}{% if t == "0 minutos" %}ahora{% else %}hace {{ t }}{% endif %}{% endwith %}</small></p>
+        {% empty %}<p>Todavía nadie. ¿Serás el primero?</p>{% endfor %}
+      </section>
+      <section class="tarjeta muro-panel">
+        <h2>Líderes del mes</h2>
+        <ol class="lideres">
+          {% for c in lideres %}<li><span>{{ c.nombre }}</span><b>{{ c.n }} logro{{ c.n|pluralize }}</b></li>
+          {% empty %}<li>El primer logro del mes te pone arriba.</li>{% endfor %}
+        </ol>
+      </section>
+    </aside>
+  </div>
+</div>
+{% endblock %}

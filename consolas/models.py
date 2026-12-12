@@ -9,6 +9,9 @@ class Consola(models.Model):
     imagen = models.ImageField(upload_to="consolas/", blank=True)
     precio_hora = models.DecimalField("precio por hora", max_digits=8, decimal_places=2)
     precio_media_hora = models.DecimalField("precio por media hora", max_digits=8, decimal_places=2)
+    # Con 1 o 2 controles se cobra el precio normal; desde el 3.º, cada control suma esto.
+    extra_control_hora = models.DecimalField("control extra por hora", max_digits=8, decimal_places=2, default=0)
+    extra_control_media_hora = models.DecimalField("control extra por media hora", max_digits=8, decimal_places=2, default=0)
     activa = models.BooleanField(default=True)
     orden = models.PositiveIntegerField(default=0)
 
@@ -33,6 +36,9 @@ class Cliente(models.Model):
     minutos = models.PositiveIntegerField(default=0)  # avance de la tarjeta en curso
     gratis = models.PositiveIntegerField("horas gratis", default=0)
     aviso_black = models.BooleanField(default=False)  # falta entregarle la tarjeta negra
+    regalo_min = models.PositiveIntegerField("minutos gratis de premio", default=0)  # logros (Recluta, Racha)
+    referido_por = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL, related_name="reclutas")
+    recluta_pagado = models.BooleanField(default=False)  # ya se premió a quien lo trajo
     creado = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -48,6 +54,22 @@ class Cliente(models.Model):
     def telefono_legible(self) -> str:
         t = self.telefono
         return f"{t[:3]}-{t[3:6]}-{t[6:]}" if len(t) == 10 else t
+
+
+class Logro(models.Model):
+    cliente = models.ForeignKey(Cliente, on_delete=models.CASCADE, related_name="logros")
+    codigo = models.CharField(max_length=20)
+    fecha = models.DateTimeField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["cliente", "codigo"], name="logro_unico")]
+        ordering = ["fecha"]
+
+    @property
+    def info(self):
+        from .logros import info
+
+        return info(self.codigo)
 
 
 class TarjetaCompletada(models.Model):
@@ -68,11 +90,56 @@ class Alquiler(models.Model):
     terminado_en = models.DateTimeField(null=True, blank=True)
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
     cliente = models.ForeignKey(Cliente, null=True, blank=True, on_delete=models.SET_NULL, related_name="alquileres")
-    premio = models.BooleanField(default=False)  # usa una hora gratis: los primeros 60 min no se cobran
-    acreditado = models.PositiveIntegerField(default=0)  # minutos que se sumaron a la tarjeta del cliente
+    premio = models.BooleanField(default=False)  # usa tiempo gratis (hora gratis o 30 min de premio)
+    minutos_gratis = models.PositiveIntegerField(default=0)  # los primeros N minutos no se cobran
+    controles = models.PositiveSmallIntegerField(default=1)
+    jugadores = models.ManyToManyField(Cliente, blank=True, related_name="alquileres_jugados")  # además del cliente
+    acreditado = models.PositiveIntegerField(default=0)  # minutos sumados a la tarjeta de CADA jugador con nombre
 
     class Meta:
         ordering = ["-inicio"]
         constraints = [
             models.UniqueConstraint(fields=["consola"], condition=models.Q(estado="activo"), name="un_alquiler_activo_por_consola")
         ]
+
+
+class LogroMuro(models.Model):
+    """Logro de juego del «Muro de los logros». Printable no lo ve: lo da el dueño o el empleado."""
+
+    PREMIOS = [("minutos", "Minutos gratis"), ("sello", "1 sello en la tarjeta (1 hora)")]
+
+    nombre = models.CharField(max_length=60)
+    juego = models.CharField(max_length=80, blank=True)
+    mision = models.CharField("misión", max_length=240)
+    premio_tipo = models.CharField("premio", max_length=8, choices=PREMIOS, default="minutos")
+    premio_minutos = models.PositiveIntegerField("minutos gratis", default=15)
+    equipo = models.BooleanField("de equipo", default=False)
+    activo = models.BooleanField(default=True)
+    orden = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["orden", "nombre"]
+
+    def __str__(self):
+        return self.nombre
+
+    @property
+    def premio_texto(self) -> str:
+        if self.premio_tipo == "sello":
+            return "1 sello extra en la tarjeta"
+        return f"{self.premio_minutos} min gratis" + (" para cada uno" if self.equipo else "")
+
+
+class LogroDado(models.Model):
+    logro = models.ForeignKey(LogroMuro, on_delete=models.PROTECT, related_name="dados")
+    cliente = models.ForeignKey(Cliente, on_delete=models.CASCADE, related_name="logros_muro")
+    alquiler = models.ForeignKey(Alquiler, null=True, blank=True, on_delete=models.SET_NULL)
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    fecha = models.DateTimeField()
+    premio_tipo = models.CharField(max_length=8)
+    premio_minutos = models.PositiveIntegerField(default=0)
+    anulado = models.BooleanField(default=False)
+    anulado_por = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+
+    class Meta:
+        ordering = ["-fecha"]

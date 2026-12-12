@@ -137,6 +137,21 @@ def usar_hora_gratis(cliente: Cliente) -> None:
     _copiar(c, cliente)
 
 
+def usar_regalo(cliente: Cliente, minutos: int) -> None:
+    with transaction.atomic():
+        c = Cliente.objects.select_for_update().get(pk=cliente.pk)
+        if c.regalo_min < minutos:
+            raise SinHoraGratis(f"{c} no tiene {minutos} min gratis.")
+        c.regalo_min -= minutos
+        c.save(update_fields=["regalo_min"])
+    cliente.regalo_min = c.regalo_min
+
+
+def devolver_regalo(cliente: Cliente, minutos: int) -> None:
+    Cliente.objects.filter(pk=cliente.pk).update(regalo_min=F("regalo_min") + minutos)
+    cliente.refresh_from_db()
+
+
 def devolver_hora_gratis(cliente: Cliente) -> None:
     Cliente.objects.filter(pk=cliente.pk).update(gratis=F("gratis") + 1)
     cliente.refresh_from_db()

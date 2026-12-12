@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titulo %}{% if logro %}{{ logro }}{% else %}Nuevo logro{% endif %}{% endblock %}
+{% block contenido %}
+<div class="fila" style="justify-content:space-between;align-items:center">
+  <h1 style="margin:0">{% if logro %}{{ logro }}{% else %}Nuevo logro{% endif %}</h1>
+  <a href="{% url 'consolas:muro_admin' %}">Volver a logros</a>
+</div>
+<form method="post" class="tarjeta" style="margin:1rem 0;max-width:36rem">{% csrf_token %}
+  {% for campo in form %}
+  <p><label for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}{% for e in campo.errors %}<span class="error">{{ e }}</span>{% endfor %}</p>
+  {% endfor %}
+  <p><small>«Minutos gratis» solo cuenta si el premio es de minutos. Para quitar un logro sin borrarlo, desmarca «Activo».</small></p>
+  <button>Guardar</button>
+</form>
+{% endblock %}

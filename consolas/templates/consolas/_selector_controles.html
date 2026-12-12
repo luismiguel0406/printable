@@ -1,0 +1,11 @@
+<fieldset class="selector-controles" data-valor="{{ valor|default:1 }}">
+  <legend>Controles</legend>
+  <div class="mandos">
+    {% for n in "1234" %}<label class="mando{% if forloop.counter > 2 %} mando-extra{% endif %}" title="{{ n }} control{{ n|pluralize:'es' }}{% if forloop.counter > 2 %} (extra){% endif %}">
+      <input type="radio" name="controles" value="{{ n }}"{% if n|add:0 == valor|default:1 %} checked{% endif %}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59L2 15a3 3 0 0 0 5.24 2l1.5-2h6.52l1.5 2A3 3 0 0 0 22 15l-.7-6.41A4 4 0 0 0 17.32 5z"/><path d="M6 11h4M8 9v4"/><circle cx="15.5" cy="12.5" r=".6"/><circle cx="18" cy="10" r=".6"/></svg>
+      <span class="sr-only">{{ n }}</span>
+    </label>{% endfor %}
+  </div>
+  <span class="cuenta-controles" aria-hidden="true">×{{ valor|default:1 }}</span>
+</fieldset>

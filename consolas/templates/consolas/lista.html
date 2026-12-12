@@ -7,6 +7,8 @@
   <div class="fila" style="align-items:center">
     <button type="button" class="secundario" id="probar-sonido">Probar sonido</button>
     <a class="boton" style="background:var(--superficie-alta);color:var(--texto);border:1px solid var(--borde)" href="{% url 'consolas:clientes' %}">Clientes</a>
+    <a class="boton" style="background:var(--superficie-alta);color:var(--texto);border:1px solid var(--borde)" href="{% url 'consolas:muro' %}">Muro</a>
+    {% if user.is_superuser %}<a class="boton" style="background:var(--superficie-alta);color:var(--texto);border:1px solid var(--borde)" href="{% url 'consolas:muro_admin' %}">Logros dados</a>{% endif %}
     {% if user.is_superuser %}<a class="boton" style="background:var(--superficie-alta);color:var(--texto);border:1px solid var(--borde)" href="{% url 'consolas:administrar' %}">Consolas y precios</a>{% endif %}
   </div>
 </div>
@@ -22,9 +24,15 @@
 <div class="aviso aviso-gratis"><b>{{ cliente_gratis.nombre }}</b> completó su tarjeta: tiene {{ cliente_gratis.gratis }} hora{{ cliente_gratis.gratis|pluralize }} gratis.</div>
 {% endif %}
 
+<datalist id="lista-clientes">{% for n in nombres_clientes %}<option value="{{ n }}">{% endfor %}</datalist>
 <div id="tarjetas" class="consolas" hx-get="{% url 'consolas:tarjetas' %}" hx-trigger="every 15s [window.puedeRefrescar ? puedeRefrescar() : true]" hx-swap="innerHTML">
   {% include "consolas/_tarjetas.html" %}
 </div>
+
+{% if logros_nuevos %}
+{{ logros_nuevos|json_script:"logros-nuevos" }}
+<div id="celebracion" class="celebracion" hidden aria-live="assertive"></div>
+{% endif %}
 
 {% if sin_cliente %}
 <section class="tarjeta" style="margin-top:1.5rem">
