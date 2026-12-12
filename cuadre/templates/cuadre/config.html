@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block titulo %}Cuadre por correo<style>.form-cuadre input[type=email], .form-cuadre input[type=text], .form-cuadre input[type=password] { width:100%; } .form-cuadre small { display:block; margin-top:.2rem; }</style>
+{% endblock %}
+{% block contenido %}
+<h1>Cuadre por correo</h1>
+<p>Cada día, a la hora que elijas, Printable envía el cuadre del día (total por categoría, consolas y lo que haya que revisar).
+Si la PC está apagada a esa hora, lo envía apenas encienda.</p>
+
+<div class="fila" style="gap:1.5rem;align-items:flex-start;flex-wrap:wrap">
+<form method="post" class="tarjeta form-cuadre" style="flex:1;min-width:20rem;max-width:34rem">{% csrf_token %}
+  {% for campo in form %}
+  <p>{% if campo.field.widget.input_type == "checkbox" %}<label>{{ campo }} {{ campo.label }}</label>{% else %}<label for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}{% endif %}
+    {% if campo.help_text %}<small>{{ campo.help_text }}</small>{% endif %}{% for e in campo.errors %}<span class="error">{{ e }}</span>{% endfor %}</p>
+  {% endfor %}
+  <p><small>Contraseña de aplicación: {% if cfg.clave_guardada %}<b>guardada</b> (protegida, fuera de la base de datos){% else %}<b>todavía no</b>{% endif %}.</small></p>
+  <button>Guardar</button>
+</form>
+
+<section class="tarjeta" style="flex:1;min-width:18rem;max-width:30rem">
+  <h2 style="margin-top:0">Estado</h2>
+  <p>Último cuadre enviado: {% if cfg.ultimo_dia %}<b>{{ cfg.ultimo_dia|date:"l d/m/Y"|capfirst }}</b> (a las {{ cfg.ultimo_envio|time:"g:i A" }}){% else %}todavía ninguno{% endif %}</p>
+  {% if cfg.ultimo_error %}<p class="error">Error: {{ cfg.ultimo_error }} <small>(se reintenta cada 15 min)</small></p>{% endif %}
+  <form method="post">{% csrf_token %}<input type="hidden" name="accion" value="prueba"><button class="secundario">Enviar prueba</button></form>
+  {% if cfg.prueba_pedida %}<p><small>Prueba en camino…</small></p>{% elif cfg.prueba_resultado %}<p><small>{{ cfg.prueba_resultado }}</small></p>{% endif %}
+  <h3>Cómo sacar la contraseña de aplicación</h3>
+  <ol>
+    <li>Entra a la cuenta de Gmail del negocio y activa la <b>verificación en 2 pasos</b> (Cuenta de Google → Seguridad).</li>
+    <li>Busca <b>«Contraseñas de aplicaciones»</b> en la cuenta de Google y crea una llamada «Printable».</li>
+    <li>Copia las 16 letras que te muestra y pégalas aquí. Puedes borrarla desde Google cuando quieras.</li>
+  </ol>
+</section>
+</div>
+<style>.form-cuadre input[type=email], .form-cuadre input[type=text], .form-cuadre input[type=password] { width:100%; } .form-cuadre small { display:block; margin-top:.2rem; }</style>
+{% endblock %}

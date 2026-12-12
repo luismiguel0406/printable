@@ -25,6 +25,7 @@ urlpatterns = [
     path("consolas/", include("consolas.urls")),
     path("auditoria/", include("auditoria.urls")),
     path("escanear/", include("escaner.urls")),
+    path("cuadre/", include("cuadre.urls")),
     path("", include("trabajos.urls")),
     # App local de un solo usuario: Django sirve estáticos y archivos subidos.
     re_path(r"^static/(?P<path>.*)$", login_not_required(serve), {"document_root": settings.STATIC_ROOT}),
