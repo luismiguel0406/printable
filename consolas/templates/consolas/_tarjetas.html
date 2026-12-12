@@ -20,7 +20,7 @@
         <details class="asignar-cliente cambiar-controles">
           <summary class="boton-cliente">🎮 Controles</summary>
           <form method="post" action="{% url 'consolas:controles' a.pk %}" class="fila">{% csrf_token %}
-            <div class="selector-controles">{% for n in "1234" %}<label><input type="radio" name="controles" value="{{ n }}"{% if n|add:0 == a.controles %} checked{% endif %}><span>{{ n }}</span></label>{% endfor %}</div>
+            {% include "consolas/_selector_controles.html" with valor=a.controles %}
             <button class="secundario">Guardar</button>
           </form>
         </details>
@@ -58,8 +58,7 @@
       <span class="press-start" aria-hidden="true">PRESS START</span>
       <form method="post" action="{% url 'consolas:iniciar' c.pk %}" class="form-iniciar">{% csrf_token %}
         <div class="fila fila-controles">
-          <span class="etq-controles">🎮</span>
-          <div class="selector-controles">{% for n in "1234" %}<label><input type="radio" name="controles" value="{{ n }}"{% if forloop.first %} checked{% endif %}><span>{{ n }}</span></label>{% endfor %}</div>
+          {% include "consolas/_selector_controles.html" with valor=1 %}
           <small class="nota-extra" hidden></small>
         </div>
         <details class="cliente-plegable">

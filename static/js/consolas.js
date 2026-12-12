@@ -136,8 +136,11 @@
     }
   }
   document.addEventListener("change", e => {
-    const radio = e.target.closest(".form-iniciar input[name=controles]");
-    if (radio) actualizarControles(radio.form);
+    const radio = e.target.closest("input[name=controles]");
+    if (!radio) return;
+    const cuenta = radio.closest(".selector-controles")?.querySelector(".cuenta-controles");
+    if (cuenta) cuenta.textContent = "×" + radio.value;
+    if (radio.closest(".form-iniciar")) actualizarControles(radio.form);
   });
 
   // «Dar logro»: los compañeros solo aparecen si el logro es de equipo.
