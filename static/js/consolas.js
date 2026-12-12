@@ -115,6 +115,15 @@
     setTimeout(siguiente, retraso);
   }
 
+  // «Dar logro»: los compañeros solo aparecen si el logro es de equipo.
+  document.addEventListener("change", e => {
+    const sel = e.target.closest(".dar-logro select");
+    if (!sel) return;
+    const caja = sel.form.querySelector(".companeros");
+    caja.hidden = !sel.selectedOptions[0]?.dataset.equipo;
+    if (caja.hidden) caja.querySelectorAll("input").forEach(i => { i.value = ""; });
+  });
+
   // El refresco automático no borra lo que el empleado está escribiendo.
   window.puedeRefrescar = function () {
     const zona = document.getElementById("tarjetas");

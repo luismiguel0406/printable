@@ -96,3 +96,45 @@ class Alquiler(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["consola"], condition=models.Q(estado="activo"), name="un_alquiler_activo_por_consola")
         ]
+
+
+class LogroMuro(models.Model):
+    """Logro de juego del «Muro de los logros». Printable no lo ve: lo da el dueño o el empleado."""
+
+    PREMIOS = [("minutos", "Minutos gratis"), ("sello", "1 sello en la tarjeta (1 hora)")]
+
+    nombre = models.CharField(max_length=60)
+    juego = models.CharField(max_length=80, blank=True)
+    mision = models.CharField("misión", max_length=240)
+    premio_tipo = models.CharField("premio", max_length=8, choices=PREMIOS, default="minutos")
+    premio_minutos = models.PositiveIntegerField("minutos gratis", default=15)
+    equipo = models.BooleanField("de equipo", default=False)
+    activo = models.BooleanField(default=True)
+    orden = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["orden", "nombre"]
+
+    def __str__(self):
+        return self.nombre
+
+    @property
+    def premio_texto(self) -> str:
+        if self.premio_tipo == "sello":
+            return "1 sello extra en la tarjeta"
+        return f"{self.premio_minutos} min gratis" + (" para cada uno" if self.equipo else "")
+
+
+class LogroDado(models.Model):
+    logro = models.ForeignKey(LogroMuro, on_delete=models.PROTECT, related_name="dados")
+    cliente = models.ForeignKey(Cliente, on_delete=models.CASCADE, related_name="logros_muro")
+    alquiler = models.ForeignKey(Alquiler, null=True, blank=True, on_delete=models.SET_NULL)
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    fecha = models.DateTimeField()
+    premio_tipo = models.CharField(max_length=8)
+    premio_minutos = models.PositiveIntegerField(default=0)
+    anulado = models.BooleanField(default=False)
+    anulado_por = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+
+    class Meta:
+        ordering = ["-fecha"]

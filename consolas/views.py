@@ -9,8 +9,8 @@ from django.views.decorators.http import require_POST
 
 from config.permisos import solo_dueno
 
-from . import fidelidad, logros, servicios
-from .models import Alquiler, Cliente, Consola
+from . import fidelidad, logros, muro, servicios
+from .models import Alquiler, Cliente, Consola, LogroDado, LogroMuro
 
 OPCIONES = [(30, "30 min"), (60, "1 h"), (120, "2 h")]
 
@@ -55,7 +55,8 @@ def lista(request):
     if request.GET.get("evento") == "gratis":
         gratis = Cliente.objects.filter(pk=request.GET.get("cliente")).first()
     return render(request, "consolas/lista.html", {
-        "tarjetas": _tarjetas(), "avisos_black": Cliente.objects.filter(aviso_black=True),
+        "tarjetas": _tarjetas(), "logros_muro": LogroMuro.objects.filter(activo=True),
+        "avisos_black": Cliente.objects.filter(aviso_black=True),
         "sin_cliente": _sin_cliente_hoy(), "cliente_gratis": gratis,
         "logros_nuevos": [{**e, "svg": render_to_string("consolas/_icono_logro.html", {"icono": e["icono"]})}
                           for e in request.session.pop("logros", [])],
@@ -63,7 +64,7 @@ def lista(request):
 
 
 def tarjetas(request):
-    return render(request, "consolas/_tarjetas.html", {"tarjetas": _tarjetas()})
+    return render(request, "consolas/_tarjetas.html", {"tarjetas": _tarjetas(), "logros_muro": LogroMuro.objects.filter(activo=True)})
 
 
 def _cliente_del_formulario(request):
@@ -366,3 +367,66 @@ def activa(request, pk):
     consola.activa = not consola.activa
     consola.save(update_fields=["activa"])
     return redirect("consolas:administrar")
+
+
+@require_POST
+def dar_logro(request, pk):
+    alquiler = get_object_or_404(Alquiler, pk=pk)
+    logro = get_object_or_404(LogroMuro, pk=request.POST.get("logro"), activo=True)
+    companeros = []
+    try:
+        if logro.equipo:
+            for nombre in request.POST.getlist("companeros"):
+                c, _ = fidelidad.resolver(None, nombre)
+                if c:
+                    companeros.append(c)
+        eventos = muro.dar(logro, alquiler, companeros, request.user)
+    except (muro.YaLoTiene, muro.SinCliente, fidelidad.FaltaNombre, fidelidad.VariosClientes) as e:
+        messages.error(request, str(e))
+        return redirect("consolas:lista")
+    request.session["logros"] = request.session.get("logros", []) + eventos
+    messages.info(request, f"«{logro}» para {', '.join(e['cliente'] for e in eventos)}: {logro.premio_texto}.")
+    return redirect("consolas:lista")
+
+
+@solo_dueno
+@require_POST
+def anular_logro(request, pk):
+    dado = get_object_or_404(LogroDado, pk=pk)
+    muro.anular(dado, request.user)
+    messages.info(request, f"Anulado «{dado.logro}» de {dado.cliente}: se le quitó el premio.")
+    return redirect("consolas:muro_admin")
+
+
+class LogroMuroForm(forms.ModelForm):
+    class Meta:
+        model = LogroMuro
+        fields = ["nombre", "juego", "mision", "premio_tipo", "premio_minutos", "equipo", "activo", "orden"]
+        widgets = {"mision": forms.Textarea(attrs={"rows": 2})}
+
+
+@solo_dueno
+def muro_admin(request):
+    return render(request, "consolas/muro_admin.html", {
+        "catalogo": LogroMuro.objects.all(), "dados": muro.dados_hoy(),
+    })
+
+
+@solo_dueno
+def muro_logro(request, pk=None):
+    logro = get_object_or_404(LogroMuro, pk=pk) if pk else None
+    form = LogroMuroForm(request.POST or None, instance=logro)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.info(request, f"Logro «{form.instance}» guardado.")
+        return redirect("consolas:muro_admin")
+    return render(request, "consolas/muro_logro.html", {"form": form, "logro": logro})
+
+
+def muro_pantalla(request):
+    """Para la TV del local: misiones, últimos logros y líderes del mes."""
+    ultimos = LogroDado.objects.filter(anulado=False).select_related("logro", "cliente")[:8]
+    return render(request, "consolas/muro.html", {
+        "catalogo": LogroMuro.objects.filter(activo=True), "ultimos": ultimos,
+        "lideres": muro.lideres_del_mes(), "viciado": logros.info("viciado-20000101"),
+    })

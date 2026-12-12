@@ -17,6 +17,22 @@
         <form method="post" action="{% url 'consolas:extender' a.pk %}">{% csrf_token %}<input type="hidden" name="minutos" value="60"><button class="secundario">+1 h</button></form>
         {% if a.minutos > 30 %}<form method="post" action="{% url 'consolas:restar' a.pk %}">{% csrf_token %}<input type="hidden" name="minutos" value="30"><button class="secundario restar">−30 min</button></form>{% endif %}
         <form method="post" action="{% url 'consolas:terminar' a.pk %}">{% csrf_token %}<button>Terminar</button></form>
+        {% if a.cliente and logros_muro %}
+        <details class="asignar-cliente dar-logro">
+          <summary class="boton-cliente boton-logro">🏆 Logro</summary>
+          <form method="post" action="{% url 'consolas:dar_logro' a.pk %}">{% csrf_token %}
+            <select name="logro" aria-label="Logro ganado" required>
+              <option value="">¿Qué logro ganó?</option>
+              {% for l in logros_muro %}<option value="{{ l.pk }}" data-equipo="{{ l.equipo|yesno:'1,' }}">{{ l.nombre }} · {{ l.premio_texto }}</option>{% endfor %}
+            </select>
+            <div class="companeros" hidden>
+              <small>Compañeros (solo logros de equipo):</small>
+              {% for i in "123" %}<input name="companeros" class="campo-cliente" placeholder="Nombre del compañero" aria-label="Compañero {{ i }}">{% endfor %}
+            </div>
+            <button>Dar logro</button>
+          </form>
+        </details>
+        {% endif %}
         {% if not a.cliente %}
         <details class="asignar-cliente">
           <summary class="boton-cliente">+ Cliente</summary>

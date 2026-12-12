@@ -7,6 +7,8 @@
   <div class="fila" style="align-items:center">
     <button type="button" class="secundario" id="probar-sonido">Probar sonido</button>
     <a class="boton" style="background:var(--superficie-alta);color:var(--texto);border:1px solid var(--borde)" href="{% url 'consolas:clientes' %}">Clientes</a>
+    <a class="boton" style="background:var(--superficie-alta);color:var(--texto);border:1px solid var(--borde)" href="{% url 'consolas:muro' %}">Muro</a>
+    {% if user.is_superuser %}<a class="boton" style="background:var(--superficie-alta);color:var(--texto);border:1px solid var(--borde)" href="{% url 'consolas:muro_admin' %}">Logros dados</a>{% endif %}
     {% if user.is_superuser %}<a class="boton" style="background:var(--superficie-alta);color:var(--texto);border:1px solid var(--borde)" href="{% url 'consolas:administrar' %}">Consolas y precios</a>{% endif %}
   </div>
 </div>

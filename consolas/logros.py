@@ -16,6 +16,7 @@ from .models import Alquiler, Cliente, Logro
 PREMIO_MIN = 30  # Recluta (por cada amigo) y Racha de 4 semanas
 DIAS_RECLUTA = 2  # el amigo cuenta cuando vino 2 días distintos
 DIAS_MES = 3
+HORAS_VICIADO = 3
 
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
          "septiembre", "octubre", "noviembre", "diciembre"]
@@ -47,6 +48,8 @@ RECLUTAS = {"recluta": 1, "recluta_3": 3, "recluta_10": 10}
 
 
 def info(codigo: str) -> Info:
+    if codigo.startswith("viciado-"):
+        return Info("El Viciado del Barrio", f"Juega {HORAS_VICIADO} horas pagadas el mismo día: {PREMIO_MIN} min gratis", "reloj", PREMIO_MIN)
     if codigo.startswith("mes-"):
         anio, mes = int(codigo[4:8]), int(codigo[8:10])
         return Info(f"Fiel de {MESES[mes - 1]}", f"Ven {DIAS_MES} días en {MESES[mes - 1]} {anio}", "calendario")
@@ -118,6 +121,13 @@ def evaluar(cliente, ahora=None) -> list[dict]:
         hoy = timezone.localdate(ahora)
         if sum(1 for d in dias if d.year == hoy.year and d.month == hoy.month) >= DIAS_MES:
             _ganar(cliente, f"mes-{hoy:%Y%m}", ahora, eventos)
+        pagado_hoy = sum(
+            a.minutos - a.minutos_gratis
+            for a in Alquiler.objects.filter(cliente=cliente, estado="terminado")
+            if a.terminado_en and timezone.localdate(a.terminado_en) == hoy
+        )
+        if pagado_hoy >= HORAS_VICIADO * 60:
+            _ganar(cliente, f"viciado-{hoy:%Y%m%d}", ahora, eventos)
         # Recluta: quien lo trajo gana 30 min cuando este cliente vuelve otro día.
         quien = cliente.referido_por
         if quien and not cliente.recluta_pagado and len(dias) >= DIAS_RECLUTA:
@@ -145,6 +155,11 @@ def vitrina(cliente, ahora=None) -> list[dict]:
         hecho, meta = avance.get(codigo, (0, 0))
         filas.append({"codigo": codigo, "titulo": i.titulo, "pista": i.pista, "icono": i.icono,
                       "ganado": codigo in ganados, "fecha": ganados.get(codigo), "hecho": hecho, "meta": meta})
+    viciado = sorted(f for c, f in ganados.items() if c.startswith("viciado-"))
+    i = info("viciado-20000101")
+    filas.append({"codigo": "viciado", "titulo": i.titulo + (f" ×{len(viciado)}" if len(viciado) > 1 else ""),
+                  "pista": i.pista, "icono": i.icono, "ganado": bool(viciado), "fecha": viciado[-1] if viciado else None,
+                  "hecho": 0, "meta": 0})
     for codigo, fecha in sorted(ganados.items()):
         if codigo.startswith("mes-"):
             i = info(codigo)
