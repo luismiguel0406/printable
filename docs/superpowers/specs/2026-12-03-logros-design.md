@@ -22,3 +22,8 @@ Conseguir clientes nuevos y que los clientes vengan más seguido (objetivos de L
 - Reglas de Claude: cada logro una vez por día por cliente; se da al cliente que tiene la consola rentada (en equipo se agregan compañeros por nombre, hasta 3). Los minutos se acumulan y se usan de 30 en 30.
 - **El Viciado del Barrio** es automático: 3 horas pagadas el mismo día dan 30 min gratis (una vez por día).
 - **Muro** para la TV: misiones con su premio, últimos logros ganados y líderes del mes.
+
+## Cuadre por correo y gráfico (12/12/2026)
+- Cuadre diario por **Gmail** (contraseña de aplicación) a la hora que elija el dueño; destino indicado por Luis. Lo envía el vigilante (SYSTEM); si la PC estaba apagada, envía al encender (máximo los últimos 3 días). Reintenta cada 15 min si falla. Botón «Enviar prueba».
+- La contraseña de aplicación no se guarda en la base de datos: el vigilante la mueve a `protegido\correo.clave`, carpeta solo para SYSTEM y administradores.
+- Gráfico de líneas en «Ventas por día»: impresiones, copias, papelería, consolas y total; 30 días / 3 meses (por día) o 12 meses (por semana). Chart.js 4.6.3 incluido (sin internet).

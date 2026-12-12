@@ -235,6 +235,10 @@
     @keyframes logro-gira { from { transform:rotateY(180deg) scale(.6); } to { transform:rotateY(0) scale(1); } }
     @media (prefers-reduced-motion: reduce) { .logro-card, .logro-card .insignia-icono { animation:none; } }
     .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+    .grafico-ventas { margin-bottom:1.5rem; }
+    .rangos { display:inline-flex; border:1px solid var(--borde); border-radius:999px; overflow:hidden; }
+    .rangos a { padding:.3rem .8rem; text-decoration:none; color:var(--texto); font-size:.9rem; }
+    .rangos a[aria-current] { background:var(--cian); color:var(--texto-boton); font-weight:700; }
     .boton-logro { border-color:#ffd23f; color:#ffd23f; }
     .fila-controles { align-items:center; gap:.45rem; margin:.15rem 0 .2rem; }
     .selector-controles { display:inline-flex; align-items:center; gap:.5rem; border:0; padding:0; margin:0; min-width:0; }
