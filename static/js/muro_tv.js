@@ -76,7 +76,12 @@
       if (r.ok) {
         const d = await r.json();
         desde = d.ahora;
-        if (d.eventos.length) { cola.push(...d.eventos); if (!mostrando) siguiente(); }
+        if (d.eventos.length) {
+          cola.push(...d.eventos);
+          if (!mostrando) siguiente();
+          const lado = document.getElementById("lado");
+          if (lado && window.htmx) htmx.trigger(lado, "refrescar");
+        }
       }
     } catch (e) { /* Printable reiniciándose: se intenta de nuevo */ }
     setTimeout(revisar, 4000);

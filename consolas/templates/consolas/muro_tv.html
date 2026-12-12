@@ -113,7 +113,7 @@
       </section>
       <div class="puntos" style="position:absolute;bottom:0;left:0;right:0" aria-hidden="true"><i class="on"></i><i></i></div>
     </div>
-    <aside class="lado" id="lado" hx-get="{% url 'consolas:muro_tv' %}" hx-trigger="every 60s" hx-select="#lado" hx-swap="outerHTML">
+    <aside class="lado" id="lado" hx-get="{% url 'consolas:muro_tv' %}" hx-trigger="every 60s, refrescar" hx-select="#lado" hx-swap="outerHTML">
       <section class="panel">
         <h2>Últimos logros</h2>
         {% for d in ultimos %}
