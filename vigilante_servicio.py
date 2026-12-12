@@ -82,6 +82,13 @@ def main() -> int:
         close_old_connections()
         limpieza.quizas(time.time())
         try:
+            from cuadre import correo, secreto
+
+            secreto.absorber_pendiente()
+            correo.tick()
+        except Exception:
+            log.exception("Error con el cuadre por correo")
+        try:
             if not arrancado:
                 auditor.arrancar()
                 arrancado = True

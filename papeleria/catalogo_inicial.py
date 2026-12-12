@@ -12,8 +12,6 @@ PRODUCTOS = [
     ('Copia b/n al por mayor', '3.00'),
     ('Copia color', '25.00'),
     ('Escaneo', '25.00'),
-    ('Contro ps5', '25.00'),
-    ('Control gamecube', '25.00'),
     ('Dedales', '50.00'),
     ('Cartulina blanca', '25.00'),
     ('Cartulina Luminicas', '40.00'),

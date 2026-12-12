@@ -64,6 +64,7 @@ INSTALLED_APPS = [
     "consolas",
     "auditoria",
     "escaner",
+    "cuadre",
 ]
 
 MIDDLEWARE = [

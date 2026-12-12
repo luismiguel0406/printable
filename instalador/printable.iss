@@ -42,6 +42,8 @@ Type: filesandordirs; Name: "{app}\app"
 [Icons]
 Name: "{autodesktop}\Printable"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\app\lanzador.py"" --abrir"; WorkingDir: "{app}\app"; IconFilename: "{app}\app\instalador\printable.ico"
 Name: "{autoprograms}\Printable"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\app\lanzador.py"" --abrir"; WorkingDir: "{app}\app"; IconFilename: "{app}\app\instalador\printable.ico"
+Name: "{autodesktop}\Muro en la TV"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\app\muro_tv.py"""; WorkingDir: "{app}\app"; IconFilename: "{app}\app\instalador\printable.ico"
+Name: "{autoprograms}\Muro en la TV"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\app\muro_tv.py"""; WorkingDir: "{app}\app"; IconFilename: "{app}\app\instalador\printable.ico"
 Name: "{commonstartup}\Printable Ctrl+P"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\app\instalador\configurar.py"" clawpdf"; WorkingDir: "{app}\app"; IconFilename: "{app}\app\instalador\printable.ico"
 Name: "{commonstartup}\Printable"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\app\lanzador.py"""; WorkingDir: "{app}\app"; IconFilename: "{app}\app\instalador\printable.ico"
 

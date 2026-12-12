@@ -1,7 +1,26 @@
 {% extends "base.html" %}
 {% block titulo %}Ventas por día{% endblock %}
 {% block contenido %}
-<h1>Ventas por día</h1>
+{% load static %}
+<div class="fila" style="justify-content:space-between;align-items:center">
+  <h1 style="margin:0">Ventas por día</h1>
+  <a href="{% url 'cuadre:config' %}">Cuadre por correo</a>
+</div>
+
+<section class="tarjeta grafico-ventas">
+  <div class="fila" style="justify-content:space-between;align-items:center;gap:1rem">
+    <h2 style="margin:0">Cómo van las ventas</h2>
+    <nav class="rangos" aria-label="Periodo del gráfico">
+      {% for dias, nombre in rangos %}<a href="?rango={{ dias }}{% if mes %}&mes={{ mes }}{% endif %}"{% if dias == rango %} aria-current="true"{% endif %}>{{ nombre }}</a>{% endfor %}
+    </nav>
+  </div>
+  <p><small>{% if grafico.agrupado == "semana" %}Por semana{% else %}Por día{% endif %} · toca una categoría abajo para ocultarla o mostrarla.</small></p>
+  <div style="position:relative;height:340px"><canvas id="grafico-ventas" aria-label="Gráfico de líneas de ventas por categoría"></canvas></div>
+  {{ grafico|json_script:"datos-grafico" }}
+</section>
+<script src="{% static 'js/chart.umd.min.js' %}"></script>
+<script src="{% static 'js/grafico_ventas.js' %}"></script>
+
 <form method="get" class="fila" style="gap:.6rem;align-items:center;margin-bottom:1rem">
   <label for="id_mes" style="margin:0">Ver</label>
   <select name="mes" id="id_mes" onchange="this.form.submit()">

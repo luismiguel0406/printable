@@ -279,5 +279,13 @@ def por_dia(request):
     for _ in range(12):
         meses.append(d)
         d = (d - timedelta(days=1)).replace(day=1)
+    from cuadre.grafico import RANGOS, series
+
+    try:
+        rango = int(request.GET.get("rango", 30))
+    except ValueError:
+        rango = 30
+    grafico = series(hoy, rango)
     return render(request, "trabajos/por_dia.html",
-                  {"dias": dias, "suma": suma, "mes": mes, "titulo": titulo, "meses": meses})
+                  {"dias": dias, "suma": suma, "mes": mes, "titulo": titulo, "meses": meses,
+                   "grafico": grafico, "rango": rango if rango in RANGOS else 30, "rangos": RANGOS.items()})

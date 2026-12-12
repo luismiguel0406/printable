@@ -34,16 +34,29 @@ def _es_virtual(nombre: str) -> bool:
     return any(v in n for v in VIRTUALES) or Impresora.objects.filter(nombre_windows=nombre, virtual=True).exists()
 
 
+VENTANA_SISTEMA = timedelta(hours=2)  # Windows reinicia la numeración de la cola: un número viejo no cuenta
+
+
 def _es_del_sistema(e: EventoImpresion) -> bool:
-    """Solo lo que Printable mandó: mismo Trabajo, mismo número de cola y misma impresora."""
+    """Lo que Printable mandó: un Trabajo enviado hace poco con el mismo número de cola y la misma impresora.
+
+    No depende del nombre del documento: tras una actualización de seguridad, Windows anota
+    «Print Document» en vez del nombre salvo que la política «Allow job name in event logs» esté activa.
+    Si el nombre sí aparece y es «Printable#<id> …», además tiene que ser ese mismo Trabajo."""
     import re
 
     from trabajos.models import Trabajo
 
+    if e.id_cola is None:
+        return False
+    candidatos = Trabajo.objects.filter(
+        id_cola=e.id_cola, impresora_cola=e.impresora,
+        enviado_en__gte=e.fecha - VENTANA_SISTEMA, enviado_en__lte=e.fecha + timedelta(minutes=5),
+    )
     m = re.match(rf"^{re.escape(PREFIJO_SISTEMA)}(\d+) ", e.documento or "")
-    return bool(m) and e.id_cola is not None and Trabajo.objects.filter(
-        pk=int(m.group(1)), id_cola=e.id_cola, impresora_cola=e.impresora
-    ).exists()
+    if m:
+        candidatos = candidatos.filter(pk=int(m.group(1)))
+    return candidatos.exists()
 
 
 def registrar_eventos(eventos: list[EventoImpresion]) -> list[ImpresionFuera]:
