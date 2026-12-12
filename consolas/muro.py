@@ -30,12 +30,14 @@ def ya_lo_tiene_hoy(logro, cliente, ahora) -> bool:
                                     fecha__lt=inicio + timezone.timedelta(days=1)).exists()
 
 
-def dar(logro, alquiler, companeros, usuario, ahora=None) -> list[dict]:
-    """Da el logro al cliente del alquiler (y a los compañeros si es de equipo). Devuelve eventos para celebrar."""
+def dar(logro, alquiler, companeros, usuario, ahora=None, jugador=None) -> list[dict]:
+    """Da el logro a un jugador de la consola (el cliente, si no se elige otro) y a los compañeros si es de equipo.
+    Devuelve eventos para celebrar."""
     ahora = ahora or timezone.now()
     if alquiler.cliente is None or alquiler.estado != "activo":
         raise SinCliente("Primero pon el cliente en la consola.")
-    jugadores = [alquiler.cliente] + ([c for c in companeros if c.pk != alquiler.cliente_id] if logro.equipo else [])
+    ganador = jugador or alquiler.cliente
+    jugadores = [ganador] + ([c for c in companeros if c.pk != ganador.pk] if logro.equipo else [])
     jugadores = list({c.pk: c for c in jugadores}.values())[:4]
     ya = [c.nombre for c in jugadores if ya_lo_tiene_hoy(logro, c, ahora)]
     if ya:

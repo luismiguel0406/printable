@@ -115,6 +115,31 @@
     setTimeout(siguiente, retraso);
   }
 
+  // Controles: con 3 o más, cada control extra suma su precio; y se piden los nombres de los otros jugadores.
+  const plata = n => "RD$ " + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function actualizarControles(form) {
+    const tarjeta = form.closest(".consola");
+    const n = parseInt(form.querySelector("input[name=controles]:checked")?.value || "1", 10);
+    const extras = Math.max(0, n - 2);
+    const hora = parseFloat(tarjeta.dataset.extraHora || "0"), media = parseFloat(tarjeta.dataset.extraMedia || "0");
+    form.querySelectorAll("button[data-precio]").forEach(b => {
+      const m = parseInt(b.value, 10);
+      const extra = extras * (Math.floor(m / 60) * hora + (m % 60 ? media : 0));
+      b.textContent = `${b.dataset.texto} · ${plata(parseFloat(b.dataset.precio) + extra)}`;
+    });
+    const nota = form.querySelector(".nota-extra");
+    if (nota) { nota.hidden = !extras; nota.textContent = extras ? `+${extras} control${extras > 1 ? "es" : ""} extra` : ""; }
+    const caja = form.querySelector(".mas-jugadores");
+    if (caja) {
+      caja.hidden = n < 2;
+      caja.querySelectorAll(".jugador-extra").forEach((i, k) => { i.hidden = k >= n - 1; if (i.hidden) i.value = ""; });
+    }
+  }
+  document.addEventListener("change", e => {
+    const radio = e.target.closest(".form-iniciar input[name=controles]");
+    if (radio) actualizarControles(radio.form);
+  });
+
   // «Dar logro»: los compañeros solo aparecen si el logro es de equipo.
   document.addEventListener("change", e => {
     const sel = e.target.closest(".dar-logro select");
@@ -130,6 +155,7 @@
     if (!zona) return true;
     if (zona.querySelector("details[open]")) return false;
     if (zona.contains(document.activeElement) && document.activeElement.matches("input")) return false;
+    if ([...zona.querySelectorAll(".form-iniciar input[name=controles]:checked")].some(r => r.value !== "1")) return false;
     return ![...zona.querySelectorAll("input.campo-cliente")].some(i => i.value.trim());
   };
 

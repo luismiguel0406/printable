@@ -24,6 +24,7 @@
 <div class="aviso aviso-gratis"><b>{{ cliente_gratis.nombre }}</b> completó su tarjeta: tiene {{ cliente_gratis.gratis }} hora{{ cliente_gratis.gratis|pluralize }} gratis.</div>
 {% endif %}
 
+<datalist id="lista-clientes">{% for n in nombres_clientes %}<option value="{{ n }}">{% endfor %}</datalist>
 <div id="tarjetas" class="consolas" hx-get="{% url 'consolas:tarjetas' %}" hx-trigger="every 15s [window.puedeRefrescar ? puedeRefrescar() : true]" hx-swap="innerHTML">
   {% include "consolas/_tarjetas.html" %}
 </div>

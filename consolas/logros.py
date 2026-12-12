@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 from django.db import transaction
-from django.db.models import F, Sum
+from django.db.models import F, Q
 from django.utils import timezone
 
 from .models import Alquiler, Cliente, Logro
@@ -56,9 +56,14 @@ def info(codigo: str) -> Info:
     return CATALOGO[codigo]
 
 
+def _alquileres(cliente):
+    """Alquileres terminados donde jugó: como cliente principal o como jugador agregado."""
+    return (Alquiler.objects.filter(Q(cliente=cliente) | Q(jugadores=cliente), estado="terminado")
+            .exclude(minutos=0).distinct())
+
+
 def dias_de_visita(cliente) -> set:
-    fechas = Alquiler.objects.filter(cliente=cliente, estado="terminado").exclude(minutos=0).values_list("terminado_en", flat=True)
-    return {timezone.localdate(f) for f in fechas if f}
+    return {timezone.localdate(f) for f in _alquileres(cliente).values_list("terminado_en", flat=True) if f}
 
 
 def racha(cliente, ahora=None, dias=None) -> int:
@@ -77,7 +82,8 @@ def racha(cliente, ahora=None, dias=None) -> int:
 
 
 def horas_jugadas(cliente) -> int:
-    total = Alquiler.objects.filter(cliente=cliente).aggregate(s=Sum("acreditado"))["s"] or 0
+    """Horas pagadas que le tocaron (en grupo, su parte)."""
+    total = sum(_alquileres(cliente).values_list("acreditado", flat=True))
     return total // 60
 
 
@@ -121,11 +127,8 @@ def evaluar(cliente, ahora=None) -> list[dict]:
         hoy = timezone.localdate(ahora)
         if sum(1 for d in dias if d.year == hoy.year and d.month == hoy.month) >= DIAS_MES:
             _ganar(cliente, f"mes-{hoy:%Y%m}", ahora, eventos)
-        pagado_hoy = sum(
-            a.minutos - a.minutos_gratis
-            for a in Alquiler.objects.filter(cliente=cliente, estado="terminado")
-            if a.terminado_en and timezone.localdate(a.terminado_en) == hoy
-        )
+        pagado_hoy = sum(a.acreditado for a in _alquileres(cliente)
+                         if a.terminado_en and timezone.localdate(a.terminado_en) == hoy)
         if pagado_hoy >= HORAS_VICIADO * 60:
             _ganar(cliente, f"viciado-{hoy:%Y%m%d}", ahora, eventos)
         # Recluta: quien lo trajo gana 30 min cuando este cliente vuelve otro día.

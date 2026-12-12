@@ -235,6 +235,21 @@
     @keyframes logro-gira { from { transform:rotateY(180deg) scale(.6); } to { transform:rotateY(0) scale(1); } }
     @media (prefers-reduced-motion: reduce) { .logro-card, .logro-card .insignia-icono { animation:none; } }
     .boton-logro { border-color:#ffd23f; color:#ffd23f; }
+    .fila-controles { align-items:center; gap:.45rem; margin:.15rem 0 .2rem; }
+    .etq-controles { font-size:1rem; }
+    .selector-controles { display:inline-flex; border:1px solid #9fe9ff; border-radius:999px; overflow:hidden; background:rgba(5,8,14,.55); }
+    .selector-controles label { cursor:pointer; }
+    .selector-controles input { position:absolute; opacity:0; width:1px; height:1px; }
+    .selector-controles span { display:block; padding:.2rem .65rem; font-size:.85rem; font-weight:700; color:#9fe9ff; }
+    .selector-controles input:checked + span { background:#9fe9ff; color:#05111a; }
+    .selector-controles input:focus-visible + span { outline:2px solid #fff; outline-offset:-2px; }
+    .nota-extra { color:#ffd23f; font-weight:700; }
+    .mas-jugadores { display:flex; flex-direction:column; gap:.3rem; margin-top:.35rem; }
+    .mas-jugadores[hidden], .jugador-extra[hidden] { display:none; }
+    .mas-jugadores small { color:#c9d2de; }
+    .chip-controles { white-space:nowrap; }
+    .reparto { color:#c9d2de; font-weight:400; }
+    .cambiar-controles form { gap:.4rem; align-items:center; margin-top:.35rem; }
     .dar-logro form { display:flex; flex-direction:column; gap:.4rem; margin-top:.35rem; }
     .dar-logro select { width:100%; }
     .companeros[hidden] { display:none; }

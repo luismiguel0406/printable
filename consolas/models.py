@@ -9,6 +9,9 @@ class Consola(models.Model):
     imagen = models.ImageField(upload_to="consolas/", blank=True)
     precio_hora = models.DecimalField("precio por hora", max_digits=8, decimal_places=2)
     precio_media_hora = models.DecimalField("precio por media hora", max_digits=8, decimal_places=2)
+    # Con 1 o 2 controles se cobra el precio normal; desde el 3.º, cada control suma esto.
+    extra_control_hora = models.DecimalField("control extra por hora", max_digits=8, decimal_places=2, default=0)
+    extra_control_media_hora = models.DecimalField("control extra por media hora", max_digits=8, decimal_places=2, default=0)
     activa = models.BooleanField(default=True)
     orden = models.PositiveIntegerField(default=0)
 
@@ -89,7 +92,9 @@ class Alquiler(models.Model):
     cliente = models.ForeignKey(Cliente, null=True, blank=True, on_delete=models.SET_NULL, related_name="alquileres")
     premio = models.BooleanField(default=False)  # usa tiempo gratis (hora gratis o 30 min de premio)
     minutos_gratis = models.PositiveIntegerField(default=0)  # los primeros N minutos no se cobran
-    acreditado = models.PositiveIntegerField(default=0)  # minutos que se sumaron a la tarjeta del cliente
+    controles = models.PositiveSmallIntegerField(default=1)
+    jugadores = models.ManyToManyField(Cliente, blank=True, related_name="alquileres_jugados")  # además del cliente
+    acreditado = models.PositiveIntegerField(default=0)  # minutos sumados a la tarjeta de CADA jugador con nombre
 
     class Meta:
         ordering = ["-inicio"]

@@ -1,5 +1,5 @@
 {% for t in tarjetas %}{% with c=t.consola a=t.alquiler %}
-<article class="consola{% if a %} ocupada{% endif %}" data-consola="{{ c.pk }}"
+<article data-extra-hora="{{ c.extra_control_hora }}" data-extra-media="{{ c.extra_control_media_hora }}" class="consola{% if a %} ocupada{% endif %}" data-consola="{{ c.pk }}"
          style="--imagen:url('{% if c.imagen %}{{ c.imagen.url }}{% else %}/static/img/control.svg{% endif %}')">
   <div class="consola-imagen" aria-hidden="true"></div>
   <div class="aviso-evento" aria-hidden="true"></div>
@@ -8,26 +8,36 @@
     {% if a %}
       <div class="contador" data-fin="{{ a.fin|date:'c' }}" data-inicio="{{ a.inicio|date:'c' }}" data-alquiler="{{ a.pk }}" data-al-terminar="GAME OVER" role="timer" aria-live="off">--:--</div>
       <div class="vida" aria-hidden="true"><div class="vida-relleno"></div></div>
-      <p class="consola-detalle">Hasta las {{ a.fin|time:"g:i A" }} · {{ a.minutos }} min · RD$ {{ a.total|floatformat:2 }}{% if a.premio %} · <b class="etq-premio">Hora gratis</b>{% endif %}</p>
+      <p class="consola-detalle">Hasta las {{ a.fin|time:"g:i A" }} · {{ a.minutos }} min · RD$ {{ a.total|floatformat:2 }}{% if a.premio %} · <b class="etq-premio">Hora gratis</b>{% endif %} · <span class="chip-controles" title="Controles en uso">🎮×{{ a.controles }}</span></p>
       {% if a.cliente %}
-      <p class="consola-cliente"><b>{{ a.cliente.nombre }}</b>{% if a.cliente.plan == "black" %} <span class="corona" title="Plan Black">♛</span>{% endif %} {% include "consolas/_xp_mini.html" with c=a.cliente xp=t.xp %}</p>
+      <p class="consola-cliente">{% if t.jugadores|length > 1 %}<b>{% for j in t.jugadores %}{{ j.nombre }}{% if not forloop.last %}, {% endif %}{% endfor %}</b> <small class="reparto">(se reparte)</small>{% else %}<b>{{ a.cliente.nombre }}</b>{% endif %}{% if a.cliente.plan == "black" %} <span class="corona" title="Plan Black">♛</span>{% endif %} {% include "consolas/_xp_mini.html" with c=a.cliente xp=t.xp %}</p>
       {% endif %}
       <div class="fila consola-botones">
         <form method="post" action="{% url 'consolas:extender' a.pk %}">{% csrf_token %}<input type="hidden" name="minutos" value="30"><button class="secundario">+30 min</button></form>
         <form method="post" action="{% url 'consolas:extender' a.pk %}">{% csrf_token %}<input type="hidden" name="minutos" value="60"><button class="secundario">+1 h</button></form>
         {% if a.minutos > 30 %}<form method="post" action="{% url 'consolas:restar' a.pk %}">{% csrf_token %}<input type="hidden" name="minutos" value="30"><button class="secundario restar">−30 min</button></form>{% endif %}
         <form method="post" action="{% url 'consolas:terminar' a.pk %}">{% csrf_token %}<button>Terminar</button></form>
+        <details class="asignar-cliente cambiar-controles">
+          <summary class="boton-cliente">🎮 Controles</summary>
+          <form method="post" action="{% url 'consolas:controles' a.pk %}" class="fila">{% csrf_token %}
+            <div class="selector-controles">{% for n in "1234" %}<label><input type="radio" name="controles" value="{{ n }}"{% if n|add:0 == a.controles %} checked{% endif %}><span>{{ n }}</span></label>{% endfor %}</div>
+            <button class="secundario">Guardar</button>
+          </form>
+        </details>
         {% if a.cliente and logros_muro %}
         <details class="asignar-cliente dar-logro">
           <summary class="boton-cliente boton-logro">🏆 Logro</summary>
           <form method="post" action="{% url 'consolas:dar_logro' a.pk %}">{% csrf_token %}
+            {% if t.jugadores|length > 1 %}
+            <select name="jugador" aria-label="¿Quién lo ganó?">{% for j in t.jugadores %}<option value="{{ j.pk }}">{{ j.nombre }}</option>{% endfor %}</select>
+            {% endif %}
             <select name="logro" aria-label="Logro ganado" required>
               <option value="">¿Qué logro ganó?</option>
               {% for l in logros_muro %}<option value="{{ l.pk }}" data-equipo="{{ l.equipo|yesno:'1,' }}">{{ l.nombre }} · {{ l.premio_texto }}</option>{% endfor %}
             </select>
             <div class="companeros" hidden>
               <small>Compañeros (solo logros de equipo):</small>
-              {% for i in "123" %}<input name="companeros" class="campo-cliente" placeholder="Nombre del compañero" aria-label="Compañero {{ i }}">{% endfor %}
+              {% for i in "123" %}<input name="companeros" class="campo-cliente" list="lista-clientes" placeholder="Nombre del compañero" aria-label="Compañero {{ i }}">{% endfor %}
             </div>
             <button>Dar logro</button>
           </form>
@@ -47,13 +57,22 @@
     {% else %}
       <span class="press-start" aria-hidden="true">PRESS START</span>
       <form method="post" action="{% url 'consolas:iniciar' c.pk %}" class="form-iniciar">{% csrf_token %}
+        <div class="fila fila-controles">
+          <span class="etq-controles">🎮</span>
+          <div class="selector-controles">{% for n in "1234" %}<label><input type="radio" name="controles" value="{{ n }}"{% if forloop.first %} checked{% endif %}><span>{{ n }}</span></label>{% endfor %}</div>
+          <small class="nota-extra" hidden></small>
+        </div>
         <details class="cliente-plegable">
           <summary class="boton-cliente">+ Cliente</summary>
-          {% include "consolas/_campo_cliente.html" with texto="Nombre del cliente" %}
+          {% include "consolas/_campo_cliente.html" with texto="Nombre del jugador 1 (o el que paga)" %}
+          <div class="mas-jugadores" hidden>
+            <small>Otros jugadores que aportaron (opcional): el tiempo se reparte entre los que tengan nombre.</small>
+            {% for i in "234" %}<input name="jugadores" class="campo-cliente jugador-extra" list="lista-clientes" placeholder="Jugador {{ i }}" aria-label="Jugador {{ i }}" hidden>{% endfor %}
+          </div>
         </details>
         <div class="fila consola-botones">
           {% for minutos, texto, precio in t.opciones %}
-          <button name="minutos" value="{{ minutos }}">{{ texto }} · RD$ {{ precio|floatformat:2 }}</button>
+          <button name="minutos" value="{{ minutos }}" data-texto="{{ texto }}" data-precio="{{ precio|stringformat:'s' }}">{{ texto }} · RD$ {{ precio|floatformat:2 }}</button>
           {% endfor %}
         </div>
       </form>

@@ -14,6 +14,7 @@ urlpatterns = [
     path("alquiler/<int:pk>/cliente/", views.asignar, name="asignar"),
     path("ficha/", views.ficha, name="ficha"),
     path("alquiler/<int:pk>/logro/", views.dar_logro, name="dar_logro"),
+    path("alquiler/<int:pk>/controles/", views.controles, name="controles"),
     path("muro/", views.muro_pantalla, name="muro"),
     path("muro/administrar/", views.muro_admin, name="muro_admin"),
     path("muro/logro/nuevo/", views.muro_logro, name="muro_logro_nuevo"),
