@@ -130,3 +130,13 @@ def test_ajustar_carta_fija_el_papel_letter():
     assert dm.PaperSize == 1 and dm.FormName == "Letter"
     assert dm.Fields & DM_PAPERSIZE and dm.Fields & DM_FORMNAME and dm.Fields & 0x1
     assert not dm.Fields & DM_PAPERLENGTH and not dm.Fields & DM_PAPERWIDTH
+
+
+def test_registro_pide_a_windows_anotar_el_nombre_del_documento():
+    """Desde una actualización de seguridad Windows anota «Print Document» salvo que esta política esté activa."""
+    from instalador.configurar import comandos_registro
+
+    cmds = comandos_registro()
+    assert ["wevtutil", "sl", "Microsoft-Windows-PrintService/Operational", "/e:true"] in cmds
+    assert ["reg", "add", r"HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Printers", "/v", "ShowJobTitleInEventLogs",
+            "/t", "REG_DWORD", "/d", "1", "/f"] in cmds

@@ -63,3 +63,14 @@ Registro de los problemas que aparecieron al construir y probar Printable, con s
 | Pruebas de primer uso fallaban. | El cliente de pruebas entraba con sesión iniciada. | Esas pruebas usan `cliente_anonimo`. |
 | La prueba de «agregar artículo» chocaba con los productos iniciales. | Ya existía un «Folder». | Se usa otro nombre en la prueba. |
 | Las rutas de Windows salían mal en las pruebas en Linux. | `Path` usa `/` en Linux. | `PureWindowsPath` en el XML de la tarea. |
+
+## Impresiones de Printable marcadas como «fuera del sistema»
+
+**Síntoma:** con Printable abierto, la auditoría marcaba como impresas fuera del sistema trabajos que sí se mandaron desde Printable.
+
+**Causa:** tras una actualización de seguridad, Windows ya no anota el nombre del documento en el registro de impresiones (evento 307): pone «Print Document» salvo que la política «Allow job name in event logs» esté activa. La auditoría reconocía los trabajos de Printable por el nombre «Printable#<id> …», así que ninguno coincidía.
+
+**Solución:**
+- La auditoría reconoce los trabajos de Printable por **número de trabajo + impresora + hora** (enviado en las últimas 2 horas), aunque el nombre esté oculto. Si el nombre sí aparece, además tiene que ser ese mismo trabajo.
+- El instalador activa la política (`HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Printers\ShowJobTitleInEventLogs = 1`) para que las impresiones de afuera muestren su nombre en «Revisar». Toma efecto al reiniciar la PC.
+- Las marcas que ya estaban hechas no se borran solas: se marcan como revisadas.

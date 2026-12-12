@@ -36,7 +36,8 @@ def test_hueco_corto_no_crea_periodo():
 def test_registrar_ignora_trabajos_del_sistema():
     from trabajos.models import Trabajo
 
-    t = Trabajo.objects.create(nombre_original="foto.jpg", id_cola=12, impresora_cola="EPSON L355 Series")
+    t = Trabajo.objects.create(nombre_original="foto.jpg", id_cola=12, impresora_cola="EPSON L355 Series",
+                               enviado_en=timezone.now())
     e = EventoImpresion(1, timezone.now(), f"Printable#{t.pk} foto.jpg", "Caja", "EPSON L355 Series", 1, id_cola=12)
     assert servicios.registrar_eventos([e]) == []
 
@@ -102,3 +103,42 @@ def test_vigilante_detenido_con_pc_encendida_si_cuenta():
     arranque = t0 - timedelta(days=1)  # la PC lleva encendida desde ayer
     p = servicios.latir(t0 + timedelta(minutes=20), arranque=arranque)
     assert p is not None and p.inicio == t0
+
+
+# --- Windows oculta el nombre del documento en el registro («Print Document») ---------------------
+def _trabajo_enviado(hace_min=1, id_cola=41, impresora="EPSON L355 Series"):
+    from trabajos.models import Trabajo
+
+    return Trabajo.objects.create(nombre_original="factura.pdf", enviado_en=timezone.now() - timedelta(minutes=hace_min),
+                                  id_cola=id_cola, impresora_cola=impresora)
+
+
+def test_nombre_oculto_pero_mismo_numero_e_impresora_es_de_printable():
+    _trabajo_enviado()
+    e = EventoImpresion(1, timezone.now(), "Print Document", "Caja", "EPSON L355 Series", 2, id_cola=41)
+    assert servicios.registrar_eventos([e]) == []
+
+
+def test_nombre_oculto_con_otro_numero_es_de_afuera():
+    _trabajo_enviado()
+    e = EventoImpresion(2, timezone.now(), "Print Document", "Caja", "EPSON L355 Series", 2, id_cola=42)
+    assert len(servicios.registrar_eventos([e])) == 1
+
+
+def test_mismo_numero_pero_trabajo_viejo_es_de_afuera():
+    """Windows reinicia la numeración al reiniciar la cola: un número viejo no autoriza."""
+    _trabajo_enviado(hace_min=180)
+    e = EventoImpresion(3, timezone.now(), "Print Document", "Caja", "EPSON L355 Series", 2, id_cola=41)
+    assert len(servicios.registrar_eventos([e])) == 1
+
+
+def test_mismo_numero_en_otra_impresora_es_de_afuera():
+    _trabajo_enviado()
+    e = EventoImpresion(4, timezone.now(), "Print Document", "Caja", "HP DeskJet 2700", 2, id_cola=41)
+    assert len(servicios.registrar_eventos([e])) == 1
+
+
+def test_nombre_visible_de_otro_trabajo_con_mismo_numero_es_de_afuera():
+    t = _trabajo_enviado()
+    e = EventoImpresion(5, timezone.now(), f"Printable#{t.pk + 99} otro.pdf", "Caja", "EPSON L355 Series", 2, id_cola=41)
+    assert len(servicios.registrar_eventos([e])) == 1
