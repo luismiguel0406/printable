@@ -225,13 +225,18 @@ def _horas(minutos: int) -> str:
 
 
 def _mensaje_tarjeta(request, alquiler):
-    c = alquiler.cliente
-    if c is None or not alquiler.acreditado:
+    if alquiler.cliente is None or not alquiler.acreditado:
         return
-    texto = f"{c}: +{_horas(alquiler.acreditado)} ({_progreso(c)})"
-    if c.gratis:
-        texto += f" · {c.gratis} hora{'s' if c.gratis > 1 else ''} gratis"
-    messages.info(request, texto)
+    jugadores = servicios.jugadores_de(alquiler)
+    partes = []
+    for c in jugadores:
+        c.refresh_from_db()
+        texto = f"{c}: +{_horas(alquiler.acreditado)} ({_progreso(c)})"
+        if c.gratis:
+            texto += f" · {c.gratis} hora{'s' if c.gratis > 1 else ''} gratis"
+        partes.append(texto)
+    prefijo = f"Tiempo repartido entre {len(jugadores)}: " if len(jugadores) > 1 else ""
+    messages.info(request, prefijo + " · ".join(partes))
 
 
 def ficha(request):

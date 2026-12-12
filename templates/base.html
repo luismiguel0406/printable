@@ -168,10 +168,10 @@
     .boton-cliente::-webkit-details-marker { display:none; }
     .consola-botones .boton-cliente { padding:.45rem .75rem; border-radius:var(--radio-control); }
     .cliente-plegable { margin:.2rem 0 .1rem; }
-    .cliente-plegable[open] > summary { display:none; }
+    .cliente-plegable[open] > summary, .consola-botones details[open] > summary { font-size:0; padding:.3rem .6rem; }
+    .cliente-plegable[open] > summary::after, .consola-botones details[open] > summary::after { content:"✕ Cerrar"; font-size:.8rem; }
     .cliente-plegable .buscar-cliente { width:100%; }
     .consola-botones details[open] { flex-basis:100%; }
-    .consola-botones details[open] > summary { display:none; }
     .consola-cliente { display:flex; align-items:center; gap:.45rem; flex-wrap:wrap; }
     .corona { color:#5ef2b5; }
     .xp-mini { display:inline-flex; align-items:center; gap:.4rem; }

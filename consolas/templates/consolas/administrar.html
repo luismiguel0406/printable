@@ -10,6 +10,8 @@
   <div style="flex:1;min-width:12rem"><label for="id_nombre">Nombre</label>{{ form.nombre }}</div>
   <div><label for="id_precio_hora">Por hora (RD$)</label><input type="number" step="0.01" min="0" name="precio_hora" id="id_precio_hora" value="{{ form.precio_hora.value|default_if_none:'' }}" style="width:7rem"></div>
   <div><label for="id_precio_media_hora">Por media hora (RD$)</label><input type="number" step="0.01" min="0" name="precio_media_hora" id="id_precio_media_hora" value="{{ form.precio_media_hora.value|default_if_none:'' }}" style="width:7rem"></div>
+  <div><label for="id_extra_control_hora">Control extra / hora</label><input type="number" step="0.01" min="0" name="extra_control_hora" id="id_extra_control_hora" value="{{ form.extra_control_hora.value|default_if_none:'' }}" style="width:7rem"></div>
+  <div><label for="id_extra_control_media_hora">Control extra / media</label><input type="number" step="0.01" min="0" name="extra_control_media_hora" id="id_extra_control_media_hora" value="{{ form.extra_control_media_hora.value|default_if_none:'' }}" style="width:7rem"></div>
   <div><label for="id_imagen">Imagen</label><input type="file" name="imagen" id="id_imagen" accept="image/*"></div>
   <div><button>Agregar consola</button></div>
   {% for campo in form %}{% for e in campo.errors %}<p class="error" style="flex-basis:100%;margin:0">{{ campo.label }}: {{ e }}</p>{% endfor %}{% endfor %}
@@ -24,7 +26,12 @@
       <div><label for="h{{ c.pk }}">Por hora</label><input id="h{{ c.pk }}" type="number" step="0.01" min="0" name="c{{ c.pk }}-precio_hora" value="{{ c.precio_hora|stringformat:'s' }}" style="width:6.5rem"></div>
       <div><label for="m{{ c.pk }}">Media hora</label><input id="m{{ c.pk }}" type="number" step="0.01" min="0" name="c{{ c.pk }}-precio_media_hora" value="{{ c.precio_media_hora|stringformat:'s' }}" style="width:6.5rem"></div>
     </div>
-    <label for="i{{ c.pk }}">Cambiar imagen</label><input id="i{{ c.pk }}" type="file" name="c{{ c.pk }}-imagen" accept="image/*">
+    <p style="margin:.6rem 0 .1rem"><small>Control extra (desde el 3.º control; con 1 o 2 se cobra el precio normal)</small></p>
+    <div class="fila">
+      <div><label for="eh{{ c.pk }}">Por hora</label><input id="eh{{ c.pk }}" type="number" step="0.01" min="0" name="c{{ c.pk }}-extra_control_hora" value="{{ c.extra_control_hora|stringformat:'s' }}" style="width:6.5rem"></div>
+      <div><label for="em{{ c.pk }}">Media hora</label><input id="em{{ c.pk }}" type="number" step="0.01" min="0" name="c{{ c.pk }}-extra_control_media_hora" value="{{ c.extra_control_media_hora|stringformat:'s' }}" style="width:6.5rem"></div>
+    </div>
+    <label for="i{{ c.pk }}">Cambiar imagen</label><input id="i{{ c.pk }}" type="file" name="c{{ c.pk }}-imagen" accept="image/*" style="width:100%;max-width:100%">
     <div class="fila" style="margin-top:.8rem">
       <button>Guardar</button>
       <button class="secundario" formaction="{% url 'consolas:activa' c.pk %}">{% if c.activa %}Desactivar{% else %}Activar{% endif %}</button>

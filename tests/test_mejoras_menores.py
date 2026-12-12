@@ -153,3 +153,13 @@ def test_consolas_tiene_vista_grande(client):
 
     html = client.get(reverse("consolas:lista")).content.decode()
     assert '<dialog id="consola-grande"' in html
+
+
+def test_los_desplegables_de_la_consola_se_pueden_cerrar():
+    """Revisión: al abrir «+ Cliente», «Controles» o «Logro» su botón no desaparece (si no, no se puede cerrar
+    y el refresco automático queda en pausa)."""
+    from pathlib import Path
+
+    css = (Path(__file__).resolve().parent.parent / "templates" / "base.html").read_text(encoding="utf-8")
+    assert "details[open] > summary { display:none; }" not in css and "[open] > summary { display:none; }" not in css
+    assert '"✕ Cerrar"' in css

@@ -103,3 +103,21 @@ def test_logro_del_muro_a_un_jugador_elegido(cliente_empleado, sw, ninos):
     cliente_empleado.post(reverse("consolas:dar_logro", args=[a.pk]),
                           {"logro": LogroMuro.objects.get(nombre="Volante de Oro").pk, "jugador": mia.pk})
     assert LogroDado.objects.get().cliente == mia
+
+
+def test_mensaje_al_terminar_reparte(cliente_empleado, sw, ninos):
+    leo, mia = ninos[:2]
+    a = servicios.iniciar(sw, 60, cliente=leo, controles=2, jugadores=[mia])
+    inicio = timezone.now() - timedelta(minutes=61)
+    Alquiler.objects.filter(pk=a.pk).update(inicio=inicio, fin=inicio + timedelta(minutes=60))
+    r = cliente_empleado.post(reverse("consolas:terminar", args=[a.pk]), follow=True)
+    assert "Tiempo repartido entre 2: Leo: +30 min" in r.content.decode()
+
+
+def test_administrar_muestra_y_guarda_el_control_extra(client, sw):
+    html = client.get(reverse("consolas:administrar")).content.decode()
+    assert f'name="c{sw.pk}-extra_control_hora"' in html
+    client.post(reverse("consolas:editar", args=[sw.pk]), {f"c{sw.pk}-nombre": "Switch", f"c{sw.pk}-precio_hora": "120",
+                f"c{sw.pk}-precio_media_hora": "70", f"c{sw.pk}-extra_control_hora": "50", f"c{sw.pk}-extra_control_media_hora": "30"})
+    sw.refresh_from_db()
+    assert sw.extra_control_hora == 50 and sw.extra_control_media_hora == 30
