@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titulo %}Varias imágenes en hojas{% endblock %}
+{% block contenido %}
+<div class="fila" style="justify-content:space-between;align-items:center">
+  <h1 style="margin:0">Varias imágenes en hojas</h1>
+  <a href="{% url 'trabajos:imprimir' %}">Volver a Imprimir</a>
+</div>
+<p>Sube las fotos del cliente y luego eliges cuántas van por hoja o cuáles van a hoja completa.</p>
+<form method="post" enctype="multipart/form-data" id="subida-hojas">{% csrf_token %}
+  <label for="id_fotos" class="zona-subida" id="zona-hojas" data-cargando="Subiendo las fotos…">
+    Arrastra aquí las fotos (JPG o PNG) o haz clic para elegirlas. Puedes elegir varias a la vez, hasta {{ max }}.
+  </label>
+  <input type="file" name="fotos" id="id_fotos" accept=".jpg,.jpeg,.png" multiple hidden onchange="marcarCargando && marcarCargando(); this.form.submit()">
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+</form>
+<script>
+  (function () {
+    const zona = document.getElementById("zona-hojas"), input = document.getElementById("id_fotos");
+    ["dragover", "dragenter"].forEach(t => zona.addEventListener(t, e => { e.preventDefault(); zona.classList.add("encima"); }));
+    ["dragleave", "drop"].forEach(t => zona.addEventListener(t, () => zona.classList.remove("encima")));
+    zona.addEventListener("drop", e => { e.preventDefault(); input.files = e.dataTransfer.files; input.form.submit(); });
+  })();
+</script>
+{% endblock %}

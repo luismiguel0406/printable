@@ -207,3 +207,23 @@ def test_el_vigilante_limpia_una_vez_al_dia(monkeypatch):
     tarea.quizas(1000.0 + 3600)
     tarea.quizas(1000.0 + 86400 + 1)
     assert len(llamadas) == 2
+
+
+def test_borra_las_fotos_de_hojas_de_mas_de_2_dias(settings, tmp_path):
+    import os
+    import time as _t
+
+    from config.retencion import limpiar
+
+    settings.MEDIA_ROOT = tmp_path / "media"
+    settings.CARPETA_ESCANEOS = tmp_path / "escaneos"
+    vieja = settings.MEDIA_ROOT / "hojas" / ("a" * 32)
+    nueva = settings.MEDIA_ROOT / "hojas" / ("b" * 32)
+    for c in (vieja, nueva):
+        c.mkdir(parents=True)
+        (c / "000.jpg").write_bytes(b"x")
+    hace = _t.time() - 3 * 86400
+    os.utime(vieja / "000.jpg", (hace, hace))
+    os.utime(vieja, (hace, hace))
+    limpiar(dias=30)
+    assert not vieja.exists() and (nueva / "000.jpg").exists()

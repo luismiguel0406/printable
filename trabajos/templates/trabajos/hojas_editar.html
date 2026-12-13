@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block titulo %}Varias imágenes en hojas{% endblock %}
+{% block contenido %}
+<div class="fila" style="justify-content:space-between;align-items:center">
+  <h1 style="margin:0">Varias imágenes en hojas</h1>
+  <a href="{% url 'trabajos:hojas' %}">Subir otras fotos</a>
+</div>
+
+<form method="post" action="{% url 'trabajos:hojas_enviar' lote %}" id="form-hojas" class="hojas-rejilla"
+      data-vista="{% url 'trabajos:hojas_vista' lote 999 %}" data-total="{{ total }}">{% csrf_token %}
+  <section class="tarjeta">
+    <fieldset class="opcion-hojas">
+      <legend>Imágenes por hoja</legend>
+      <div class="segmentos">{% for n in opciones_por_hoja %}<label><input type="radio" name="por_hoja" value="{{ n }}"{% if n == 4 %} checked{% endif %}><span>{{ n }}</span></label>{% endfor %}</div>
+    </fieldset>
+    <fieldset class="opcion-hojas">
+      <legend>Cómo se acomoda cada foto</legend>
+      <div class="segmentos">
+        <label><input type="radio" name="modo" value="llenar" checked><span>Llenar la celda</span></label>
+        <label><input type="radio" name="modo" value="completa"><span>Imagen completa</span></label>
+      </div>
+      <small>«Llenar» recorta un poco los bordes para no dejar espacios. «Completa» no recorta.</small>
+    </fieldset>
+    <input type="hidden" name="orden" id="orden">
+    <input type="hidden" name="aparte" id="aparte">
+    <p class="opcion-hojas"><b>{{ total }} foto{{ total|pluralize }}</b> <small>· arrastra para cambiar el orden</small></p>
+    <ol class="fotos-hojas" id="fotos-hojas">
+      {% for i in fotos %}
+      <li class="foto-hoja" draggable="true" data-i="{{ i }}">
+        <img src="{% url 'trabajos:hojas_foto' lote i %}" alt="Foto {{ forloop.counter }}" loading="lazy">
+        <label><input type="checkbox" class="aparte"> Hoja completa</label>
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+  <section class="tarjeta vista-hojas">
+    <div class="fila" style="justify-content:space-between;align-items:center">
+      <h2 style="margin:0">Así quedan las hojas</h2>
+      <b id="cuantas-hojas"></b>
+    </div>
+    <div class="hojas-previas" id="hojas-previas" aria-live="polite"></div>
+    <button class="enviar-hojas">Enviar a Imprimir</button>
+    <small>En Imprimir eliges el perfil y ves el precio de cada hoja.</small>
+  </section>
+</form>
+<script>
+(function () {
+  const form = document.getElementById("form-hojas"), lista = document.getElementById("fotos-hojas");
+  const previas = document.getElementById("hojas-previas"), cuantas = document.getElementById("cuantas-hojas");
+  const plantilla = form.dataset.vista;
+  function estado() {
+    const items = [...lista.children];
+    const orden = items.map(li => li.dataset.i);
+    const aparte = items.filter(li => li.querySelector(".aparte").checked).map(li => li.dataset.i);
+    items.forEach(li => li.classList.toggle("es-aparte", li.querySelector(".aparte").checked));
+    form.orden.value = orden.join(","); form.aparte.value = aparte.join(",");
+    const por = parseInt(form.querySelector("input[name=por_hoja]:checked").value, 10);
+    const enCuad = orden.length - aparte.length;
+    const n = por === 1 ? orden.length : Math.ceil(enCuad / por) + aparte.length;
+    cuantas.textContent = n + (n === 1 ? " hoja" : " hojas");
+    const q = new URLSearchParams({ por_hoja: por, modo: form.querySelector("input[name=modo]:checked").value, orden: form.orden.value, aparte: form.aparte.value, v: Date.now() });
+    previas.innerHTML = "";
+    for (let k = 1; k <= n; k++) {
+      const fig = document.createElement("figure");
+      const img = document.createElement("img");
+      img.src = plantilla.replace("/999/", "/" + k + "/") + "?" + q; img.alt = "Hoja " + k;
+      const cap = document.createElement("figcaption"); cap.textContent = "Hoja " + k;
+      fig.append(img, cap); previas.append(fig);
+    }
+  }
+  let arrastrando = null;
+  lista.addEventListener("dragstart", e => { arrastrando = e.target.closest("li"); arrastrando.classList.add("moviendo"); });
+  lista.addEventListener("dragend", () => { arrastrando?.classList.remove("moviendo"); arrastrando = null; estado(); });
+  lista.addEventListener("dragover", e => {
+    e.preventDefault();
+    const sobre = e.target.closest("li");
+    if (!arrastrando || !sobre || sobre === arrastrando) return;
+    const r = sobre.getBoundingClientRect();
+    lista.insertBefore(arrastrando, (e.clientX - r.left) > r.width / 2 ? sobre.nextSibling : sobre);
+  });
+  form.addEventListener("change", estado);
+  form.addEventListener("submit", () => { estado(); window.marcarCargando && marcarCargando(); });
+  estado();
+})();
+</script>
+{% endblock %}

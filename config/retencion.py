@@ -67,6 +67,18 @@ def limpiar(dias: int | None = None) -> int:
             if f.is_file() and f.stat().st_mtime < corte:
                 borrados += _borrar(f)
         _quitar_vacias(carpeta)
+    # Fotos subidas para «Varias imágenes en hojas»: solo sirven mientras se arma el trabajo.
+    hojas = Path(settings.MEDIA_ROOT) / "hojas"
+    if hojas.is_dir():
+        corte_hojas = (timezone.now() - timedelta(days=2)).timestamp()
+        for lote in hojas.iterdir():
+            if lote.is_dir() and lote.stat().st_mtime < corte_hojas:
+                for f in lote.iterdir():
+                    borrados += _borrar(f)
+                try:
+                    lote.rmdir()
+                except OSError:
+                    pass
     if borrados:
         log.info("Retención: %s archivos de más de %s días borrados", borrados, dias)
     return borrados
