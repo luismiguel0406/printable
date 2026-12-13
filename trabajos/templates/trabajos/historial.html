@@ -1,28 +1,13 @@
 {% extends "base.html" %}
-{% block titulo %}Historial<h2 id="fuera" style="margin-top:2rem">Fuera del sistema</h2>
-<p>Lo que Windows imprimió sin pasar por Printable y los ratos en que el vigilante estuvo apagado. <strong>{{ paginas_fuera_hoy }} páginas hoy.</strong></p>
-{% if hay_sin_revisar and user.is_superuser %}
-<form method="post" action="{% url 'auditoria:revisar' %}">{% csrf_token %}<button>Marcar como revisado</button></form>
-{% endif %}
-<table>
-  <tr><th>Fecha</th><th>Documento</th><th>Impresora</th><th>Usuario de Windows</th><th class="numero">Páginas</th><th></th></tr>
-  {% for f in fuera %}
-  <tr><td>{{ f.fecha|date:"d/m/Y H:i" }}</td><td>{{ f.documento }}</td><td>{{ f.impresora }}</td><td>{{ f.usuario|default:"—" }}</td><td class="numero">{{ f.paginas }}</td><td>{% if not f.revisado %}<span class="error">Sin revisar</span>{% endif %}</td></tr>
-  {% empty %}<tr><td colspan="6">Nada impreso por fuera.</td></tr>
-  {% endfor %}
-</table>
-<h3 style="margin-top:1.5rem">Vigilante apagado</h3>
-<table>
-  <tr><th>Desde</th><th>Hasta</th><th>Duración</th><th></th></tr>
-  {% for p in periodos %}
-  <tr><td>{{ p.inicio|date:"d/m/Y H:i" }}</td><td>{{ p.fin|date:"d/m/Y H:i" }}</td><td>{{ p.inicio|timesince:p.fin }}</td><td>{% if not p.revisado %}<span class="error">Sin revisar</span>{% endif %}</td></tr>
-  {% empty %}<tr><td colspan="4">Siempre estuvo encendido.</td></tr>
-  {% endfor %}
-</table>
-{% endblock %}
+{% block titulo %}Historial{% endblock %}
 {% block contenido %}
-<h1>Historial {% if user.is_superuser %}<a class="boton secundario" style="font-size:.9rem;vertical-align:middle;margin-left:.6rem" href="{% url 'trabajos:por_dia' %}">Ventas por día</a>{% endif %}</h1>
+<div class="cabecera-pantalla">
+  <h1>Historial</h1>
+  {% if user.is_superuser %}<a class="boton secundario" href="{% url 'trabajos:por_dia' %}">Ventas por día</a>{% endif %}
+</div>
 {% include "_resumen_dia.html" %}
+<h2>Impresiones</h2>
+<div class="tabla-scroll">
 <table>
   <tr><th>Fecha</th><th>Origen</th><th>Archivo</th><th>Perfil</th><th>Páginas</th><th class="numero">Total</th><th>Estado</th></tr>
   {% for t in trabajos %}
@@ -38,8 +23,10 @@
   {% empty %}<tr><td colspan="7">Todavía no hay trabajos.</td></tr>
   {% endfor %}
 </table>
+</div>
 <h2 style="margin-top:2rem">Impresiones bloqueadas</h2>
 <p>Trabajos enviados directo a una impresora sin pasar por el sistema. Se cancelaron.</p>
+<div class="tabla-scroll tabla-corta">
 <table>
   <tr><th>Fecha</th><th>Documento</th><th>Impresora</th><th>Usuario de Windows</th></tr>
   {% for b in bloqueos %}
@@ -47,4 +34,30 @@
   {% empty %}<tr><td colspan="4">Ninguna.</td></tr>
   {% endfor %}
 </table>
+</div>
+{% if user.is_superuser %}
+<h2 id="fuera" style="margin-top:2rem">Fuera del sistema</h2>
+<p>Lo que Windows imprimió sin pasar por Printable y los ratos en que el vigilante estuvo apagado. <strong>{{ paginas_fuera_hoy }} páginas hoy.</strong></p>
+{% if hay_sin_revisar and user.is_superuser %}
+<form method="post" action="{% url 'auditoria:revisar' %}">{% csrf_token %}<button>Marcar como revisado</button></form>
+{% endif %}
+<div class="tabla-scroll tabla-corta">
+<table>
+  <tr><th>Fecha</th><th>Documento</th><th>Impresora</th><th>Usuario de Windows</th><th class="numero">Páginas</th><th></th></tr>
+  {% for f in fuera %}
+  <tr><td>{{ f.fecha|date:"d/m/Y H:i" }}</td><td>{{ f.documento }}</td><td>{{ f.impresora }}</td><td>{{ f.usuario|default:"—" }}</td><td class="numero">{{ f.paginas }}</td><td>{% if not f.revisado %}<span class="error">Sin revisar</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="6">Nada impreso por fuera.</td></tr>
+  {% endfor %}
+</table>
+</div>
+<h3 style="margin-top:1.5rem">Vigilante apagado</h3>
+<table>
+  <tr><th>Desde</th><th>Hasta</th><th>Duración</th><th></th></tr>
+  {% for p in periodos %}
+  <tr><td>{{ p.inicio|date:"d/m/Y H:i" }}</td><td>{{ p.fin|date:"d/m/Y H:i" }}</td><td>{{ p.inicio|timesince:p.fin }}</td><td>{% if not p.revisado %}<span class="error">Sin revisar</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="4">Siempre estuvo encendido.</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+
 {% endblock %}

@@ -98,11 +98,31 @@
     input[type=checkbox] { accent-color:var(--cian); width:1rem; height:1rem; }
     label { display:block; margin:.6rem 0 .25rem; font-weight:700; color:var(--texto-suave); font-size:.9rem; }
 
-    .error { color:var(--magenta); }
-    .aviso { background:var(--amarillo-oscuro); border:1px solid var(--aviso-borde); border-left:4px solid var(--amarillo);
-      padding:.7rem .9rem; border-radius:var(--radio-control); margin:.75rem 0; }
-    .aviso-bloqueo { background:var(--magenta-oscuro); border-color:var(--bloqueo-borde); border-left-color:var(--magenta); }
+    .error { color:var(--magenta); font-weight:600; }
+    /* Avisos: el color y el ícono dicen qué tipo de aviso es. */
+    .aviso { --tono:var(--amarillo); --icono:"!"; position:relative; display:block;
+      background:color-mix(in srgb, var(--tono) 12%, var(--superficie)); color:var(--texto);
+      border:1px solid color-mix(in srgb, var(--tono) 45%, transparent); border-radius:12px;
+      padding:.75rem 1rem .75rem 3.1rem; margin:.75rem 0; line-height:1.5; min-height:3.2rem;
+      box-shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 4px 14px rgba(0,0,0,.12); animation:aviso-entra .35s ease-out both; }
+    .aviso::before { content:var(--icono); position:absolute; left:.8rem; top:.72rem; width:1.65rem; height:1.65rem; border-radius:50%;
+      display:grid; place-items:center; background:var(--tono); color:var(--superficie); font-weight:800; font-size:.95rem; }
+    .mensajes .aviso { padding-right:2.8rem; }
+    .aviso a { color:var(--tono); font-weight:700; }
+    .aviso-info { --tono:var(--cian); --icono:"i"; }
+    .aviso-exito, .aviso.aviso-black, .aviso.aviso-gratis { --tono:#2fd48f; --icono:"✓"; }
+    .aviso-advertencia { --tono:var(--amarillo); --icono:"!"; }
+    .aviso-error, .aviso-bloqueo { --tono:var(--magenta); --icono:"✕"; }
+    .aviso.aviso-gratis { --icono:"★"; } .aviso.aviso-black { --icono:"♛"; }
     .aviso button { margin-left:.5rem; }
+    .aviso form { display:inline; }
+    .aviso.fila { display:flex; }
+    .cerrar-aviso { position:absolute; top:.45rem; right:.45rem; margin:0 !important; background:transparent !important; border:0 !important; color:var(--texto-suave) !important; font-size:1.3rem; line-height:1;
+      padding:.1rem .4rem !important; min-height:0 !important; box-shadow:none !important; cursor:pointer; border-radius:8px; }
+    .cerrar-aviso:hover { color:var(--texto) !important; background:var(--resalte) !important; }
+    .mensajes { display:flex; flex-direction:column; gap:.1rem; }
+    @keyframes aviso-entra { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:none; } }
+    @media (prefers-reduced-motion: reduce) { .aviso { animation:none; } }
     .insignia { background:var(--amarillo-oscuro); color:var(--amarillo); border-radius:999px; padding:.05rem .55rem; font-size:.8rem; font-weight:700; white-space:nowrap; }
     .insignia-cian { background:var(--cian-oscuro); color:var(--cian); }
     .etq-color { color:var(--amarillo); }
@@ -236,6 +256,19 @@
     @media (prefers-reduced-motion: reduce) { .logro-card, .logro-card .insignia-icono { animation:none; } }
     .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
     .grafico-ventas { margin-bottom:1.5rem; }
+    .cabecera-pantalla { display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; margin-bottom:.8rem; }
+    .cabecera-pantalla h1 { margin:0; }
+    .volver { display:inline-flex; align-items:center; gap:.3rem; margin-bottom:.4rem; color:var(--texto-suave); text-decoration:none; font-weight:700; font-size:.9rem; padding:.25rem .6rem .25rem .4rem; border-radius:999px; }
+    .volver:hover { color:var(--texto); background:var(--resalte); }
+    .boton-correo { display:inline-flex; align-items:center; gap:.45rem; }
+    .boton-correo svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+    .tabla-scroll { max-height:min(62vh, 34rem); overflow:auto; border:1px solid var(--borde); border-radius:var(--radio); margin:.5rem 0 1rem; }
+    .tabla-scroll.tabla-corta { max-height:min(40vh, 20rem); }
+    .tabla-scroll table { margin:0; }
+    .tabla-scroll th { position:sticky; top:0; z-index:1; background:var(--superficie-alta); box-shadow:0 1px 0 var(--borde); }
+    .titulo-trabajo { display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
+    .titulo-trabajo h2 { margin:0; }
+    .boton-quitar { white-space:nowrap; }
     .atajo-hojas { display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; margin:.6rem 0 1rem; }
     .hojas-rejilla { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:1.2rem; align-items:start; margin-top:1rem; }
     @media (max-width: 900px) { .hojas-rejilla { grid-template-columns:1fr; } }
@@ -248,14 +281,16 @@
     .segmentos span { display:block; padding:.45rem .9rem; font-weight:700; }
     .segmentos input:checked + span { background:var(--cian); color:var(--texto-boton); }
     .segmentos input:focus-visible + span { outline:2px solid var(--texto); outline-offset:-3px; }
-    .fotos-hojas { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(7.5rem,1fr)); gap:.6rem; counter-reset:foto; }
+    .fotos-hojas { max-height:min(56vh, 30rem); overflow:auto; padding:.2rem !important; border-radius:var(--radio);
+    list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(7.5rem,1fr)); gap:.6rem; counter-reset:foto; }
     .foto-hoja { counter-increment:foto; position:relative; padding:.35rem; border-radius:var(--radio); border:1px solid var(--borde); background:var(--superficie-alta); cursor:grab; }
     .foto-hoja::before { content:counter(foto); position:absolute; top:.5rem; left:.5rem; min-width:1.4rem; height:1.4rem; padding:0 .3rem; border-radius:999px; background:rgba(0,0,0,.65); color:#fff; font-size:.75rem; font-weight:700; display:grid; place-items:center; }
     .foto-hoja img { width:100%; height:5.5rem; object-fit:cover; border-radius:calc(var(--radio) - 2px); display:block; pointer-events:none; }
     .foto-hoja label { display:flex; gap:.35rem; align-items:center; font-size:.8rem; margin-top:.3rem; cursor:pointer; }
     .foto-hoja.es-aparte { border-color:var(--cian); box-shadow:0 0 0 1px var(--cian); }
     .foto-hoja.moviendo { opacity:.4; }
-    .hojas-previas { display:flex; flex-wrap:wrap; gap:.9rem; margin:1rem 0; align-items:flex-end; }
+    .hojas-previas { display:flex; flex-wrap:wrap; gap:.9rem; margin:1rem 0; align-items:flex-end; max-height:min(58vh, 32rem); overflow:auto; padding:.3rem; }
+    .vista-hojas { position:sticky; top:1rem; }
     .hojas-previas figure { margin:0; text-align:center; }
     .hojas-previas img { display:block; max-height:13rem; max-width:13rem; background:#fff; border:1px solid var(--borde); box-shadow:0 2px 10px rgba(0,0,0,.25); }
     .hojas-previas figcaption { font-size:.8rem; color:var(--texto-suave); margin-top:.3rem; }
@@ -519,8 +554,8 @@
     </div>
   </aside>
   <main>
-    {% if alertas_pendientes and not request.path|slice:":11" == "/auditoria/" %}<div class="aviso aviso-bloqueo" role="alert"><strong>⚠ Hubo impresiones o escaneos fuera del sistema ({{ alertas_pendientes }}).</strong> <a href="/auditoria/">Revisar</a></div>{% endif %}
-    {% if messages %}{% for m in messages %}<div class="aviso">{{ m }}</div>{% endfor %}{% endif %}
+    {% if alertas_pendientes and not request.path|slice:":11" == "/auditoria/" %}<div class="aviso aviso-bloqueo" role="alert"><span><strong>Hubo impresiones o escaneos fuera del sistema ({{ alertas_pendientes }}).</strong> <a href="/auditoria/">Revisar</a></span></div>{% endif %}
+    {% if messages %}<div class="mensajes">{% for m in messages %}<div class="aviso aviso-{% if m.level >= 40 %}error{% elif m.level == 25 %}exito{% elif m.level == 30 %}advertencia{% else %}info{% endif %}" role="{% if m.level >= 40 %}alert{% else %}status{% endif %}"><span>{{ m }}</span><button type="button" class="cerrar-aviso" aria-label="Cerrar aviso" onclick="this.parentElement.remove()">×</button></div>{% endfor %}</div>{% endif %}
     {% block contenido %}{% endblock %}
   </main>
   {% endblock %}
