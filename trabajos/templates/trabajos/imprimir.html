@@ -22,6 +22,8 @@
          onchange="subirArchivo(this.form)">
   {% for e in subir.archivo.errors %}<p class="error">{{ e }}</p>{% endfor %}
 </form>
+<p class="atajo-hojas"><a class="boton secundario" href="{% url 'trabajos:hojas' %}">Varias imágenes en hojas</a>
+  <small>2, 4, 6 o 9 fotos por hoja, o cada una a hoja completa.</small></p>
 
 {% if trabajo and trabajo.estado == "descartado" %}
 <div class="aviso">«{{ trabajo.nombre_original }}» se quitó de la bandeja. Súbelo otra vez si lo necesitas.</div>
