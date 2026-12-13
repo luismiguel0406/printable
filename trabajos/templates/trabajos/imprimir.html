@@ -32,7 +32,12 @@
 {% elif trabajo %}
 <div class="imprimir-rejilla">
 <div>
-<h2>{{ trabajo.nombre_original }} <small>{{ trabajo.total_paginas }} página{{ trabajo.total_paginas|pluralize }}</small></h2>
+<div class="titulo-trabajo">
+  <h2>{{ trabajo.nombre_original }} <small>{{ trabajo.total_paginas }} página{{ trabajo.total_paginas|pluralize }}</small></h2>
+  <form method="post" action="{% url 'trabajos:quitar' trabajo.pk %}">{% csrf_token %}
+    <button class="secundario boton-quitar" title="Quitar este trabajo sin imprimir">✕ Quitar</button>
+  </form>
+</div>
 <form id="opciones" class="fila" hx-post="{% url 'trabajos:estimacion' trabajo.pk %}"
       hx-trigger="load, change, keyup changed delay:600ms from:#id_paginas" hx-target="#estimacion"
       hx-indicator="#calculando">{% csrf_token %}

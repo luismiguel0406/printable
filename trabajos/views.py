@@ -239,6 +239,8 @@ def quitar(request, pk):
     from urllib.parse import parse_qs, urlparse
 
     Trabajo.objects.filter(pk=pk, estado="estimado").update(estado="descartado")
+    if not request.headers.get("HX-Request"):  # botón «Quitar» de la pantalla Imprimir
+        return redirect("/")
     respuesta = bandeja(request)
     # Si se quitó el trabajo que está abierto en Imprimir, la pantalla se limpia.
     abierto = parse_qs(urlparse(request.headers.get("HX-Current-URL", "")).query).get("trabajo", [""])[0]
