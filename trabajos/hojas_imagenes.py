@@ -16,6 +16,10 @@ CARTA = (8.5, 11.0)  # pulgadas
 MARGEN = 0.5
 SEPARACION = 0.12
 DISTRIBUCION = {2: (1, 2, "vertical"), 4: (2, 2, "horizontal"), 6: (2, 3, "vertical"), 9: (3, 3, "vertical")}
+ORIENTACIONES = ("auto", "vertical", "horizontal")
+# (columnas, filas) según la orientación de la hoja
+REJILLA = {2: {"vertical": (1, 2), "horizontal": (2, 1)}, 4: {"vertical": (2, 2), "horizontal": (2, 2)},
+           6: {"vertical": (2, 3), "horizontal": (3, 2)}, 9: {"vertical": (3, 3), "horizontal": (3, 3)}}
 POR_HOJA = (1, 2, 4, 6, 9)
 BLANCO = (255, 255, 255)
 
@@ -32,8 +36,8 @@ def _hoja(horizontal: bool, dpi: int) -> Image.Image:
 
 
 def celdas(por_hoja: int, tamano: tuple[int, int], dpi: int) -> list[tuple[int, int, int, int]]:
-    cols, filas, _ = DISTRIBUCION[por_hoja]
     w, h = tamano
+    cols, filas = REJILLA[por_hoja]["horizontal" if w > h else "vertical"]
     m, s = MARGEN * dpi, SEPARACION * dpi
     cw, ch = (w - 2 * m - (cols - 1) * s) / cols, (h - 2 * m - (filas - 1) * s) / filas
     salida = []
@@ -76,15 +80,20 @@ def _poner(hoja: Image.Image, img: Image.Image, caja, modo: str) -> None:
         hoja.paste(img, (x0 + (cw - nw) // 2, y0 + (ch - nh) // 2))
 
 
-def _hoja_completa(img: Image.Image, dpi: int, modo: str = "completa") -> Image.Image:
-    hoja = _hoja(img.width > img.height, dpi)
+def _hoja_completa(img: Image.Image, dpi: int, modo: str = "completa", orientacion: str = "auto") -> Image.Image:
+    horizontal = img.width > img.height if orientacion == "auto" else orientacion == "horizontal"
+    hoja = _hoja(horizontal, dpi)
     m = int(MARGEN * dpi)
     _poner(hoja, img, (m, m, hoja.width - m, hoja.height - m), modo)
     return hoja
 
 
-def componer(fotos: list[tuple[Path, bool]], por_hoja: int, modo: str = "llenar", dpi: int = 200) -> list[Image.Image]:
-    """`fotos`: (ruta, hoja_completa_aparte) en el orden elegido. Devuelve las hojas como imágenes."""
+def componer(fotos: list[tuple[Path, bool]], por_hoja: int, modo: str = "llenar", dpi: int = 200,
+             orientacion: str = "auto") -> list[Image.Image]:
+    """`fotos`: (ruta, hoja_completa_aparte) en el orden elegido. Devuelve las hojas como imágenes.
+    `orientacion`: «auto» (como la skill: 4 por hoja horizontal, el resto vertical) o fija para las hojas en cuadrícula
+    (y para «1 por hoja»). Las fotos «hoja completa aparte» siempre siguen la orientación de la foto."""
+    orientacion = orientacion if orientacion in ORIENTACIONES else "auto"
     if por_hoja not in POR_HOJA:
         raise ValueError(f"Imágenes por hoja no válido: {por_hoja}")
     modo = "completa" if modo == "completa" else "llenar"
@@ -92,9 +101,9 @@ def componer(fotos: list[tuple[Path, bool]], por_hoja: int, modo: str = "llenar"
     aparte = [r for r, a in fotos if a]
     hojas = []
     if por_hoja == 1:
-        hojas += [_hoja_completa(_abrir(r), dpi, modo) for r in cuadricula]
+        hojas += [_hoja_completa(_abrir(r), dpi, modo, orientacion) for r in cuadricula]
     else:
-        horizontal = DISTRIBUCION[por_hoja][2] == "horizontal"
+        horizontal = (DISTRIBUCION[por_hoja][2] if orientacion == "auto" else orientacion) == "horizontal"
         for i in range(0, len(cuadricula), por_hoja):
             hoja = _hoja(horizontal, dpi)
             for ruta, caja in zip(cuadricula[i:i + por_hoja], celdas(por_hoja, hoja.size, dpi)):

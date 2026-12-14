@@ -86,3 +86,23 @@ def test_guardar_pdf(tmp_path, fotos):
     salida = tmp_path / "hojas.pdf"
     hi.guardar_pdf(hi.componer([(p, False) for p in fotos], 4, "llenar", dpi=DPI), salida, DPI)
     assert salida.read_bytes().startswith(b"%PDF") and salida.read_bytes().count(b"/Type /Page\n") + salida.read_bytes().count(b"/Type /Page ") >= 1
+
+
+def test_elegir_orientacion_de_las_hojas(fotos):
+    vert = hi.componer([(p, False) for p in fotos], 4, "llenar", dpi=DPI, orientacion="vertical")
+    hori = hi.componer([(p, False) for p in fotos], 6, "llenar", dpi=DPI, orientacion="horizontal")
+    assert vert[0].height > vert[0].width and hori[0].width > hori[0].height
+    assert len(hi.celdas(6, hori[0].size, DPI)) == 6
+    c = hi.celdas(6, hori[0].size, DPI)
+    assert len({x0 for x0, *_ in c}) == 3  # 3 columnas × 2 filas en horizontal
+
+
+def test_dos_por_hoja_horizontal_van_lado_a_lado(fotos):
+    h = hi.componer([(p, False) for p in fotos[:2]], 2, "llenar", dpi=DPI, orientacion="horizontal")[0]
+    a, b = hi.celdas(2, h.size, DPI)
+    assert a[1] == b[1] and a[0] < b[0]
+
+
+def test_uno_por_hoja_con_orientacion_fija(tmp_path, fotos):
+    hojas = hi.componer([(fotos[0], False)], 1, "llenar", dpi=DPI, orientacion="vertical")
+    assert hojas[0].height > hojas[0].width

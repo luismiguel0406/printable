@@ -14,6 +14,15 @@
       <div class="segmentos">{% for n in opciones_por_hoja %}<label><input type="radio" name="por_hoja" value="{{ n }}"{% if n == 4 %} checked{% endif %}><span>{{ n }}</span></label>{% endfor %}</div>
     </fieldset>
     <fieldset class="opcion-hojas">
+      <legend>Orientación de las hojas</legend>
+      <div class="segmentos">
+        <label><input type="radio" name="orientacion" value="auto" checked><span>Automática</span></label>
+        <label><input type="radio" name="orientacion" value="vertical"><span>▯ Vertical</span></label>
+        <label><input type="radio" name="orientacion" value="horizontal"><span>▭ Horizontal</span></label>
+      </div>
+      <small>Para las hojas con varias fotos (y «1 por hoja»). Las de «Hoja completa» siguen la forma de su foto.</small>
+    </fieldset>
+    <fieldset class="opcion-hojas">
       <legend>Cómo se acomoda cada foto</legend>
       <div class="segmentos">
         <label><input type="radio" name="modo" value="llenar" checked><span>Llenar la celda</span></label>
@@ -58,7 +67,7 @@
     const enCuad = orden.length - aparte.length;
     const n = por === 1 ? orden.length : Math.ceil(enCuad / por) + aparte.length;
     cuantas.textContent = n + (n === 1 ? " hoja" : " hojas");
-    const q = new URLSearchParams({ por_hoja: por, modo: form.querySelector("input[name=modo]:checked").value, orden: form.orden.value, aparte: form.aparte.value, v: Date.now() });
+    const q = new URLSearchParams({ por_hoja: por, orientacion: form.querySelector("input[name=orientacion]:checked").value, modo: form.querySelector("input[name=modo]:checked").value, orden: form.orden.value, aparte: form.aparte.value, v: Date.now() });
     previas.innerHTML = "";
     for (let k = 1; k <= n; k++) {
       const fig = document.createElement("figure");

@@ -13,17 +13,30 @@
 
 <div id="bandeja" hx-get="{% url 'trabajos:bandeja' %}" hx-trigger="load, every 3s"></div>
 
-<form method="post" enctype="multipart/form-data" id="subida">{% csrf_token %}
-  <label for="id_archivo" id="zona" class="zona-subida" data-cargando="Preparando el archivo… (los Word tardan un poco más)">
-    Arrastra aquí una foto, PDF o Word, o haz clic para elegirla.
-    <small style="display:block;margin-top:.25rem">Desde cualquier programa también puedes usar Ctrl+P → Printable.</small>
-  </label>
-  <input type="file" name="archivo" id="id_archivo" accept=".jpg,.jpeg,.png,.pdf,.doc,.docx" hidden
-         onchange="subirArchivo(this.form)">
-  {% for e in subir.archivo.errors %}<p class="error">{{ e }}</p>{% endfor %}
-</form>
-<p class="atajo-hojas"><a class="boton secundario" href="{% url 'trabajos:hojas' %}">Varias imágenes en hojas</a>
-  <small>2, 4, 6 o 9 fotos por hoja, o cada una a hoja completa.</small></p>
+{% if not trabajo or trabajo.estado != "estimado" %}
+<div class="cajas-subida">
+  <form method="post" enctype="multipart/form-data" id="subida">{% csrf_token %}
+    <label for="id_archivo" id="zona" class="zona-subida zona-documento" data-cargando="Preparando el archivo… (los Word tardan un poco más)">
+      <svg class="zona-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>
+      <b class="zona-titulo">Un documento o foto</b>
+      <span>Arrastra aquí una foto, PDF o Word, o haz clic para elegirla.</span>
+      <small>También llega lo que manden con Ctrl+P → Printable.</small>
+    </label>
+    <input type="file" name="archivo" id="id_archivo" accept=".jpg,.jpeg,.png,.pdf,.doc,.docx" hidden
+           onchange="subirArchivo(this.form)">
+    {% for e in subir.archivo.errors %}<p class="error">{{ e }}</p>{% endfor %}
+  </form>
+  <form method="post" enctype="multipart/form-data" action="{% url 'trabajos:hojas' %}" id="subida-hojas">{% csrf_token %}
+    <label for="id_fotos_hojas" id="zona-hojas" class="zona-subida zona-varias" data-cargando="Subiendo las fotos…">
+      <svg class="zona-icono" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>
+      <b class="zona-titulo">Varias imágenes en hojas</b>
+      <span>Arrastra aquí varias fotos a la vez, o haz clic para elegirlas.</span>
+      <small>2, 4, 6 o 9 por hoja, o cada una a hoja completa.</small>
+    </label>
+    <input type="file" name="fotos" id="id_fotos_hojas" accept=".jpg,.jpeg,.png" multiple hidden onchange="subirArchivo(this.form, 'zona-hojas')">
+  </form>
+</div>
+{% endif %}
 
 {% if trabajo and trabajo.estado == "descartado" %}
 <div class="aviso">«{{ trabajo.nombre_original }}» se quitó de la bandeja. Súbelo otra vez si lo necesitas.</div>
@@ -32,10 +45,14 @@
 {% elif trabajo %}
 <div class="imprimir-rejilla">
 <div>
-<div class="titulo-trabajo">
-  <h2>{{ trabajo.nombre_original }} <small>{{ trabajo.total_paginas }} página{{ trabajo.total_paginas|pluralize }}</small></h2>
+<div class="barra-trabajo">
+  <svg class="barra-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
+  <div class="barra-nombre">
+    <h2>{{ trabajo.nombre_original }}</h2>
+    <small>{{ trabajo.total_paginas }} página{{ trabajo.total_paginas|pluralize }} · {{ trabajo.get_origen_display }}</small>
+  </div>
   <form method="post" action="{% url 'trabajos:quitar' trabajo.pk %}">{% csrf_token %}
-    <button class="secundario boton-quitar" title="Quitar este trabajo sin imprimir">✕ Quitar</button>
+    <button class="boton-quitar" title="Quitar este trabajo sin imprimir">✕ Quitar</button>
   </form>
 </div>
 <form id="opciones" class="fila" hx-post="{% url 'trabajos:estimacion' trabajo.pk %}"
@@ -142,19 +159,24 @@
     if (e.detail.elt && e.detail.elt.id === "opciones")
       document.querySelectorAll("#estimacion button").forEach(b => b.disabled = true);
   });
-  function subirArchivo(form) {
-    const z = document.getElementById("zona");
+  function subirArchivo(form, idZona) {
+    const z = document.getElementById(idZona || "zona");
     z.classList.add("cargando");
     z.innerHTML = `<span class="spinner" aria-hidden="true"></span>${z.dataset.cargando}`;
     document.getElementById("barra-carga").classList.add("activa");
     form.submit();
   }
-  const zona = document.getElementById("zona"), input = document.getElementById("id_archivo");
-  ["dragover", "dragenter"].forEach(ev => zona.addEventListener(ev, e => { e.preventDefault(); zona.classList.add("encima"); }));
-  zona.addEventListener("dragleave", () => zona.classList.remove("encima"));
-  zona.addEventListener("drop", e => {
-    e.preventDefault();
-    if (e.dataTransfer.files.length) { input.files = e.dataTransfer.files; subirArchivo(input.form); }
+  // Dos cajas: un documento, o varias fotos para armar hojas.
+  [["zona", "id_archivo"], ["zona-hojas", "id_fotos_hojas"]].forEach(([idZona, idInput]) => {
+    const zona = document.getElementById(idZona), input = document.getElementById(idInput);
+    if (!zona) return;  // con un trabajo cargado las cajas no se muestran
+    ["dragover", "dragenter"].forEach(ev => zona.addEventListener(ev, e => { e.preventDefault(); zona.classList.add("encima"); }));
+    zona.addEventListener("dragleave", () => zona.classList.remove("encima"));
+    zona.addEventListener("drop", e => {
+      e.preventDefault();
+      zona.classList.remove("encima");
+      if (e.dataTransfer.files.length) { input.files = e.dataTransfer.files; subirArchivo(input.form, idZona); }
+    });
   });
 </script>
 {% endblock %}
