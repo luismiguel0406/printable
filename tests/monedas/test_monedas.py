@@ -126,3 +126,27 @@ def test_dueno_crea_y_edita_paquete(client, db):
 def test_ocultar_paquete_lo_quita_de_vender(client, ff310):
     client.post(reverse("monedas:paquete_activo", args=[ff310.pk]))
     assert "310 diamantes" not in client.get(reverse("monedas:vender")).content.decode()
+
+
+# --- Costos y ganancias solo en el historial ---------------------------------
+@pytest.mark.parametrize("quien", ["cliente_empleado", "client"])
+def test_pantalla_de_venta_no_muestra_costo_ni_ganancia(request, ff310, quien):
+    c = request.getfixturevalue(quien)
+    r = registrar(c, ff310)
+    html = c.get(reverse("monedas:vender")).content.decode()
+    assert "225.00" in html and "551203877" in html
+    assert "Ganancia" not in html and "ganancia" not in html and "180.00" not in html and "Costo" not in html
+    from django.contrib.messages import get_messages
+    assert all("ganancia" not in str(m) for m in get_messages(r.wsgi_request))
+
+
+def test_historial_muestra_recargas_con_costo_y_ganancia_al_dueno(client, cliente_empleado, ff310):
+    registrar(cliente_empleado, ff310, referencia="9AB1")
+    html = client.get(reverse("trabajos:historial")).content.decode()
+    assert "Monedas de juegos" in html and "551203877" in html and "180.00" in html and "45.00" in html
+
+
+def test_historial_empleado_no_ve_costos_de_monedas(cliente_empleado, ff310):
+    registrar(cliente_empleado, ff310)
+    html = cliente_empleado.get(reverse("trabajos:historial")).content.decode()
+    assert "180.00" not in html

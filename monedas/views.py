@@ -50,7 +50,6 @@ def _pantalla(request, form=None, status=200):
         "paquetes": Paquete.objects.filter(activo=True),
         "ventas": ventas[:100],
         "total_hoy": sum((v.total for v in validas), Decimal("0")),
-        "ganancia_hoy": sum((v.ganancia for v in validas), Decimal("0")),
         "q": q, "buscadas": buscadas,
         "resumen": resumen_del_dia(),
     }, status=status)
@@ -66,7 +65,7 @@ def vender(request):
     v = VentaMoneda.objects.create(usuario=request.user if request.user.is_authenticated else None, paquete=p,
                                    juego=p.juego, nombre=p.nombre, total=p.precio, costo=p.costo,
                                    jugador=d["jugador"], referencia=d["referencia"])
-    messages.success(request, f"{p} para {v.jugador}: RD$ {v.total:,.2f} (ganancia RD$ {v.ganancia:,.2f})")
+    messages.success(request, f"{p} para {v.jugador}: RD$ {v.total:,.2f}")
     return redirect("monedas:vender")
 
 

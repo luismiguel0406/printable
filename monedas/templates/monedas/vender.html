@@ -12,9 +12,9 @@
   .paquete small { color:var(--texto-suave); }
   .paquete input:checked + span { border:2px solid var(--cian); padding:calc(.75rem - 1px) calc(.9rem - 1px); }
   .paquete input:focus-visible + span { outline:2px solid var(--texto); outline-offset:2px; }
-  .ganancia { display:flex; justify-content:space-between; align-items:baseline; padding:.6rem .8rem; margin:.6rem 0;
+  .cobrar { display:flex; justify-content:space-between; align-items:baseline; padding:.6rem .8rem; margin:.6rem 0;
               border-radius:var(--radio-control); border:1px solid var(--borde); }
-  .ganancia b { font-size:1.35rem; color:var(--verde, #3ccf8e); }
+  .cobrar b { font-size:1.35rem; }
   .campo-moneda { margin-bottom:.7rem; }
   .campo-moneda input { width:100%; }
   .pista { color:var(--texto-suave); font-size:.85rem; margin:.2rem 0 0; }
@@ -37,7 +37,7 @@
     <div class="paquetes" id="paquetes">
       {% for p in paquetes %}
       <label class="paquete" data-juego="{{ p.juego }}">
-        <input type="radio" name="paquete" value="{{ p.pk }}" data-precio="{{ p.precio|stringformat:'s' }}" data-costo="{{ p.costo|stringformat:'s' }}"
+        <input type="radio" name="paquete" value="{{ p.pk }}" data-precio="{{ p.precio|stringformat:'s' }}"
                {% if form.cleaned_data.paquete.pk == p.pk or form.data.paquete == p.pk|stringformat:'s' %}checked{% endif %}>
         <span><b>{{ p.nombre }}</b><small>RD$ {{ p.precio|floatformat:2 }}</small></span>
       </label>
@@ -55,11 +55,7 @@
         <input name="jugador" id="id_jugador" maxlength="60" autocomplete="off" value="{{ form.data.jugador|default:'' }}" required>
         <p class="pista" id="pista-juego">Se recarga en PagoStore.</p>
       </div>
-      <div class="fila" style="gap:.6rem">
-        <div class="campo-moneda" style="flex:1"><label>Cobro</label><div class="numero" id="cobro" style="text-align:left;font-weight:700;padding:.45rem 0">RD$ 0.00</div></div>
-        <div class="campo-moneda" style="flex:1"><label>Costo</label><div class="numero" id="costo" style="text-align:left;font-weight:700;padding:.45rem 0">RD$ 0.00</div></div>
-      </div>
-      <div class="ganancia"><span>Ganancia</span><b id="ganancia">RD$ 0.00</b></div>
+      <div class="cobrar"><span>Cobrar</span><b id="cobro">RD$ 0.00</b></div>
       <div class="campo-moneda">
         <label for="id_referencia">Referencia <small>(opcional, ej. nº de PayPal)</small></label>
         <input name="referencia" id="id_referencia" maxlength="60" autocomplete="off" value="{{ form.data.referencia|default:'' }}">
@@ -71,7 +67,7 @@
 
 <div style="margin-top:1.5rem">{% include "_resumen_dia.html" %}</div>
 
-<h2>Recargas de hoy <small>RD$ {{ total_hoy|floatformat:2 }} · ganancia RD$ {{ ganancia_hoy|floatformat:2 }}</small></h2>
+<h2>Recargas de hoy <small>RD$ {{ total_hoy|floatformat:2 }}</small></h2>
 {% include "monedas/_tabla.html" with ventas=ventas vacio="Todavía no hay recargas hoy." %}
 
 <h2 style="margin-top:1.5rem">Buscar recargas de un jugador</h2>
@@ -90,14 +86,12 @@
                   roblox: ["Usuario de Roblox", "Se compra en la cuenta del cliente con tu PayPal."]};
   const juegos = [...document.querySelectorAll('input[name="_juego"]')];
   const paquetes = [...document.querySelectorAll(".paquete")];
-  const costo = document.getElementById("costo"), cobro = document.getElementById("cobro"), gan = document.getElementById("ganancia");
+  const cobro = document.getElementById("cobro");
   const dinero = n => "RD$ " + n.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
   const elegido = () => document.querySelector('input[name="paquete"]:checked');
   function calcular() {
-    const p = elegido(), precio = p ? parseFloat(p.dataset.precio) : 0, c = p ? parseFloat(p.dataset.costo) : 0;
-    cobro.textContent = dinero(precio);
-    costo.textContent = dinero(c);
-    gan.textContent = dinero(Math.round((precio - c) * 100) / 100);
+    const p = elegido();
+    cobro.textContent = dinero(p ? parseFloat(p.dataset.precio) : 0);
   }
   function mostrarJuego(j, limpiar) {
     let visibles = 0;

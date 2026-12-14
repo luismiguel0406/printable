@@ -24,6 +24,11 @@
   {% endfor %}
 </table>
 </div>
+{% if user.is_superuser %}
+<h2 style="margin-top:2rem">Monedas de juegos <small>últimas {{ recargas|length }}: RD$ {{ recargas_total|floatformat:2 }} · ganancia RD$ {{ recargas_ganancia|floatformat:2 }}</small></h2>
+<p><small>Costo habitual de cada paquete. Si un día pagaste menos en PagoStore o PayPal, la ganancia real fue mayor.</small></p>
+<div class="tabla-corta">{% include "monedas/_tabla.html" with ventas=recargas vacio="Todavía no hay recargas." con_fecha=True con_costos=True sin_anular=True %}</div>
+{% endif %}
 <h2 style="margin-top:2rem">Impresiones bloqueadas</h2>
 <p>Trabajos enviados directo a una impresora sin pasar por el sistema. Se cancelaron.</p>
 <div class="tabla-scroll tabla-corta">

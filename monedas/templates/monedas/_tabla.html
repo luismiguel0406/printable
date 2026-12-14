@@ -1,15 +1,15 @@
 <div class="tabla-scroll"><table>
-  <tr><th>{% if con_fecha %}Fecha{% else %}Hora{% endif %}</th><th>Recarga</th><th>Jugador</th><th class="numero">Cobro</th><th class="numero">Costo</th><th class="numero">Ganancia</th><th></th></tr>
+  <tr><th>{% if con_fecha %}Fecha{% else %}Hora{% endif %}</th><th>Recarga</th><th>Jugador</th><th class="numero">Cobro</th>{% if con_costos %}<th class="numero">Costo</th><th class="numero">Ganancia</th>{% endif %}<th></th></tr>
   {% for v in ventas %}
   <tr{% if v.anulada %} style="opacity:.45"{% endif %}>
     <td>{% if con_fecha %}{{ v.fecha|date:"d/m/Y H:i" }}{% else %}{{ v.fecha|time:"H:i" }}{% endif %}</td>
     <td>{{ v.get_juego_display }} {{ v.nombre }}</td>
     <td>{{ v.jugador }}{% if v.referencia %}<br><small>Ref. {{ v.referencia }}</small>{% endif %}</td>
     <td class="numero">{% if v.anulada %}Anulada{% else %}{{ v.total|floatformat:2 }}{% endif %}</td>
-    <td class="numero">{{ v.costo|floatformat:2 }}</td>
-    <td class="numero">{% if not v.anulada %}{{ v.ganancia|floatformat:2 }}{% endif %}</td>
-    <td>{% if user.is_superuser and not v.anulada %}<form method="post" action="{% url 'monedas:anular' v.pk %}" onsubmit="return confirm('¿Anular esta recarga de RD$ {{ v.total|floatformat:2 }}?')">{% csrf_token %}<button class="peligro" style="padding:.2rem .6rem">Anular</button></form>{% endif %}</td>
+    {% if con_costos %}<td class="numero">{{ v.costo|floatformat:2 }}</td>
+    <td class="numero">{% if not v.anulada %}{{ v.ganancia|floatformat:2 }}{% endif %}</td>{% endif %}
+    <td>{% if user.is_superuser and not v.anulada and not sin_anular %}<form method="post" action="{% url 'monedas:anular' v.pk %}" onsubmit="return confirm('¿Anular esta recarga de RD$ {{ v.total|floatformat:2 }}?')">{% csrf_token %}<button class="peligro" style="padding:.2rem .6rem">Anular</button></form>{% endif %}</td>
   </tr>
-  {% empty %}<tr><td colspan="7">{{ vacio }}</td></tr>
+  {% empty %}<tr><td colspan="{% if con_costos %}7{% else %}5{% endif %}">{{ vacio }}</td></tr>
   {% endfor %}
 </table></div>

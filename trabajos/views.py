@@ -213,12 +213,24 @@ def _auditoria() -> dict:
     }
 
 
+def _monedas(request) -> dict:
+    """Recargas de juegos con costo y ganancia: solo las ve el dueño."""
+    if not request.user.is_superuser:
+        return {}
+    from monedas.models import VentaMoneda
+
+    recargas = list(VentaMoneda.objects.select_related("usuario")[:200])
+    validas = [v for v in recargas if not v.anulada]
+    return {"recargas": recargas, "recargas_total": sum((v.total for v in validas), Decimal("0")),
+            "recargas_ganancia": sum((v.ganancia for v in validas), Decimal("0"))}
+
+
 def historial(request):
     return render(
         request,
         "trabajos/historial.html",
         {"trabajos": Trabajo.objects.all()[:200], "bloqueos": Bloqueo.objects.filter(tipo="bloqueo")[:100],
-         "resumen": resumen_del_dia(), **_auditoria()},
+         "resumen": resumen_del_dia(), **_auditoria(), **_monedas(request)},
     )
 
 
