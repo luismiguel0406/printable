@@ -2,14 +2,14 @@
 {% block titulo %}Monedas de juegos{% endblock %}
 {% block estilos %}
 <style>
-  .paquetes { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:.6rem; margin:.75rem 0 1rem; }
+  .paquetes { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:.6rem; margin:.75rem 0 1rem; }
   .paquete { position:relative; cursor:pointer; }
   .paquete[hidden] { display:none; }
   .paquete input { position:absolute; opacity:0; }
   .paquete span { display:block; padding:.75rem .9rem; border:1px solid var(--borde); border-radius:var(--radio-control);
                   background:var(--superficie-alta); }
   .paquete span { display:grid; grid-template-columns:auto 1fr; column-gap:.65rem; align-items:center; }
-  .paquete b { display:block; font-size:1.05rem; }
+  .paquete b { display:block; font-size:1.05rem; white-space:nowrap; }
   .paquete small { grid-column:2; }
   .icono-moneda { width:2rem; height:2rem; grid-row:span 2; }
   .paquete small { color:var(--texto-suave); }
