@@ -139,3 +139,13 @@ def enviar(request, lote):
     except ArchivoNoValido as e:
         return render(request, "trabajos/hojas.html", {"error": str(e), "max": MAX_FOTOS})
     return redirect(f"{reverse('trabajos:imprimir')}?trabajo={trabajo.pk}")
+
+
+@require_POST
+def quitar(request, lote):
+    """Cancela el armado: borra las fotos subidas y vuelve a Imprimir."""
+    carpeta = _carpeta(lote)
+    for f in carpeta.iterdir():
+        f.unlink()
+    carpeta.rmdir()
+    return redirect("trabajos:imprimir")

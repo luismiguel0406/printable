@@ -62,3 +62,14 @@ def test_enviar_a_imprimir_crea_el_trabajo(client):
 def test_lote_invalido(client):
     assert client.get(reverse("trabajos:hojas_editar", args=["..etc"])).status_code == 404
     assert client.get("/hojas/%2e%2e%2fetc/").status_code == 404
+
+
+def test_quitar_desde_varias_imagenes_borra_las_fotos_y_vuelve_a_imprimir(client, settings):
+    url = subir(client, 3)
+    lote = url.rstrip("/").split("/")[-1]
+    html = client.get(url).content.decode()
+    assert reverse("trabajos:hojas_quitar", args=[lote]) in html and "Quitar" in html
+    r = client.post(reverse("trabajos:hojas_quitar", args=[lote]))
+    assert r.status_code == 302 and r.url == reverse("trabajos:imprimir")
+    assert not (settings.MEDIA_ROOT / "hojas" / lote).exists()
+    assert client.get(url).status_code == 404

@@ -1,9 +1,16 @@
 {% extends "base.html" %}
 {% block titulo %}Varias imágenes en hojas{% endblock %}
 {% block contenido %}
-<div class="fila" style="justify-content:space-between;align-items:center">
-  <h1 style="margin:0">Varias imágenes en hojas</h1>
-  <a href="{% url 'trabajos:hojas' %}">Subir otras fotos</a>
+<h1>Varias imágenes en hojas</h1>
+<div class="barra-trabajo barra-hojas">
+  <svg class="barra-icono" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>
+  <div class="barra-nombre">
+    <h2>{{ total }} foto{{ total|pluralize }}</h2>
+    <small>Elige cómo van en las hojas y envíalas a Imprimir.</small>
+  </div>
+  <form method="post" action="{% url 'trabajos:hojas_quitar' lote %}">{% csrf_token %}
+    <button class="boton-quitar" title="Cancelar y borrar estas fotos">✕ Quitar</button>
+  </form>
 </div>
 
 <form method="post" action="{% url 'trabajos:hojas_enviar' lote %}" id="form-hojas" class="hojas-rejilla"
