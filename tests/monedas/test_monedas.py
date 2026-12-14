@@ -150,3 +150,11 @@ def test_historial_empleado_no_ve_costos_de_monedas(cliente_empleado, ff310):
     registrar(cliente_empleado, ff310)
     html = cliente_empleado.get(reverse("trabajos:historial")).content.decode()
     assert "180.00" not in html
+
+
+def test_tarjetas_con_icono_segun_el_juego(cliente_empleado, ff310, rb800):
+    html = cliente_empleado.get(reverse("monedas:vender")).content.decode()
+    ff = html[html.index(f'name="paquete" value="{ff310.pk}"'):html.index("</label>", html.index(f'name="paquete" value="{ff310.pk}"'))]
+    rb = html[html.index(f'name="paquete" value="{rb800.pk}"'):html.index("</label>", html.index(f'name="paquete" value="{rb800.pk}"'))]
+    assert 'class="icono-moneda diamante"' in ff and "robux" not in ff
+    assert 'class="icono-moneda robux"' in rb and "diamante" not in rb

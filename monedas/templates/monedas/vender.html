@@ -8,7 +8,10 @@
   .paquete input { position:absolute; opacity:0; }
   .paquete span { display:block; padding:.75rem .9rem; border:1px solid var(--borde); border-radius:var(--radio-control);
                   background:var(--superficie-alta); }
+  .paquete span { display:grid; grid-template-columns:auto 1fr; column-gap:.65rem; align-items:center; }
   .paquete b { display:block; font-size:1.05rem; }
+  .paquete small { grid-column:2; }
+  .icono-moneda { width:2rem; height:2rem; grid-row:span 2; }
   .paquete small { color:var(--texto-suave); }
   .paquete input:checked + span { border:2px solid var(--cian); padding:calc(.75rem - 1px) calc(.9rem - 1px); }
   .paquete input:focus-visible + span { outline:2px solid var(--texto); outline-offset:2px; }
@@ -39,7 +42,7 @@
       <label class="paquete" data-juego="{{ p.juego }}">
         <input type="radio" name="paquete" value="{{ p.pk }}" data-precio="{{ p.precio|stringformat:'s' }}"
                {% if form.cleaned_data.paquete.pk == p.pk or form.data.paquete == p.pk|stringformat:'s' %}checked{% endif %}>
-        <span><b>{{ p.nombre }}</b><small>RD$ {{ p.precio|floatformat:2 }}</small></span>
+        <span>{% if p.juego == "freefire" %}<svg class="icono-moneda diamante" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12L22 9l-10 12L2 9z" fill="#4fd1ff" stroke="#1b8fc9" stroke-width="1.2" stroke-linejoin="round"/><path d="M2 9h20M8.5 3.5 7 9l5 12 5-12-1.5-5.5" fill="none" stroke="#1b8fc9" stroke-width="1" stroke-linejoin="round"/><path d="M7 9l1.5-5.5h7L17 9z" fill="#b8efff" opacity=".7"/></svg>{% else %}<svg class="icono-moneda robux" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#3fbf6f" stroke="#1f7a43" stroke-width="1.4"/><circle cx="12" cy="12" r="6.8" fill="none" stroke="#a6f0c2" stroke-width="1"/><text x="12" y="15.6" text-anchor="middle" font-size="9.5" font-weight="800" font-family="Arial, sans-serif" fill="#ffffff">R$</text></svg>{% endif %}<b>{{ p.nombre }}</b><small>RD$ {{ p.precio|floatformat:2 }}</small></span>
       </label>
       {% empty %}
       <p>No hay paquetes todavía.{% if user.is_superuser %} <a href="{% url 'monedas:paquetes' %}">Agrega tus paquetes y precios</a>.{% else %} Pídele al dueño que los agregue.{% endif %}</p>
