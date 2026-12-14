@@ -12,15 +12,13 @@ from .models import JUEGOS, Paquete, VentaMoneda
 
 
 class VentaForm(forms.Form):
-    """El precio sale del paquete; el empleado solo pone el jugador y lo que costó hoy."""
+    """Precio y costo salen del paquete (los fija el dueño); en caja solo se pone el jugador."""
 
     paquete = forms.ModelChoiceField(queryset=Paquete.objects.filter(activo=True),
                                      error_messages={"required": "Elige un paquete.",
                                                      "invalid_choice": "Ese paquete ya no está a la venta. Recarga la página."})
     jugador = forms.CharField(max_length=60, strip=True,
                               error_messages={"required": "Escribe el ID o usuario del jugador."})
-    costo = forms.DecimalField(min_value=0, max_value=Decimal("999999.99"), max_digits=8, decimal_places=2,
-                               error_messages={"required": "Escribe cuánto te costó la recarga."})
     referencia = forms.CharField(max_length=60, required=False, strip=True)
 
 
@@ -66,7 +64,7 @@ def vender(request):
         return _pantalla(request, form)
     p, d = form.cleaned_data["paquete"], form.cleaned_data
     v = VentaMoneda.objects.create(usuario=request.user if request.user.is_authenticated else None, paquete=p,
-                                   juego=p.juego, nombre=p.nombre, total=p.precio, costo=d["costo"],
+                                   juego=p.juego, nombre=p.nombre, total=p.precio, costo=p.costo,
                                    jugador=d["jugador"], referencia=d["referencia"])
     messages.success(request, f"{p} para {v.jugador}: RD$ {v.total:,.2f} (ganancia RD$ {v.ganancia:,.2f})")
     return redirect("monedas:vender")

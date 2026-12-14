@@ -6,7 +6,7 @@ Luis vende recargas de juegos: diamantes de Free Fire (los recarga en PagoStore 
 sabe la ganancia. A veces PagoStore le da un descuento de vendedor: ese día el costo baja y la ganancia es suya.
 
 ## Objetivo
-Anotar cada recarga en Printable en segundos, con su costo real del día, y que entre al cuadre, al correo y al
+Anotar cada recarga en Printable en segundos, con el costo habitual del paquete (fijo), y que entre al cuadre, al correo y al
 gráfico como «Monedas de juegos».
 
 ## No objetivos / anti-objetivos
@@ -29,8 +29,8 @@ gráfico como «Monedas de juegos».
     Fire o usuario de Roblox, obligatorio, ≤60), `referencia` opcional (nº de transacción PayPal, ≤60), `costo`,
     `anulada`. `ganancia = total - costo`.
 - Pantalla `/monedas/`: pestañas Free Fire / Roblox, botones de paquete, campo ID/usuario (etiqueta cambia),
-  «Cobro» fijo del paquete (el empleado no lo cambia), «Me costó hoy» editable (0 a 999,999) con el habitual
-  puesto, ganancia en vivo, referencia opcional, «Registrar venta». Debajo: «Ventas de hoy» con total y ganancia,
+  «Cobro» y «Costo» fijos del paquete (nadie los cambia al vender: Luis pidió que el operador no pueda
+  declarar el costo; los descuentos los revisa él aparte), ganancia en vivo, referencia opcional, «Registrar venta». Debajo: «Ventas de hoy» con total y ganancia,
   y un buscador por ID/usuario que muestra sus últimas 50 recargas de cualquier fecha.
 - Anular: solo el dueño, igual que Papelería.
 - `/monedas/paquetes/`: solo el dueño; agregar, editar precio/costo/nombre, ocultar/mostrar.

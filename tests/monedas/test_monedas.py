@@ -19,8 +19,8 @@ def rb800(db):
     return Paquete.objects.create(juego="roblox", nombre="800 Robux", precio=Decimal("650"), costo=Decimal("580"))
 
 
-def registrar(cliente, paquete, jugador="551203877", costo=None, **extra):
-    datos = {"paquete": paquete.pk, "jugador": jugador, "costo": paquete.costo if costo is None else costo, **extra}
+def registrar(cliente, paquete, jugador="551203877", **extra):
+    datos = {"paquete": paquete.pk, "jugador": jugador, **extra}
     return cliente.post(reverse("monedas:vender"), datos)
 
 
@@ -37,11 +37,11 @@ def test_nombre_unico_por_juego(ff310):
 
 
 # --- Task 2: vender ---------------------------------------------------------
-def test_registrar_venta_copia_precio_y_costo_del_dia(cliente_empleado, ff310):
-    r = registrar(cliente_empleado, ff310, costo="90", referencia="9AB12345CD6789012")
+def test_registrar_venta_copia_precio_y_costo_del_paquete(cliente_empleado, ff310):
+    r = registrar(cliente_empleado, ff310, referencia="9AB12345CD6789012")
     assert r.status_code == 302
     v = VentaMoneda.objects.get()
-    assert (v.juego, v.nombre, v.total, v.costo, v.ganancia) == ("freefire", "310 diamantes", Decimal("225"), Decimal("90"), Decimal("135"))
+    assert (v.juego, v.nombre, v.total, v.costo, v.ganancia) == ("freefire", "310 diamantes", Decimal("225"), Decimal("180"), Decimal("45"))
     assert v.jugador == "551203877" and v.referencia == "9AB12345CD6789012" and v.usuario.username == "caja"
 
 
@@ -62,10 +62,15 @@ def test_jugador_obligatorio(cliente_empleado, ff310):
     assert r.status_code == 200 and "ID o usuario" in r.content.decode() and not VentaMoneda.objects.exists()
 
 
-@pytest.mark.parametrize("costo", ["", "-5", "abc", "1000000"])
-def test_costo_invalido(cliente_empleado, ff310, costo):
-    r = registrar(cliente_empleado, ff310, costo=costo)
-    assert r.status_code == 200 and not VentaMoneda.objects.exists()
+@pytest.mark.parametrize("quien", ["cliente_empleado", "client"])
+def test_nadie_cambia_el_costo_al_vender(request, ff310, quien):
+    registrar(request.getfixturevalue(quien), ff310, costo="1")
+    assert VentaMoneda.objects.get().costo == Decimal("180")
+
+
+def test_pantalla_no_deja_escribir_el_costo(cliente_empleado, ff310):
+    html = cliente_empleado.get(reverse("monedas:vender")).content.decode()
+    assert 'name="costo"' not in html
 
 
 def test_solo_dueno_anula(client, cliente_empleado, ff310):
@@ -78,7 +83,7 @@ def test_solo_dueno_anula(client, cliente_empleado, ff310):
 
 
 def test_pantalla_muestra_paquetes_y_ventas_de_hoy(cliente_empleado, ff310, rb800):
-    registrar(cliente_empleado, ff310, costo="100")
+    registrar(cliente_empleado, ff310)
     html = cliente_empleado.get(reverse("monedas:vender")).content.decode()
     assert "310 diamantes" in html and "800 Robux" in html and "551203877" in html
     assert 'type="password"' not in html

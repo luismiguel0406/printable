@@ -57,10 +57,8 @@
       </div>
       <div class="fila" style="gap:.6rem">
         <div class="campo-moneda" style="flex:1"><label>Cobro</label><div class="numero" id="cobro" style="text-align:left;font-weight:700;padding:.45rem 0">RD$ 0.00</div></div>
-        <div class="campo-moneda" style="flex:1"><label for="id_costo">Me costó hoy (RD$)</label>
-          <input type="number" name="costo" id="id_costo" step="0.01" min="0" max="999999.99" value="{{ form.data.costo|default:'' }}" required></div>
+        <div class="campo-moneda" style="flex:1"><label>Costo</label><div class="numero" id="costo" style="text-align:left;font-weight:700;padding:.45rem 0">RD$ 0.00</div></div>
       </div>
-      <p class="pista" style="margin-top:-.4rem">Viene con el costo de siempre. Cámbialo si hoy te dieron descuento.</p>
       <div class="ganancia"><span>Ganancia</span><b id="ganancia">RD$ 0.00</b></div>
       <div class="campo-moneda">
         <label for="id_referencia">Referencia <small>(opcional, ej. nº de PayPal)</small></label>
@@ -92,12 +90,13 @@
                   roblox: ["Usuario de Roblox", "Se compra en la cuenta del cliente con tu PayPal."]};
   const juegos = [...document.querySelectorAll('input[name="_juego"]')];
   const paquetes = [...document.querySelectorAll(".paquete")];
-  const costo = document.getElementById("id_costo"), cobro = document.getElementById("cobro"), gan = document.getElementById("ganancia");
+  const costo = document.getElementById("costo"), cobro = document.getElementById("cobro"), gan = document.getElementById("ganancia");
   const dinero = n => "RD$ " + n.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
   const elegido = () => document.querySelector('input[name="paquete"]:checked');
   function calcular() {
-    const p = elegido(), precio = p ? parseFloat(p.dataset.precio) : 0, c = parseFloat(costo.value) || 0;
+    const p = elegido(), precio = p ? parseFloat(p.dataset.precio) : 0, c = p ? parseFloat(p.dataset.costo) : 0;
     cobro.textContent = dinero(precio);
+    costo.textContent = dinero(c);
     gan.textContent = dinero(Math.round((precio - c) * 100) / 100);
   }
   function mostrarJuego(j, limpiar) {
@@ -110,8 +109,7 @@
     calcular();
   }
   juegos.forEach(r => r.addEventListener("change", () => mostrarJuego(r.value, true)));
-  paquetes.forEach(l => l.querySelector("input").addEventListener("change", e => { costo.value = e.target.dataset.costo; calcular(); }));
-  costo.addEventListener("input", calcular);
+  paquetes.forEach(l => l.querySelector("input").addEventListener("change", calcular));
   const previo = elegido();
   if (previo) { const j = previo.closest(".paquete").dataset.juego; juegos.forEach(r => r.checked = r.value === j); mostrarJuego(j, false); }
   else mostrarJuego(juegos[0].value, false);
