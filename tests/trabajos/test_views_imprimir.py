@@ -152,7 +152,8 @@ def test_trabajo_quitado_ya_no_se_muestra(client, trabajo_cuatro_paginas, perfil
 def test_pantalla_imprimir_tiene_indicadores_de_carga(client, trabajo_cuatro_paginas):
     html = client.get(f"/?trabajo={trabajo_cuatro_paginas.pk}").content.decode()
     assert 'id="barra-carga"' in html and 'hx-indicator="#calculando"' in html and 'id="calculando"' in html
-    assert 'data-cargando="Preparando el archivo' in html
+    # Con un trabajo cargado las cajas de subir se esconden; el aviso de carga está en la pantalla vacía.
+    assert 'data-cargando="Preparando el archivo' in client.get("/").content.decode()
 
 
 def test_panel_de_precio_compacto_y_vista_previa_aparte(client, trabajo_cuatro_paginas, perfil):

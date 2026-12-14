@@ -1,9 +1,16 @@
 {% extends "base.html" %}
 {% block titulo %}Varias imágenes en hojas{% endblock %}
 {% block contenido %}
-<div class="fila" style="justify-content:space-between;align-items:center">
-  <h1 style="margin:0">Varias imágenes en hojas</h1>
-  <a href="{% url 'trabajos:hojas' %}">Subir otras fotos</a>
+<h1>Varias imágenes en hojas</h1>
+<div class="barra-trabajo barra-hojas">
+  <svg class="barra-icono" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>
+  <div class="barra-nombre">
+    <h2>{{ total }} foto{{ total|pluralize }}</h2>
+    <small>Elige cómo van en las hojas y envíalas a Imprimir.</small>
+  </div>
+  <form method="post" action="{% url 'trabajos:hojas_quitar' lote %}">{% csrf_token %}
+    <button class="boton-quitar" title="Cancelar y borrar estas fotos">✕ Quitar</button>
+  </form>
 </div>
 
 <form method="post" action="{% url 'trabajos:hojas_enviar' lote %}" id="form-hojas" class="hojas-rejilla"
@@ -12,6 +19,15 @@
     <fieldset class="opcion-hojas">
       <legend>Imágenes por hoja</legend>
       <div class="segmentos">{% for n in opciones_por_hoja %}<label><input type="radio" name="por_hoja" value="{{ n }}"{% if n == 4 %} checked{% endif %}><span>{{ n }}</span></label>{% endfor %}</div>
+    </fieldset>
+    <fieldset class="opcion-hojas">
+      <legend>Orientación de las hojas</legend>
+      <div class="segmentos">
+        <label><input type="radio" name="orientacion" value="auto" checked><span>Automática</span></label>
+        <label><input type="radio" name="orientacion" value="vertical"><span>▯ Vertical</span></label>
+        <label><input type="radio" name="orientacion" value="horizontal"><span>▭ Horizontal</span></label>
+      </div>
+      <small>Para las hojas con varias fotos (y «1 por hoja»). Las de «Hoja completa» siguen la forma de su foto.</small>
     </fieldset>
     <fieldset class="opcion-hojas">
       <legend>Cómo se acomoda cada foto</legend>
@@ -58,7 +74,7 @@
     const enCuad = orden.length - aparte.length;
     const n = por === 1 ? orden.length : Math.ceil(enCuad / por) + aparte.length;
     cuantas.textContent = n + (n === 1 ? " hoja" : " hojas");
-    const q = new URLSearchParams({ por_hoja: por, modo: form.querySelector("input[name=modo]:checked").value, orden: form.orden.value, aparte: form.aparte.value, v: Date.now() });
+    const q = new URLSearchParams({ por_hoja: por, orientacion: form.querySelector("input[name=orientacion]:checked").value, modo: form.querySelector("input[name=modo]:checked").value, orden: form.orden.value, aparte: form.aparte.value, v: Date.now() });
     previas.innerHTML = "";
     for (let k = 1; k <= n; k++) {
       const fig = document.createElement("figure");

@@ -49,3 +49,13 @@ def test_alertas_segun_el_tipo_y_con_cerrar(client, settings):
     assert 'class="aviso aviso-error"' in html and 'class="cerrar-aviso"' in html
     html = client.post(reverse("consolas:iniciar", args=[c.pk]), {"minutos": 60}, follow=True).content.decode()
     assert 'class="aviso aviso-info"' in html
+
+
+def test_imprimir_vacio_tiene_dos_cajas(client):
+    html = client.get(reverse("trabajos:imprimir")).content.decode()
+    assert 'id="zona"' in html and 'id="zona-hojas"' in html and f'action="{reverse("trabajos:hojas")}"' in html
+
+
+def test_con_trabajo_cargado_se_esconden_las_cajas(client, trabajo_subido):
+    html = client.get(f"/?trabajo={trabajo_subido.pk}").content.decode()
+    assert 'id="zona"' not in html and 'id="zona-hojas"' not in html and 'class="barra-trabajo"' in html
