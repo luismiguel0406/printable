@@ -275,7 +275,7 @@ def por_dia(request):
         desde, hasta, titulo, mes = hoy - timedelta(days=30), hoy, None, ""
     dias = resumen_por_dia(desde, hasta)
     suma = Resumen(*(sum((getattr(r, k) for _, r in dias), Decimal("0"))
-                     for k in ("impresiones", "copias", "papeleria", "consolas")))
+                     for k in ("impresiones", "copias", "papeleria", "consolas", "monedas")))
     meses = []
     d = hoy.replace(day=1)
     for _ in range(12):
