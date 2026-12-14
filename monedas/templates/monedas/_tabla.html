@@ -1,4 +1,4 @@
-<div class="tabla-scroll"><table>
+<div class="tabla-scroll{% if corta %} tabla-corta{% endif %}"><table>
   <tr><th>{% if con_fecha %}Fecha{% else %}Hora{% endif %}</th><th>Recarga</th><th>Jugador</th><th class="numero">Cobro</th>{% if con_costos %}<th class="numero">Costo</th><th class="numero">Ganancia</th>{% endif %}<th></th></tr>
   {% for v in ventas %}
   <tr{% if v.anulada %} style="opacity:.45"{% endif %}>
