@@ -213,6 +213,17 @@ def _auditoria() -> dict:
     }
 
 
+def _alquileres() -> list:
+    """Últimos alquileres de consolas con sus jugadores y el tiempo legible."""
+    from consolas.models import Alquiler
+    from consolas.servicios import jugadores_de
+    from cuadre.correo import horas
+
+    qs = Alquiler.objects.select_related("consola", "cliente", "usuario").prefetch_related("jugadores")[:200]
+    return [{"a": a, "tiempo": horas(a.minutos), "gratis": horas(a.minutos_gratis) if a.minutos_gratis else "",
+             "jugadores": ", ".join(j.nombre for j in jugadores_de(a))} for a in qs]
+
+
 def _monedas(request) -> dict:
     """Recargas de juegos con costo y ganancia: solo las ve el dueño."""
     if not request.user.is_superuser:
@@ -230,7 +241,7 @@ def historial(request):
         request,
         "trabajos/historial.html",
         {"trabajos": Trabajo.objects.all()[:200], "bloqueos": Bloqueo.objects.filter(tipo="bloqueo")[:100],
-         "resumen": resumen_del_dia(), **_auditoria(), **_monedas(request)},
+         "resumen": resumen_del_dia(), **_auditoria(), **_monedas(request), "alquileres": _alquileres()},
     )
 
 

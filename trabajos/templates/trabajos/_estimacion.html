@@ -30,9 +30,23 @@
   </table>
   </div>
   <form method="post" action="{% url 'trabajos:confirmar' trabajo.pk %}"
-        onsubmit="this.querySelector('button').disabled=true">{% csrf_token %}
+        onsubmit="this.querySelectorAll('button').forEach(b => b.disabled = true)">{% csrf_token %}
     <input type="hidden" name="huella" value="{{ trabajo.huella }}">
-    <button class="boton-imprimir" data-cargando="Enviando a la impresora…">Imprimir — RD$ {{ est.total }}</button>
+    <button type="button" class="boton-imprimir" onclick="this.nextElementSibling.showModal()">Imprimir — RD$ {{ est.total }}</button>
+    <dialog class="confirmar-impresion" aria-labelledby="titulo-confirmar">
+      <h2 id="titulo-confirmar">¿Imprimir?</h2>
+      <p class="confirmar-archivo">{{ trabajo.nombre_original }}</p>
+      <dl>
+        <dt>Impresora</dt><dd>{{ perfil.impresora }}</dd>
+        <dt>Perfil</dt><dd>{{ perfil.nombre }}</dd>
+        <dt>Páginas</dt><dd>{{ est.detalles|length }} página{{ est.detalles|length|pluralize }} × {{ est.copias }} copia{{ est.copias|pluralize }}</dd>
+      </dl>
+      <div class="confirmar-total">RD$ {{ est.total }}</div>
+      <div class="fila confirmar-botones">
+        <button type="button" class="secundario" onclick="this.closest('dialog').close()">Cancelar</button>
+        <button class="boton-imprimir" data-cargando="Enviando a la impresora…" autofocus>Sí, imprimir</button>
+      </div>
+    </dialog>
   </form>
 {% endif %}
 </div>

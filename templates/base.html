@@ -504,6 +504,29 @@
                border-radius:50%; animation:girar-spinner .7s linear infinite; vertical-align:-.15em; margin-right:.45em; }
     @keyframes girar-spinner { to { transform:rotate(360deg); } }
     button.cargando { opacity:.8; cursor:progress; }
+    /* Confirmar antes de imprimir */
+    .confirmar-impresion { width:min(420px, 92vw); padding:1.4rem 1.5rem; border:1px solid var(--borde); border-radius:var(--radio, 14px);
+                           background:var(--superficie); color:var(--texto); }
+    .confirmar-impresion::backdrop { background:rgba(4,6,12,.7); backdrop-filter:blur(2px); }
+    .confirmar-impresion h2 { margin:0 0 .3rem; }
+    .confirmar-archivo { margin:0 0 .9rem; font-weight:700; overflow-wrap:anywhere; }
+    .confirmar-impresion dl { display:grid; grid-template-columns:auto 1fr; gap:.35rem .9rem; margin:0 0 1rem; }
+    .confirmar-impresion dt { color:var(--texto-suave); }
+    .confirmar-impresion dd { margin:0; }
+    .confirmar-total { font-size:1.8rem; font-weight:800; margin-bottom:1rem; }
+    .confirmar-botones { justify-content:flex-end; gap:.6rem; }
+    .confirmar-botones .boton-imprimir { width:auto; margin:0; padding-inline:1.4rem; }
+    /* Varias imágenes en hojas: mientras se rearman las hojas */
+    .vista-hojas { position:relative; }
+    .hojas-previas figure.hoja-cargando img { opacity:.25; }
+    .hojas-previas figure.hoja-cargando { position:relative; }
+    .hojas-previas figure.hoja-cargando::after { content:""; position:absolute; left:50%; top:40%; width:1.6rem; height:1.6rem; margin:-.8rem;
+                                               border:3px solid var(--cian); border-right-color:transparent; border-radius:50%;
+                                               animation:girar-spinner .7s linear infinite; }
+    #reorganizando { position:absolute; inset:0; z-index:5; display:flex; align-items:center; justify-content:center; gap:.3rem;
+                     border-radius:inherit; background:color-mix(in srgb, var(--fondo, #0d1117) 55%, transparent); font-weight:700;
+                     opacity:0; pointer-events:none; transition:opacity .15s; }
+    #reorganizando.activo { opacity:1; }
     .capa-cargando { position:absolute; inset:0; z-index:5; display:flex; align-items:flex-start; justify-content:center; gap:.2rem; padding-top:6.5rem;
                      border-radius:inherit; background:color-mix(in srgb, var(--fondo, #0d1117) 72%, transparent);
                      font-weight:600; pointer-events:none; }

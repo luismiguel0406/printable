@@ -50,6 +50,7 @@
     </ol>
   </section>
   <section class="tarjeta vista-hojas">
+    <div id="reorganizando" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span><span class="texto">Reorganizando las hojas…</span></div>
     <div class="fila" style="justify-content:space-between;align-items:center">
       <h2 style="margin:0">Así quedan las hojas</h2>
       <b id="cuantas-hojas"></b>
@@ -64,6 +65,8 @@
   const form = document.getElementById("form-hojas"), lista = document.getElementById("fotos-hojas");
   const previas = document.getElementById("hojas-previas"), cuantas = document.getElementById("cuantas-hojas");
   const plantilla = form.dataset.vista;
+  const reorganizando = document.getElementById("reorganizando"), enviar = form.querySelector(".enviar-hojas");
+  let vuelta = 0;
   function estado() {
     const items = [...lista.children];
     const orden = items.map(li => li.dataset.i);
@@ -75,14 +78,29 @@
     const n = por === 1 ? orden.length : Math.ceil(enCuad / por) + aparte.length;
     cuantas.textContent = n + (n === 1 ? " hoja" : " hojas");
     const q = new URLSearchParams({ por_hoja: por, orientacion: form.querySelector("input[name=orientacion]:checked").value, modo: form.querySelector("input[name=modo]:checked").value, orden: form.orden.value, aparte: form.aparte.value, v: Date.now() });
-    previas.innerHTML = "";
+    const ronda = ++vuelta;  // si cambian algo mientras carga, solo cuenta la última ronda
+    let faltan = n;
+    reorganizando.classList.add("activo");
+    enviar.disabled = true;
+    const lista_ = [];
     for (let k = 1; k <= n; k++) {
       const fig = document.createElement("figure");
+      fig.className = "hoja-cargando";
       const img = document.createElement("img");
-      img.src = plantilla.replace("/999/", "/" + k + "/") + "?" + q; img.alt = "Hoja " + k;
       const cap = document.createElement("figcaption"); cap.textContent = "Hoja " + k;
-      fig.append(img, cap); previas.append(fig);
+      const listo = ok => {
+        if (ronda !== vuelta) return;
+        fig.classList.remove("hoja-cargando");
+        if (!ok) cap.textContent = "Hoja " + k + ": no se pudo armar";
+        if (--faltan === 0) { reorganizando.classList.remove("activo"); enviar.disabled = false; }
+      };
+      img.addEventListener("load", () => listo(true));
+      img.addEventListener("error", () => listo(false));
+      img.src = plantilla.replace("/999/", "/" + k + "/") + "?" + q; img.alt = "Hoja " + k;
+      fig.append(img, cap); lista_.push(fig);
     }
+    previas.replaceChildren(...lista_);
+    if (!n) { reorganizando.classList.remove("activo"); enviar.disabled = false; }
   }
   let arrastrando = null;
   lista.addEventListener("dragstart", e => { arrastrando = e.target.closest("li"); arrastrando.classList.add("moviendo"); });
