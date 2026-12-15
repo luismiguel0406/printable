@@ -10,4 +10,7 @@ urlpatterns = [
     path("<int:pk>/", views.editar, name="editar"),
     path("<int:pk>/enviar/", views.enviar, name="enviar"),
     path("<int:pk>/descargar/", views.descargar, name="descargar"),
+    path("audios/", views.audios_nuevo, name="audios_nuevo"),
+    path("<int:pk>/audios/", views.audios, name="audios"),
+    path("<int:pk>/audios/<int:t>/quitar/", views.audio_quitar, name="audio_quitar"),
 ]

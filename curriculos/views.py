@@ -17,7 +17,8 @@ from trabajos.conversion import ArchivoNoValido
 
 from . import datos as D
 from . import pdf
-from .models import Curriculum
+from . import transcribir
+from .models import Curriculum, Transcripcion
 from .plantillas import PLANTILLAS, render as render_hoja
 
 FILAS_MINIMAS = {"experiencia": 2, "estudios": 2, "idiomas": 2, "referencias": 2}
@@ -87,6 +88,7 @@ def _editor(request, cv: Curriculum | None, error=None, status=200):
     return render(request, "curriculos/editor.html", {
         "cv": cv, "d": datos, "filas": _filas(datos), "plantillas": PLANTILLAS,
         "habilidades_texto": "\n".join(datos.get("habilidades") or []),
+        **(_panel_contexto(cv) if cv else {}),
         "plantilla": _plantilla(request.POST) if request.method == "POST" else (cv.plantilla if cv else "clasica"),
         "error": error,
     }, status=status)
@@ -169,3 +171,70 @@ def descargar(request, pk, ya_guardado=False):
         return redirect("curriculos:editar", cv.pk)
     return FileResponse(open(ruta, "rb"), as_attachment=True, filename=f"Currículum {cv.cliente}.pdf",
                         content_type="application/pdf")
+
+
+# --- Audios y texto de WhatsApp ----------------------------------------------
+def _panel_contexto(cv) -> dict:
+    items = list(cv.transcripciones.all())
+    pendientes = [t for t in items if t.estado in ("pendiente", "procesando")]
+    audios_ = [t for t in items if t.tipo == "audio"]
+    for t in items:
+        t.detectado = transcribir.detectar(t.texto) if t.estado == "listo" else None
+    hechos = len([t for t in audios_ if t.estado in ("listo", "error")])
+    return {"transcripciones": items, "items": items, "pendientes": pendientes,
+            "progreso": f"Transcribiendo {hechos + 1} de {len(audios_)}…" if pendientes else ""}
+
+
+def _panel(request, cv, errores=None):
+    return render(request, "curriculos/_panel_audios.html", {"cv": cv, "errores": errores or [], **_panel_contexto(cv)})
+
+
+def _recibir(request, cv) -> list[str]:
+    import uuid
+
+    errores, orden = [], (cv.transcripciones.order_by("-orden").values_list("orden", flat=True).first() or 0) + 1
+    archivos = request.FILES.getlist("audios")[:10]
+    for f in archivos:
+        ext = Path(f.name).suffix.lower()
+        if ext not in transcribir.EXTENSIONES:
+            errores.append(f"«{f.name}» no es un audio que Printable pueda escuchar.")
+            continue
+        if f.size > transcribir.MAX_MB * 1024 * 1024:
+            errores.append(f"«{f.name}» pesa más de {transcribir.MAX_MB} MB.")
+            continue
+        nombre = Path(f.name).name[:100]
+        t = Transcripcion(curriculum=cv, nombre=nombre, orden=orden)
+        t.archivo.save(f"{uuid.uuid4().hex}_{''.join(c for c in nombre if c.isalnum() or c in '.-') or 'audio'}", f, save=True)
+        orden += 1
+    texto = (request.POST.get("texto") or "").strip()[:20000]
+    if texto:
+        Transcripcion.objects.create(curriculum=cv, tipo="texto", nombre="Texto pegado", orden=orden, estado="listo", texto=texto)
+    if archivos and len(errores) < len(archivos):
+        transcribir.encolar()
+    return errores
+
+
+def audios(request, pk):
+    cv = get_object_or_404(Curriculum, pk=pk)
+    errores = _recibir(request, cv) if request.method == "POST" else []
+    if request.method == "GET" and cv.transcripciones.filter(estado__in=["pendiente", "procesando"]).exists():
+        transcribir.encolar()  # por si Printable se reinició a mitad
+    return _panel(request, cv, errores)
+
+
+@require_POST
+def audios_nuevo(request):
+    cv, _error = _guardar(request, None)
+    _recibir(request, cv)
+    respuesta = HttpResponse(status=204)
+    respuesta["HX-Redirect"] = reverse("curriculos:editar", args=[cv.pk])
+    return respuesta
+
+
+@require_POST
+def audio_quitar(request, pk, t):
+    item = get_object_or_404(Transcripcion, pk=t, curriculum_id=pk)
+    if item.archivo:
+        item.archivo.delete(save=False)
+    item.delete()
+    return _panel(request, item.curriculum)

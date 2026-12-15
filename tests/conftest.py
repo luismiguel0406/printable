@@ -9,6 +9,12 @@ def pytest_configure(config):
     settings.ESCANER_BACKEND = "falso"  # nunca el escáner real, tampoco en Windows
 
 
+@pytest.fixture(autouse=True)
+def _transcripcion_de_prueba(settings):
+    settings.TRANSCRIPTOR_BACKEND = "falso"  # nunca el reconocedor de voz real (lento)
+    settings.TRANSCRIBIR_EN_SEGUNDO_PLANO = False
+
+
 @pytest.fixture
 def admin_user(db, django_user_model):
     usuario = django_user_model.objects.filter(is_superuser=True).first()

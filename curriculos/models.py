@@ -28,3 +28,22 @@ class Curriculum(models.Model):
 
     def __str__(self):
         return self.cliente
+
+
+class Transcripcion(models.Model):
+    """Un audio (o texto pegado) del cliente convertido en texto para llenar el currículum."""
+
+    curriculum = models.ForeignKey(Curriculum, on_delete=models.CASCADE, related_name="transcripciones")
+    tipo = models.CharField(max_length=10, choices=[("audio", "Audio"), ("texto", "Texto")], default="audio")
+    nombre = models.CharField(max_length=120)
+    archivo = models.FileField(upload_to="curriculos/audios/", blank=True)
+    orden = models.PositiveIntegerField(default=0)
+    estado = models.CharField(max_length=12, default="pendiente",
+                              choices=[("pendiente", "Pendiente"), ("procesando", "Transcribiendo"),
+                                       ("listo", "Listo"), ("error", "Error")])
+    texto = models.TextField(blank=True)
+    error = models.CharField(max_length=300, blank=True)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["orden", "pk"]

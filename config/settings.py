@@ -222,3 +222,8 @@ FORMAT_MODULE_PATH = ["config.formats"]
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Currículums: reconocedor de voz local (faster-whisper). El instalador deja el modelo junto a la app.
+TRANSCRIPTOR_BACKEND = os.environ.get("TRANSCRIPTOR_BACKEND", "whisper")
+TRANSCRIBIR_EN_SEGUNDO_PLANO = True
+WHISPER_MODELO = Path(os.environ.get("PRINTABLE_WHISPER", BASE_DIR.parent / "modelos" / "whisper-small"))
