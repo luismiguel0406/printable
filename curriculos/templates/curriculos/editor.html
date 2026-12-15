@@ -19,7 +19,8 @@
   .cv-papel.cargando-word::after { content:"Llenando tu plantilla de Word…"; position:absolute; inset:auto 0 0 0; padding:.5rem; text-align:center;
                                     background:rgba(0,0,0,.65); color:#fff; font-weight:600; }
   .cv-acciones { display:flex; flex-wrap:wrap; gap:.6rem; margin-top:1rem; }
-  .cv-acciones .boton-imprimir { width:auto; margin:0; flex:1; }
+  .cv-acciones .boton-imprimir { width:100%; margin:0; flex:1 1 100%; order:-1; }
+  .cv-acciones .secundario { flex:1; }
   .foto-actual { display:flex; align-items:center; gap:.7rem; margin-top:.4rem; }
   .foto-actual img { width:3.2rem; height:3.2rem; object-fit:cover; border-radius:50%; }
   .zona-audios { display:flex; flex-direction:column; align-items:center; gap:.2rem; padding:1rem; border:2px dashed color-mix(in srgb, var(--magenta) 60%, transparent);
