@@ -2,14 +2,10 @@
 
 from django.db import models
 
-PLATAFORMAS = [("pagostore", "PagoStore"), ("roblox", "Roblox")]
-
-
 class ConfigPayPal(models.Model):
     client_id = models.CharField("Client ID", max_length=200, blank=True)
     secret_guardado = models.BooleanField(default=False)
-    texto_pagostore = models.CharField("texto que identifica PagoStore", max_length=60, default="Garena")
-    texto_roblox = models.CharField("texto que identifica Roblox", max_length=60, default="Roblox")
+    textos = models.CharField("nombres que identifican tus recargas", max_length=300, default="pagostore,roblox")
     prueba_pedida = models.BooleanField(default=False)
     prueba_resultado = models.CharField(max_length=300, blank=True)
     ultimo_dia = models.DateField(null=True, blank=True)  # último día en que corrió la sincronización diaria
@@ -20,6 +16,9 @@ class ConfigPayPal(models.Model):
     @classmethod
     def cargar(cls) -> "ConfigPayPal":
         return cls.objects.get_or_create(pk=1)[0]
+
+    def lista_textos(self) -> list[str]:
+        return [t for t in (self.textos or "").split(",") if t]
 
     @property
     def lista(self) -> bool:
@@ -35,7 +34,7 @@ class TransaccionPayPal(models.Model):
     descripcion = models.CharField(max_length=300, blank=True)
     codigo = models.CharField(max_length=10, blank=True)
     estado = models.CharField(max_length=5, blank=True)
-    plataforma = models.CharField(max_length=20, choices=PLATAFORMAS, blank=True)
+    plataforma = models.CharField(max_length=40, blank=True)  # el chip que la reconoció (o puesto a mano)
     plataforma_manual = models.BooleanField(default=False)
     crudo = models.TextField(blank=True)
 

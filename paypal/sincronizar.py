@@ -37,10 +37,7 @@ def clasificar(tx: dict, cfg: ConfigPayPal) -> str:
     if tx["monto"] >= 0:
         return ""
     texto = f"{tx['contraparte']} {tx['descripcion']}".lower()
-    for plataforma, clave in (("pagostore", cfg.texto_pagostore), ("roblox", cfg.texto_roblox)):
-        if clave and clave.strip().lower() in texto:
-            return plataforma
-    return ""
+    return next((chip for chip in cfg.lista_textos() if chip in texto), "")
 
 
 def guardar(detalles: list[dict], cfg: ConfigPayPal) -> int:

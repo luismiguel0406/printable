@@ -9,10 +9,16 @@
 
 <div class="fila" style="gap:1.5rem;align-items:flex-start;flex-wrap:wrap">
 <form method="post" class="tarjeta form-paypal" style="flex:1;min-width:20rem;max-width:34rem">{% csrf_token %}
-  {% for campo in form %}
-  <p><label for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}
-    {% if campo.help_text %}<small>{{ campo.help_text }}</small>{% endif %}{% for e in campo.errors %}<span class="error">{{ e }}</span>{% endfor %}</p>
-  {% endfor %}
+  <p><label for="id_client_id">Client ID</label>{{ form.client_id }}{% for e in form.client_id.errors %}<span class="error">{{ e }}</span>{% endfor %}</p>
+  <p><label for="chip-nuevo">Nombres que identifican tus recargas</label>
+    <span class="chips" id="chips">
+      {% for c in form_chips %}<span class="chip">{{ c }}<button type="button" aria-label="Quitar {{ c }}">×</button></span>{% endfor %}
+      <input id="chip-nuevo" autocomplete="off" placeholder="Escribe y pulsa Enter">
+    </span>
+    <input type="hidden" name="textos" id="id_textos" value="{{ form.textos.value|default_if_none:'' }}">
+    <small>Como aparecen en PayPal (comercio o descripción). Pulsa Enter o coma para agregar; × para quitar.</small>
+    {% for e in form.textos.errors %}<span class="error">{{ e }}</span>{% endfor %}</p>
+  <p><label for="id_secret">Secret</label>{{ form.secret }}<small>{{ form.secret.help_text }}</small>{% for e in form.secret.errors %}<span class="error">{{ e }}</span>{% endfor %}</p>
   <p><small>Secret: {% if pendiente %}<b>recibido</b>, se guarda en unos segundos{% elif cfg.secret_guardado %}<b>guardado</b> (protegido, fuera de la base de datos){% else %}<b>todavía no</b>{% endif %}.</small></p>
   <button>Guardar</button>
 </form>
@@ -47,11 +53,45 @@
     <td><form method="post" action="{% url 'paypal:asignar' t.pk %}">{% csrf_token %}
       <select name="plataforma" onchange="this.form.submit()" aria-label="Plataforma">
         <option value="">Otro gasto</option>
-        {% for k, n in plataformas %}<option value="{{ k }}"{% if t.plataforma == k %} selected{% endif %}>{{ n }}</option>{% endfor %}
+        {% for c in chips %}<option value="{{ c }}"{% if t.plataforma == c %} selected{% endif %}>{{ c }}</option>{% endfor %}
+        {% if t.plataforma and t.plataforma not in chips %}<option value="{{ t.plataforma }}" selected>{{ t.plataforma }}</option>{% endif %}
       </select>{% if t.plataforma_manual %} <small>(a mano)</small>{% endif %}</form></td>
   </tr>
   {% empty %}<tr><td colspan="5">Todavía no hay cargos. Guarda tus claves y pulsa «Probar conexión».</td></tr>
   {% endfor %}
 </table></div>
-<style>.form-paypal input[type=text], .form-paypal input[type=password] { width:100%; } .form-paypal small { display:block; margin-top:.2rem; }</style>
+<style>
+  .form-paypal input[type=text], .form-paypal input[type=password] { width:100%; } .form-paypal small { display:block; margin-top:.2rem; }
+  .chips { display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; padding:.35rem .45rem; min-height:2.6rem;
+           border:1px solid var(--borde); border-radius:var(--radio-control); background:var(--fondo); cursor:text; }
+  .chips:focus-within { outline:2px solid var(--cian); outline-offset:1px; }
+  .chip { display:inline-flex; align-items:center; gap:.25rem; padding:.2rem .3rem .2rem .65rem; border-radius:999px;
+          background:color-mix(in srgb, var(--cian) 22%, transparent); border:1px solid color-mix(in srgb, var(--cian) 55%, transparent); font-weight:600; }
+  .chip button { border:0; background:none; color:inherit; padding:0 .3rem; font-size:1rem; line-height:1; cursor:pointer; box-shadow:none; }
+  .chips input { flex:1; min-width:9rem; border:0 !important; background:transparent !important; outline:none; padding:.25rem; box-shadow:none !important; }
+</style>
+<script>
+(function () {
+  const caja = document.getElementById("chips"), entrada = document.getElementById("chip-nuevo"), oculto = document.getElementById("id_textos");
+  const leer = () => [...caja.querySelectorAll(".chip")].map(c => c.firstChild.textContent);
+  const sincronizar = () => { oculto.value = leer().join(","); };
+  function agregar(texto) {
+    const t = texto.trim().replace(/\s+/g, " ").toLowerCase().slice(0, 40);
+    if (!t || t.includes(",") || leer().includes(t) || leer().length >= 10) return;
+    const chip = document.createElement("span"); chip.className = "chip";
+    const b = document.createElement("button"); b.type = "button"; b.textContent = "×"; b.setAttribute("aria-label", "Quitar " + t);
+    chip.append(document.createTextNode(t), b); caja.insertBefore(chip, entrada); sincronizar();
+  }
+  caja.addEventListener("click", e => {
+    if (e.target.matches(".chip button")) { e.target.parentElement.remove(); sincronizar(); entrada.focus(); }
+    else if (e.target === caja) entrada.focus();
+  });
+  entrada.addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === ",") { e.preventDefault(); agregar(entrada.value); entrada.value = ""; }
+    else if (e.key === "Backspace" && !entrada.value) { const u = caja.querySelectorAll(".chip"); if (u.length) { u[u.length - 1].remove(); sincronizar(); } }
+  });
+  entrada.addEventListener("paste", e => { e.preventDefault(); (e.clipboardData.getData("text") || "").split(/[,\n]/).forEach(agregar); });
+  entrada.form.addEventListener("submit", () => { if (entrada.value.trim()) { agregar(entrada.value); entrada.value = ""; } });
+})();
+</script>
 {% endblock %}

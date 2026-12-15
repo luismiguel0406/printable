@@ -26,8 +26,9 @@ Cuenta PayPal Business. PagoStore cobra en pesos (DOP); Roblox en dólares (USD)
 
 ## Diseño
 ### Fase 1 (esta entrega): conexión y lista de prueba
-- App `paypal`. `ConfigPayPal` (singleton): client_id, `secret_guardado`, texto que identifica PagoStore
-  (por defecto «Garena») y Roblox (por defecto «Roblox»), prueba pedida/resultado, última sincronización/error.
+- App `paypal`. `ConfigPayPal` (singleton): client_id, `secret_guardado`, un solo campo de «chips» con los
+  nombres que identifican las recargas en PayPal (por defecto pagostore, roblox; pedido de Luis), prueba
+  pedida/resultado, última sincronización/error. La plataforma de cada cargo es el chip que lo reconoció.
 - El Secret sigue el camino de la clave de Gmail: la pantalla lo deja en un archivo pendiente y el vigilante
   (SYSTEM) lo mueve a la carpeta protegida; solo el vigilante habla con PayPal.
 - «Probar conexión»: el vigilante pide token, trae los últimos 7 días y los guarda; la pantalla muestra el
@@ -35,8 +36,9 @@ Cuenta PayPal Business. PagoStore cobra en pesos (DOP); Roblox en dólares (USD)
   con el detalle crudo desplegable para ajustar el filtro con datos reales.
 - Cada mañana (desde las 06:00) el vigilante trae los últimos 3 días; las transacciones se guardan por su
   número único (nunca dobles).
-- Solo cuentan cargos salientes (monto negativo) cuyo comercio, nombre, asunto o artículos contengan el texto
-  de la plataforma (sin mayúsculas). El dueño puede asignar o quitar la plataforma a mano.
+- Solo cuentan cargos salientes (monto negativo) cuyo comercio, nombre, asunto o artículos contengan un chip
+  (sin mayúsculas). El dueño puede asignar o quitar el chip a mano. En la fase 2 se indica qué chip es Free
+  Fire y cuál Roblox.
 - Errores claros: credenciales malas, permiso Transaction Search faltante (puede tardar hasta 9 h), sin red.
 
 ### Fase 2 (después de ver datos reales)

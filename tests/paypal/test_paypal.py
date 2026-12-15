@@ -95,9 +95,14 @@ def test_normalizar():
     assert n["fecha"] == datetime(2026, 12, 14, 15, 20, tzinfo=ZoneInfo("UTC"))
 
 
+def test_textos_por_defecto_son_chips_pagostore_y_roblox():
+    assert ConfigPayPal.cargar().lista_textos() == ["pagostore", "roblox"]
+
+
 def test_clasificar_solo_cargos_salientes_sin_mayusculas():
     cfg = ConfigPayPal.cargar()
-    assert sincronizar.clasificar(sincronizar.normalizar(detalle("1", "-250", nombre="GARENA online")), cfg) == "pagostore"
+    cfg.textos = "garena,roblox"
+    assert sincronizar.clasificar(sincronizar.normalizar(detalle("1", "-250", nombre="GARENA online")), cfg) == "garena"
     assert sincronizar.clasificar(sincronizar.normalizar(detalle("2", "-9.99", "USD", nombre="x", asunto="roblox robux")), cfg) == "roblox"
     assert sincronizar.clasificar(sincronizar.normalizar(detalle("3", "9.99", "USD", nombre="Roblox")), cfg) == ""
     assert sincronizar.clasificar(sincronizar.normalizar(detalle("4", "-500", nombre="Supermercado")), cfg) == ""
@@ -106,10 +111,10 @@ def test_clasificar_solo_cargos_salientes_sin_mayusculas():
 def test_guardar_no_duplica_y_respeta_lo_manual():
     cfg = ConfigPayPal.cargar()
     assert sincronizar.guardar([detalle("A", "-250"), detalle("B", "-80", nombre="Tienda")], cfg) == 2
-    TransaccionPayPal.objects.filter(id_paypal="B").update(plataforma="pagostore", plataforma_manual=True)
+    TransaccionPayPal.objects.filter(id_paypal="B").update(plataforma="roblox", plataforma_manual=True)
     assert sincronizar.guardar([detalle("A", "-250"), detalle("B", "-80", nombre="Tienda")], cfg) == 0
     assert TransaccionPayPal.objects.count() == 2
-    assert TransaccionPayPal.objects.get(id_paypal="B").plataforma == "pagostore"
+    assert TransaccionPayPal.objects.get(id_paypal="B").plataforma == "roblox"
     assert json.loads(TransaccionPayPal.objects.get(id_paypal="A").crudo)["transaction_info"]["transaction_id"] == "A"
 
 
@@ -165,8 +170,7 @@ def test_empleado_no_entra(cliente_empleado):
 
 
 def test_guardar_deja_el_secret_pendiente_y_nunca_en_pantalla(client, datos):
-    r = client.post(reverse("paypal:config"), {"client_id": "AbC123", "secret": "  EL-SECRETO-XYZ ",
-                                               "texto_pagostore": "Garena", "texto_roblox": "Roblox"})
+    r = client.post(reverse("paypal:config"), {"client_id": "AbC123", "secret": "  EL-SECRETO-XYZ ", "textos": "Garena,Roblox"})
     assert r.status_code == 302
     assert (datos / "paypal_pendiente.txt").read_text() == "EL-SECRETO-XYZ"
     cfg = ConfigPayPal.cargar()
@@ -176,7 +180,7 @@ def test_guardar_deja_el_secret_pendiente_y_nunca_en_pantalla(client, datos):
 
 
 def test_guardar_sin_secret_no_borra_el_anterior(client, datos):
-    client.post(reverse("paypal:config"), {"client_id": "AbC", "secret": "", "texto_pagostore": "Garena", "texto_roblox": "Roblox"})
+    client.post(reverse("paypal:config"), {"client_id": "AbC", "secret": "", "textos": "pagostore,roblox"})
     assert not (datos / "paypal_pendiente.txt").exists()
 
 
@@ -186,9 +190,13 @@ def test_probar_conexion_queda_pedida(client):
 
 
 def test_lista_muestra_cargos_y_permite_asignar(client):
-    sincronizar.guardar([detalle("A", "-250.00"), detalle("B", "-9.99", "USD", nombre="Tienda <b>X</b>")], ConfigPayPal.cargar())
+    cfg = ConfigPayPal.cargar()
+    cfg.textos = "garena,roblox"
+    cfg.save()
+    sincronizar.guardar([detalle("A", "-250.00"), detalle("B", "-9.99", "USD", nombre="Tienda <b>X</b>")], cfg)
     html = client.get(reverse("paypal:config")).content.decode()
-    assert "-250.00 DOP" in html and "-9.99 USD" in html and "Tienda &lt;b&gt;X&lt;/b&gt;" in html and "PagoStore" in html
+    assert "-250.00 DOP" in html and "-9.99 USD" in html and "Tienda &lt;b&gt;X&lt;/b&gt;" in html
+    assert '<option value="garena" selected>garena</option>' in html
     b = TransaccionPayPal.objects.get(id_paypal="B")
     client.post(reverse("paypal:asignar", args=[b.pk]), {"plataforma": "roblox"})
     b.refresh_from_db()
@@ -207,3 +215,24 @@ def test_tick_diario_con_error_reintenta_en_una_hora():
     sincronizar.tick(ahora=datetime(2026, 12, 15, 7, 10, tzinfo=RD), http=bueno, proteger=lambda c: None)
     cfg.refresh_from_db()
     assert cfg.ultimo_error == "" and TransaccionPayPal.objects.count() == 1
+
+
+def test_un_solo_campo_de_chips_se_normaliza(client):
+    client.post(reverse("paypal:config"), {"client_id": "A", "secret": "", "textos": " PagoStore , roblox,, ROBLOX ,Garena"})
+    assert ConfigPayPal.cargar().textos == "pagostore,roblox,garena"
+    html = client.get(reverse("paypal:config")).content.decode()
+    assert html.count('name="textos"') == 1 and 'class="chips"' in html
+
+
+def test_chips_vacios_no_se_aceptan(client):
+    r = client.post(reverse("paypal:config"), {"client_id": "A", "secret": "", "textos": " , "})
+    assert r.status_code == 200 and "al menos un nombre" in r.content.decode()
+
+
+def test_asignar_solo_acepta_chips(client):
+    cfg = ConfigPayPal.cargar()
+    sincronizar.guardar([detalle("A", "-250.00")], cfg)
+    t = TransaccionPayPal.objects.get()
+    client.post(reverse("paypal:asignar", args=[t.pk]), {"plataforma": "inventado"})
+    t.refresh_from_db()
+    assert t.plataforma == "" and not t.plataforma_manual
