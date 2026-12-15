@@ -20,8 +20,12 @@ def _datos() -> Path:
     return Path(settings.DATOS_DIR)
 
 
-def guardar_pendiente(clave: str) -> None:
-    (_datos() / PENDIENTE).write_text("".join((clave or "").split()), encoding="utf-8")
+def _pendiente(nombre: str) -> Path:
+    return _datos() / (PENDIENTE if nombre == "correo" else f"{nombre}_pendiente.txt")
+
+
+def guardar_pendiente(clave: str, nombre: str = "correo") -> None:
+    _pendiente(nombre).write_text("".join((clave or "").split()), encoding="utf-8")
 
 
 def proteger_windows(carpeta: Path) -> None:
@@ -32,25 +36,30 @@ def proteger_windows(carpeta: Path) -> None:
                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
-def absorber_pendiente(proteger=proteger_windows) -> bool:
-    """Lo llama el vigilante: mueve la clave pendiente a la carpeta protegida."""
+def _marcar_correo(guardada: bool) -> None:
     from .models import ConfigCuadre
 
-    pendiente = _datos() / PENDIENTE
+    ConfigCuadre.objects.filter(pk=ConfigCuadre.cargar().pk).update(clave_guardada=guardada)
+
+
+def absorber_pendiente(proteger=proteger_windows, nombre: str = "correo", al_guardar=None) -> bool:
+    """Lo llama el vigilante: mueve el secreto pendiente (Gmail, PayPal…) a la carpeta protegida."""
+    pendiente = _pendiente(nombre)
     if not pendiente.exists():
         return False
     clave = pendiente.read_text(encoding="utf-8").strip()
     carpeta = _datos() / CARPETA
     carpeta.mkdir(exist_ok=True)
     proteger(carpeta)
-    (carpeta / ARCHIVO).write_text(clave, encoding="utf-8")
+    (carpeta / (ARCHIVO if nombre == "correo" else f"{nombre}.clave")).write_text(clave, encoding="utf-8")
     pendiente.unlink()
-    ConfigCuadre.objects.filter(pk=ConfigCuadre.cargar().pk).update(clave_guardada=bool(clave))
+    (al_guardar or _marcar_correo)(bool(clave))
     return True
 
 
-def leer() -> str | None:
+def leer(nombre: str = "correo") -> str | None:
     try:
-        return (_datos() / CARPETA / ARCHIVO).read_text(encoding="utf-8").strip() or None
+        archivo = ARCHIVO if nombre == "correo" else f"{nombre}.clave"
+        return (_datos() / CARPETA / archivo).read_text(encoding="utf-8").strip() or None
     except OSError:
         return None

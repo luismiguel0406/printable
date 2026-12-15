@@ -62,6 +62,7 @@ INSTALLED_APPS = [
     "trabajos",
     "papeleria",
     "monedas",
+    "paypal",
     "consolas",
     "auditoria",
     "escaner",

@@ -89,6 +89,12 @@ def main() -> int:
         except Exception:
             log.exception("Error con el cuadre por correo")
         try:
+            from paypal import sincronizar
+
+            sincronizar.tick()
+        except Exception:
+            log.exception("Error con PayPal")
+        try:
             if not arrancado:
                 auditor.arrancar()
                 arrancado = True

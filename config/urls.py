@@ -23,6 +23,7 @@ urlpatterns = [
     path("impresoras/", include("impresora.urls")),
     path("papeleria/", include("papeleria.urls")),
     path("monedas/", include("monedas.urls")),
+    path("paypal/", include("paypal.urls")),
     path("consolas/", include("consolas.urls")),
     path("auditoria/", include("auditoria.urls")),
     path("escanear/", include("escaner.urls")),
