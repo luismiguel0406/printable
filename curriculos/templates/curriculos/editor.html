@@ -16,6 +16,8 @@
   .cv-vista { position:sticky; top:1rem; }
   .cv-papel { position:relative; width:100%; aspect-ratio:816/1056; background:#fff; border-radius:6px; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,.35); }
   .cv-papel iframe { position:absolute; left:0; top:0; width:816px; height:1056px; border:0; transform-origin:0 0; }
+  .cv-papel.cargando-word::after { content:"Llenando tu plantilla de Word…"; position:absolute; inset:auto 0 0 0; padding:.5rem; text-align:center;
+                                    background:rgba(0,0,0,.65); color:#fff; font-weight:600; }
   .cv-acciones { display:flex; flex-wrap:wrap; gap:.6rem; margin-top:1rem; }
   .cv-acciones .boton-imprimir { width:auto; margin:0; flex:1; }
   .foto-actual { display:flex; align-items:center; gap:.7rem; margin-top:.4rem; }
@@ -43,6 +45,7 @@
 {% if error %}<div class="aviso aviso-bloqueo">{{ error }}</div>{% endif %}
 
 <form method="post" enctype="multipart/form-data" class="cv-editor" id="cv-form" action="{% if cv %}{% url 'curriculos:editar' cv.pk %}{% else %}{% url 'curriculos:nuevo' %}{% endif %}">{% csrf_token %}
+<input type="hidden" name="cv" value="{{ cv.pk|default:'' }}">
 <div class="cv-form">
   <fieldset id="panel-audios"><legend>Llenar desde audio o texto</legend>
     <div class="zona-audios" id="zona-audios" tabindex="0" role="button" aria-label="Arrastra o elige audios">
@@ -128,6 +131,7 @@
   <div class="cv-acciones">
     <button class="secundario" name="accion" value="guardar">Guardar</button>
     <button class="secundario" name="accion" value="descargar" {% if cv %}formaction="{% url 'curriculos:descargar' cv.pk %}"{% endif %}>Descargar PDF</button>
+    {% if cv %}<button class="secundario" id="descargar-word" formaction="{% url 'curriculos:descargar_word' cv.pk %}" hidden>Descargar Word</button>{% endif %}
     <button class="boton-imprimir" name="accion" value="enviar" data-cargando="Preparando el PDF…" {% if cv %}formaction="{% url 'curriculos:enviar' cv.pk %}"{% endif %}>Enviar a Imprimir</button>
   </div>
 </div>
@@ -145,12 +149,17 @@
     const quitar = form.querySelector("[name=quitar_foto]");
     datos.set("foto_url", quitar && quitar.checked ? "" : fotoUrl);
     const mia = ++ronda;
+    if (esWord()) papel.classList.add("cargando-word");
     try {
       const r = await fetch("{% url 'curriculos:vista' %}", {method: "POST", body: datos, headers: {"X-CSRFToken": csrf}});
-      if (r.ok && mia === ronda) iframe.srcdoc = await r.text();
+      if (r.ok && mia === ronda) { iframe.srcdoc = await r.text(); papel.classList.remove("cargando-word"); }
     } catch (e) { /* sin conexión con Printable: se intenta en el próximo cambio */ }
   }
-  const pronto = () => { clearTimeout(espera); espera = setTimeout(actualizar, 300); };
+  const esWord = () => (form.querySelector("[name=plantilla]:checked") || {}).value?.startsWith("word-");
+  const pronto = () => { clearTimeout(espera); espera = setTimeout(actualizar, esWord() ? 1500 : 300); };
+  function botonWord() { const b = document.getElementById("descargar-word"); if (b) b.hidden = !esWord(); }
+  form.addEventListener("change", e => { if (e.target.name === "plantilla") botonWord(); });
+  botonWord();
   form.addEventListener("input", pronto);
   form.addEventListener("change", e => {
     if (e.target.name === "foto" && e.target.files[0]) fotoUrl = URL.createObjectURL(e.target.files[0]);

@@ -11,6 +11,10 @@ urlpatterns = [
     path("<int:pk>/enviar/", views.enviar, name="enviar"),
     path("<int:pk>/descargar/", views.descargar, name="descargar"),
     path("audios/", views.audios_nuevo, name="audios_nuevo"),
+    path("<int:pk>/descargar-word/", views.descargar_word, name="descargar_word"),
+    path("plantillas/", views.plantillas, name="plantillas"),
+    path("plantillas/ejemplo.docx", views.plantilla_ejemplo, name="plantilla_ejemplo"),
+    path("plantillas/<int:pk>/borrar/", views.plantilla_borrar, name="plantilla_borrar"),
     path("<int:pk>/audios/", views.audios, name="audios"),
     path("<int:pk>/audios/<int:t>/quitar/", views.audio_quitar, name="audio_quitar"),
 ]

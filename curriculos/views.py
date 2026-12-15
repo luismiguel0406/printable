@@ -9,6 +9,7 @@ from django.http import FileResponse, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.html import escape
 from django.views.decorators.http import require_POST
 from PIL import Image, UnidentifiedImageError
 
@@ -17,8 +18,10 @@ from trabajos.conversion import ArchivoNoValido
 
 from . import datos as D
 from . import pdf
-from . import transcribir
-from .models import Curriculum, Transcripcion
+from config.permisos import solo_dueno
+
+from . import transcribir, word
+from .models import Curriculum, PlantillaWord, Transcripcion
 from .plantillas import PLANTILLAS, render as render_hoja
 
 FILAS_MINIMAS = {"experiencia": 2, "estudios": 2, "idiomas": 2, "referencias": 2}
@@ -32,9 +35,19 @@ def lista(request):
     return render(request, "curriculos/lista.html", {"cvs": cvs[:200], "q": q})
 
 
+def opciones_plantilla() -> dict:
+    return {**PLANTILLAS, **{p.clave: p.nombre for p in PlantillaWord.objects.all()}}
+
+
 def _plantilla(post) -> str:
     p = post.get("plantilla", "")
-    return p if p in PLANTILLAS else "clasica"
+    return p if p in opciones_plantilla() else "clasica"
+
+
+def _word(clave: str) -> PlantillaWord | None:
+    if not clave.startswith("word-"):
+        return None
+    return PlantillaWord.objects.filter(pk=clave[5:]).first() if clave[5:].isdigit() else None
 
 
 def _foto_valida(archivo) -> str | None:
@@ -86,7 +99,7 @@ def _editor(request, cv: Curriculum | None, error=None, status=200):
     if request.method == "POST":
         datos = D.limpiar(request.POST)
     return render(request, "curriculos/editor.html", {
-        "cv": cv, "d": datos, "filas": _filas(datos), "plantillas": PLANTILLAS,
+        "cv": cv, "d": datos, "filas": _filas(datos), "plantillas": opciones_plantilla(),
         "habilidades_texto": "\n".join(datos.get("habilidades") or []),
         **(_panel_contexto(cv) if cv else {}),
         "plantilla": _plantilla(request.POST) if request.method == "POST" else (cv.plantilla if cv else "clasica"),
@@ -123,13 +136,34 @@ def vista(request):
     foto = request.POST.get("foto_url", "")
     if not (foto.startswith("blob:") or foto.startswith("/media/curriculos/fotos/")):
         foto = ""
-    html = render_hoja(D.limpiar(request.POST), _plantilla(request.POST), foto_url=foto)
+    clave = _plantilla(request.POST)
+    if plantilla_word := _word(clave):
+        cv = Curriculum.objects.filter(pk=request.POST.get("cv") or 0).first()
+        try:
+            html = word.vista_png(Path(plantilla_word.archivo.path), D.limpiar(request.POST),
+                                  Path(cv.foto.path) if cv and cv.foto else None)
+        except word.ErrorPlantilla as e:
+            html = f'<p style="font:16px sans-serif;padding:2rem;color:#b3261e">{escape(str(e))}</p>'
+        return HttpResponse(html, content_type="text/html; charset=utf-8")
+    html = render_hoja(D.limpiar(request.POST), clave, foto_url=foto)
     return HttpResponse(html, content_type="text/html; charset=utf-8")
 
 
 def _pdf(cv: Curriculum) -> tuple[Path, int]:
     destino = Path(settings.MEDIA_ROOT) / "trabajos" / f"{timezone.localdate():%Y/%m}" / f"curriculum-{cv.pk}-{timezone.now():%H%M%S}.pdf"
     destino.parent.mkdir(parents=True, exist_ok=True)
+    if plantilla_word := _word(cv.plantilla):
+        try:
+            lleno = word.llenar(Path(plantilla_word.archivo.path), cv.datos, Path(cv.foto.path) if cv.foto else None,
+                                destino.with_suffix(".docx"))
+            hecho = word.a_pdf(lleno, destino.parent / f"{destino.stem}_pdf")
+        except word.ErrorPlantilla as e:
+            raise pdf.ErrorPDF(str(e)) from e
+        hecho.replace(destino)
+        import fitz
+
+        with fitz.open(destino) as doc:
+            return destino, doc.page_count
     foto = Path(cv.foto.path).as_uri() if cv.foto else ""
     paginas = pdf.html_a_pdf(render_hoja(cv.datos, cv.plantilla, foto_url=foto, para_pdf=True), destino)
     return destino, paginas
@@ -238,3 +272,118 @@ def audio_quitar(request, pk, t):
         item.archivo.delete(save=False)
     item.delete()
     return _panel(request, item.curriculum)
+
+
+# --- Plantillas propias en Word -------------------------------------------------
+DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+
+@require_POST
+def descargar_word(request, pk):
+    cv, error = _guardar(request, get_object_or_404(Curriculum, pk=pk))
+    plantilla_word = _word(cv.plantilla)
+    if error or not plantilla_word:
+        messages.error(request, error or "Elige una plantilla de Word para descargar el Word lleno.")
+        return redirect("curriculos:editar", cv.pk)
+    destino = Path(settings.MEDIA_ROOT) / "curriculos" / "word" / f"curriculum-{cv.pk}.docx"
+    try:
+        word.llenar(Path(plantilla_word.archivo.path), cv.datos, Path(cv.foto.path) if cv.foto else None, destino)
+    except word.ErrorPlantilla as e:
+        messages.error(request, str(e))
+        return redirect("curriculos:editar", cv.pk)
+    return FileResponse(open(destino, "rb"), as_attachment=True, filename=f"Currículum {cv.cliente}.docx", content_type=DOCX)
+
+
+@solo_dueno
+def plantillas(request):
+    error = None
+    if request.method == "POST":
+        nombre = " ".join((request.POST.get("nombre") or "").split())[:60]
+        archivo = request.FILES.get("archivo")
+        if not nombre or not archivo:
+            error = "Ponle un nombre y elige el archivo de Word (.docx)."
+        elif not archivo.name.lower().endswith(".docx") or archivo.size > 15 * 1024 * 1024:
+            error = "La plantilla debe ser un Word .docx de menos de 15 MB."
+        else:
+            p = PlantillaWord(nombre=nombre)
+            p.archivo.save(f"plantilla-{timezone.now():%Y%m%d%H%M%S}.docx", archivo, save=False)
+            try:
+                malas = word.validar(Path(p.archivo.path))
+            except word.ErrorPlantilla as e:
+                malas, error = None, str(e)
+            if malas:
+                error = "Estas marcas no existen: " + ", ".join(f"«{m}»" for m in malas) + ". Revisa cómo están escritas."
+            if error:
+                p.archivo.delete(save=False)
+            else:
+                p.save()
+                messages.success(request, f"Plantilla «{p.nombre}» agregada. Ya aparece en el editor de currículums.")
+                return redirect("curriculos:plantillas")
+    return render(request, "curriculos/plantillas.html", {
+        "plantillas": PlantillaWord.objects.all(), "error": error, "marcas": MARCAS}, status=200)
+
+
+MARCAS = [
+    ("{{ nombre }}", "Nombre completo"), ("{{ puesto }}", "Puesto que busca"), ("{{ telefono }}", "Teléfono"),
+    ("{{ correo }}", "Correo"), ("{{ direccion }}", "Dirección"), ("{{ nacimiento }}", "Fecha de nacimiento"),
+    ("{{ perfil }}", "Perfil"), ("{{ foto }}", "Foto (en un párrafo solo)"),
+    ("{%p for e in experiencia %} … {%p endfor %}", "Repite por cada trabajo: {{ e.puesto }}, {{ e.empresa }}, {{ e.fechas }}"),
+    ("{%p for l in e.logros %} … {%p endfor %}", "Logros de ese trabajo (dentro del anterior): {{ l }}"),
+    ("{%p for e in estudios %} … {%p endfor %}", "Repite por estudio: {{ e.titulo }}, {{ e.institucion }}, {{ e.fechas }}"),
+    ("{{ habilidades|join(', ') }}", "Habilidades separadas por coma"),
+    ("{%p for i in idiomas %} … {%p endfor %}", "Repite por idioma: {{ i.idioma }}, {{ i.nivel }}"),
+    ("{%p for r in referencias %} … {%p endfor %}", "Repite por referencia: {{ r.nombre }}, {{ r.empresa }}, {{ r.telefono }}"),
+]
+
+
+def plantilla_ejemplo(request):
+    import io
+
+    from docx import Document
+    from docx.shared import Pt
+
+    d = Document()
+    d.styles["Normal"].font.name = "Calibri"
+    d.styles["Normal"].font.size = Pt(11)
+    d.add_heading("{{ nombre }}", 0)
+    d.add_paragraph("{{ puesto }}")
+    d.add_paragraph("{{ telefono }} · {{ correo }} · {{ direccion }} · Nac. {{ nacimiento }}")
+    d.add_paragraph("{{ foto }}")
+    d.add_heading("Perfil", 1)
+    d.add_paragraph("{{ perfil }}")
+    d.add_heading("Experiencia", 1)
+    d.add_paragraph("{%p for e in experiencia %}")
+    d.add_paragraph("{{ e.puesto }} — {{ e.empresa }} ({{ e.fechas }})")
+    d.add_paragraph("{%p for l in e.logros %}")
+    d.add_paragraph("• {{ l }}")
+    d.add_paragraph("{%p endfor %}")
+    d.add_paragraph("{%p endfor %}")
+    d.add_heading("Estudios", 1)
+    d.add_paragraph("{%p for e in estudios %}")
+    d.add_paragraph("{{ e.titulo }} — {{ e.institucion }} ({{ e.fechas }})")
+    d.add_paragraph("{%p endfor %}")
+    d.add_heading("Habilidades", 1)
+    d.add_paragraph("{{ habilidades|join(', ') }}")
+    d.add_heading("Idiomas", 1)
+    d.add_paragraph("{%p for i in idiomas %}")
+    d.add_paragraph("{{ i.idioma }}: {{ i.nivel }}")
+    d.add_paragraph("{%p endfor %}")
+    d.add_heading("Referencias", 1)
+    d.add_paragraph("{%p for r in referencias %}")
+    d.add_paragraph("{{ r.nombre }} — {{ r.empresa }}, {{ r.telefono }}")
+    d.add_paragraph("{%p endfor %}")
+    b = io.BytesIO()
+    d.save(b)
+    b.seek(0)
+    return FileResponse(b, as_attachment=True, filename="Plantilla de ejemplo.docx", content_type=DOCX)
+
+
+@solo_dueno
+@require_POST
+def plantilla_borrar(request, pk):
+    p = get_object_or_404(PlantillaWord, pk=pk)
+    Curriculum.objects.filter(plantilla=p.clave).update(plantilla="clasica")
+    p.archivo.delete(save=False)
+    p.delete()
+    messages.info(request, f"Plantilla «{p.nombre}» borrada.")
+    return redirect("curriculos:plantillas")

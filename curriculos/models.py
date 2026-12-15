@@ -24,6 +24,9 @@ class Curriculum(models.Model):
     def get_plantilla_display(self):
         from .plantillas import PLANTILLAS
 
+        if self.plantilla.startswith("word-"):
+            p = PlantillaWord.objects.filter(pk=self.plantilla[5:]).first() if self.plantilla[5:].isdigit() else None
+            return f"{p.nombre} (Word)" if p else "Clásica"
         return PLANTILLAS.get(self.plantilla, self.plantilla)
 
     def __str__(self):
@@ -47,3 +50,18 @@ class Transcripcion(models.Model):
 
     class Meta:
         ordering = ["orden", "pk"]
+
+
+class PlantillaWord(models.Model):
+    """Plantilla propia del dueño: un .docx con marcas {{ nombre }}, {%p for e in experiencia %}…"""
+
+    nombre = models.CharField(max_length=60)
+    archivo = models.FileField(upload_to="curriculos/plantillas/")
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["pk"]
+
+    @property
+    def clave(self) -> str:
+        return f"word-{self.pk}"
