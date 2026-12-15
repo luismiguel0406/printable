@@ -57,7 +57,7 @@ $global:LASTEXITCODE = 0
 
 Write-Host "== Comprobando el Python incluido"
 $Py = "$Destino\python\python.exe"
-& $Py -c "import django, pymupdf, PIL, waitress, win32print, win32api, pystray, faster_whisper; print('librerías ok')"
+& $Py -c "import django, pymupdf, PIL, waitress, win32print, win32api, pystray, faster_whisper, docxtpl; print('librerías ok')"
 if ($LASTEXITCODE -ne 0) { throw "El Python incluido no carga las librerías" }
 & $Py -c "import numpy; from faster_whisper import WhisperModel; m = WhisperModel(r'$Modelo', device='cpu', compute_type='int8'); s, _ = m.transcribe(numpy.zeros(16000, dtype='float32'), language='es'); list(s); print('voz ok')"
 if ($LASTEXITCODE -ne 0) { throw "El reconocedor de voz no arranca con el Python incluido" }
