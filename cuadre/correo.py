@@ -20,7 +20,8 @@ MAX_DIAS_ATRASADOS = 3
 DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
          "noviembre", "diciembre"]
-NOMBRES = {"impresiones": "Impresiones", "copias": "Copias", "papeleria": "Papelería", "consolas": "Consolas"}
+NOMBRES = {"impresiones": "Impresiones", "copias": "Copias", "papeleria": "Papelería", "consolas": "Consolas",
+           "monedas": "Monedas de juegos"}
 
 
 def fecha_larga(d) -> str:
@@ -53,6 +54,7 @@ def _por_categoria(dia) -> dict:
 def armar(dia) -> dict:
     from auditoria.models import ImpresionFuera
     from consolas.models import Alquiler, LogroDado
+    from monedas.models import VentaMoneda
     from papeleria.models import Venta
     from trabajos.models import VentaCopia
 
@@ -62,15 +64,18 @@ def armar(dia) -> dict:
     semana = sum(_por_categoria(dia - timedelta(days=7)).values(), Decimal("0"))
     alquileres = Alquiler.objects.exclude(estado="cancelado").filter(inicio__gte=ini, inicio__lt=fin)
     consolas = alquileres.aggregate(m=Sum("minutos"), g=Sum("minutos_gratis"))
+    recargas = VentaMoneda.objects.filter(anulada=False, fecha__gte=ini, fecha__lt=fin).aggregate(t=Sum("total"), c=Sum("costo"))
     return {
         "dia": dia, "fecha": fecha_larga(dia), "categorias": categorias, "total": total,
         "semana_pasada": semana, "cambio": round((total - semana) * 100 / semana) if semana else None,
         "horas_consola": horas(consolas["m"]), "horas_gratis": horas(consolas["g"]) if consolas["g"] else "",
         "alquileres": alquileres.count(),
+        "ganancia_monedas": (recargas["t"] or Decimal("0")) - (recargas["c"] or Decimal("0")) if recargas["t"] else None,
         "fuera": ImpresionFuera.objects.filter(fecha__gte=ini, fecha__lt=fin).count(),
         "logros_anulados": LogroDado.objects.filter(anulado=True, fecha__gte=ini, fecha__lt=fin).count(),
         "ventas_anuladas": Venta.objects.filter(anulada=True, fecha__gte=ini, fecha__lt=fin).count()
-                           + VentaCopia.objects.filter(anulada=True, fecha__gte=ini, fecha__lt=fin).count(),
+                           + VentaCopia.objects.filter(anulada=True, fecha__gte=ini, fecha__lt=fin).count()
+                           + VentaMoneda.objects.filter(anulada=True, fecha__gte=ini, fecha__lt=fin).count(),
     }
 
 
@@ -82,13 +87,15 @@ def componer(d: dict) -> tuple[str, str, str]:
         lineas.append(f"Mismo día la semana pasada: {plata(d['semana_pasada'])} ({d['cambio']:+d}%)")
     lineas.append(f"Consolas: {d['alquileres']} alquiler(es), {d['horas_consola']}"
                   + (f" ({d['horas_gratis']} gratis)" if d["horas_gratis"] else ""))
+    if d.get("ganancia_monedas") is not None:
+        lineas.append(f"Ganancia en monedas: {plata(d['ganancia_monedas'])}")
     alertas = _alertas(d)
     if alertas:
         lineas += ["", "Para revisar:", *[f"- {a}" for a in alertas]]
     texto = "\n".join(lineas)
     html = render_to_string("cuadre/correo.html", {**d, "alertas": alertas,
                                                   "filas": [(n, plata(v)) for n, v in d["categorias"].items()],
-                                                  "total_txt": plata(d["total"]), "semana_txt": plata(d["semana_pasada"])})
+                                                  "total_txt": plata(d["total"]), "ganancia_monedas_txt": plata(d["ganancia_monedas"]) if d.get("ganancia_monedas") is not None else "", "semana_txt": plata(d["semana_pasada"])})
     return asunto, texto, html
 
 

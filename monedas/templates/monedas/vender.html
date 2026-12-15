@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block titulo %}Monedas de juegos{% endblock %}
+{% block estilos %}
+<style>
+  .paquetes { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:.6rem; margin:.75rem 0 1rem; }
+  .paquete { position:relative; cursor:pointer; }
+  .paquete[hidden] { display:none; }
+  .paquete input { position:absolute; opacity:0; }
+  .paquete span { display:block; padding:.75rem .9rem; border:1px solid var(--borde); border-radius:var(--radio-control);
+                  background:var(--superficie-alta); }
+  .paquete span { display:grid; grid-template-columns:auto 1fr; column-gap:.65rem; align-items:center; }
+  .paquete b { display:block; font-size:1.05rem; white-space:nowrap; }
+  .paquete small { grid-column:2; }
+  .icono-moneda { width:2rem; height:2rem; grid-row:span 2; }
+  .paquete small { color:var(--texto-suave); }
+  .paquete input:checked + span { border:2px solid var(--cian); padding:calc(.75rem - 1px) calc(.9rem - 1px); }
+  .paquete input:focus-visible + span { outline:2px solid var(--texto); outline-offset:2px; }
+  .cobrar { display:flex; justify-content:space-between; align-items:baseline; padding:.6rem .8rem; margin:.6rem 0;
+              border-radius:var(--radio-control); border:1px solid var(--borde); }
+  .cobrar b { font-size:1.35rem; }
+  .campo-moneda { margin-bottom:.7rem; }
+  .campo-moneda input { width:100%; }
+  .pista { color:var(--texto-suave); font-size:.85rem; margin:.2rem 0 0; }
+</style>
+{% endblock %}
+{% block contenido %}
+<div class="fila" style="justify-content:space-between;align-items:center">
+  <h1 style="margin:0">Monedas de juegos</h1>
+  {% if user.is_superuser %}<a class="boton" style="background:var(--superficie-alta);color:var(--texto);border:1px solid var(--borde)" href="{% url 'monedas:paquetes' %}">Paquetes y precios</a>{% endif %}
+</div>
+{% if form.errors %}<div class="aviso aviso-bloqueo">{% for campo in form %}{% for e in campo.errors %}{{ e }} {% endfor %}{% endfor %}{{ form.non_field_errors|join:" " }}</div>{% endif %}
+
+<form method="post" id="venta-moneda" class="imprimir-rejilla" style="margin-top:1rem">{% csrf_token %}
+  <div>
+    <div class="segmentos" role="radiogroup" aria-label="Juego">
+      {% for clave, nombre in juegos %}
+      <label><input type="radio" name="_juego" value="{{ clave }}" {% if forloop.first %}checked{% endif %}><span>{{ nombre }}</span></label>
+      {% endfor %}
+    </div>
+    <div class="paquetes" id="paquetes">
+      {% for p in paquetes %}
+      <label class="paquete" data-juego="{{ p.juego }}">
+        <input type="radio" name="paquete" value="{{ p.pk }}" data-precio="{{ p.precio|stringformat:'s' }}"
+               {% if form.cleaned_data.paquete.pk == p.pk or form.data.paquete == p.pk|stringformat:'s' %}checked{% endif %}>
+        <span>{% if p.juego == "freefire" %}<svg class="icono-moneda diamante" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12L22 9l-10 12L2 9z" fill="#4fd1ff" stroke="#1b8fc9" stroke-width="1.2" stroke-linejoin="round"/><path d="M2 9h20M8.5 3.5 7 9l5 12 5-12-1.5-5.5" fill="none" stroke="#1b8fc9" stroke-width="1" stroke-linejoin="round"/><path d="M7 9l1.5-5.5h7L17 9z" fill="#b8efff" opacity=".7"/></svg>{% else %}<svg class="icono-moneda robux" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#3fbf6f" stroke="#1f7a43" stroke-width="1.4"/><circle cx="12" cy="12" r="6.8" fill="none" stroke="#a6f0c2" stroke-width="1"/><text x="12" y="15.6" text-anchor="middle" font-size="9.5" font-weight="800" font-family="Arial, sans-serif" fill="#ffffff">R$</text></svg>{% endif %}<b>{{ p.nombre }}</b><small>RD$ {{ p.precio|floatformat:2 }}</small></span>
+      </label>
+      {% empty %}
+      <p>No hay paquetes todavía.{% if user.is_superuser %} <a href="{% url 'monedas:paquetes' %}">Agrega tus paquetes y precios</a>.{% else %} Pídele al dueño que los agregue.{% endif %}</p>
+      {% endfor %}
+    </div>
+    <p id="sin-paquetes" class="pista" hidden>Este juego no tiene paquetes todavía.</p>
+  </div>
+
+  <aside class="panel-precio">
+    <div class="tarjeta">
+      <div class="campo-moneda">
+        <label for="id_jugador" id="etiqueta-jugador">ID del jugador</label>
+        <input name="jugador" id="id_jugador" maxlength="60" autocomplete="off" value="{{ form.data.jugador|default:'' }}" required>
+        <p class="pista" id="pista-juego">Se recarga en PagoStore.</p>
+      </div>
+      <div class="cobrar"><span>Cobrar</span><b id="cobro">RD$ 0.00</b></div>
+      <div class="campo-moneda">
+        <label for="id_referencia">Referencia <small>(opcional, ej. nº de PayPal)</small></label>
+        <input name="referencia" id="id_referencia" maxlength="60" autocomplete="off" value="{{ form.data.referencia|default:'' }}">
+      </div>
+      <button class="boton-imprimir" id="registrar">Registrar venta</button>
+    </div>
+  </aside>
+</form>
+
+<div style="margin-top:1.5rem">{% include "_resumen_dia.html" %}</div>
+
+<h2>Recargas de hoy <small>RD$ {{ total_hoy|floatformat:2 }}</small></h2>
+{% include "monedas/_tabla.html" with ventas=ventas vacio="Todavía no hay recargas hoy." %}
+
+<h2 style="margin-top:1.5rem">Buscar recargas de un jugador</h2>
+<form method="get" class="fila" style="gap:.6rem;align-items:center">
+  <input type="search" name="q" value="{{ q }}" placeholder="ID de Free Fire o usuario de Roblox" aria-label="ID o usuario" style="flex:1;max-width:28rem">
+  <button class="secundario">Buscar</button>
+</form>
+{% if buscadas is not None %}
+<p><small>Últimas recargas que coinciden con «{{ q }}»:</small></p>
+{% include "monedas/_tabla.html" with ventas=buscadas vacio="Ninguna recarga coincide." con_fecha=True %}
+{% endif %}
+
+<script>
+(function () {
+  const pistas = {freefire: ["ID del jugador", "Se recarga en PagoStore."],
+                  roblox: ["Usuario de Roblox", "Se compra en la cuenta del cliente con tu PayPal."]};
+  const juegos = [...document.querySelectorAll('input[name="_juego"]')];
+  const paquetes = [...document.querySelectorAll(".paquete")];
+  const cobro = document.getElementById("cobro");
+  const dinero = n => "RD$ " + n.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const elegido = () => document.querySelector('input[name="paquete"]:checked');
+  function calcular() {
+    const p = elegido();
+    cobro.textContent = dinero(p ? parseFloat(p.dataset.precio) : 0);
+  }
+  function mostrarJuego(j, limpiar) {
+    let visibles = 0;
+    paquetes.forEach(l => { l.hidden = l.dataset.juego !== j; if (!l.hidden) visibles++;
+      if (l.hidden && limpiar) l.querySelector("input").checked = false; });
+    document.getElementById("sin-paquetes").hidden = visibles > 0 || !paquetes.length;
+    document.getElementById("etiqueta-jugador").textContent = pistas[j][0];
+    document.getElementById("pista-juego").textContent = pistas[j][1];
+    calcular();
+  }
+  juegos.forEach(r => r.addEventListener("change", () => mostrarJuego(r.value, true)));
+  paquetes.forEach(l => l.querySelector("input").addEventListener("change", calcular));
+  const previo = elegido();
+  if (previo) { const j = previo.closest(".paquete").dataset.juego; juegos.forEach(r => r.checked = r.value === j); mostrarJuego(j, false); }
+  else mostrarJuego(juegos[0].value, false);
+  document.getElementById("venta-moneda").addEventListener("submit", e => {
+    if (!elegido()) { e.preventDefault(); alertaPaquete(); return; }
+    document.getElementById("registrar").disabled = true;
+  });
+  function alertaPaquete() { const p = document.getElementById("paquetes"); p.style.outline = "2px solid var(--magenta)"; setTimeout(() => p.style.outline = "", 1500); }
+})();
+</script>
+{% endblock %}

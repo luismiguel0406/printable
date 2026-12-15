@@ -213,12 +213,35 @@ def _auditoria() -> dict:
     }
 
 
+def _alquileres() -> list:
+    """Últimos alquileres de consolas con sus jugadores y el tiempo legible."""
+    from consolas.models import Alquiler
+    from consolas.servicios import jugadores_de
+    from cuadre.correo import horas
+
+    qs = Alquiler.objects.select_related("consola", "cliente", "usuario").prefetch_related("jugadores")[:200]
+    return [{"a": a, "tiempo": horas(a.minutos), "gratis": horas(a.minutos_gratis) if a.minutos_gratis else "",
+             "jugadores": ", ".join(j.nombre for j in jugadores_de(a))} for a in qs]
+
+
+def _monedas(request) -> dict:
+    """Recargas de juegos con costo y ganancia: solo las ve el dueño."""
+    if not request.user.is_superuser:
+        return {}
+    from monedas.models import VentaMoneda
+
+    recargas = list(VentaMoneda.objects.select_related("usuario")[:200])
+    validas = [v for v in recargas if not v.anulada]
+    return {"recargas": recargas, "recargas_total": sum((v.total for v in validas), Decimal("0")),
+            "recargas_ganancia": sum((v.ganancia for v in validas), Decimal("0"))}
+
+
 def historial(request):
     return render(
         request,
         "trabajos/historial.html",
         {"trabajos": Trabajo.objects.all()[:200], "bloqueos": Bloqueo.objects.filter(tipo="bloqueo")[:100],
-         "resumen": resumen_del_dia(), **_auditoria()},
+         "resumen": resumen_del_dia(), **_auditoria(), **_monedas(request), "alquileres": _alquileres()},
     )
 
 
@@ -275,7 +298,7 @@ def por_dia(request):
         desde, hasta, titulo, mes = hoy - timedelta(days=30), hoy, None, ""
     dias = resumen_por_dia(desde, hasta)
     suma = Resumen(*(sum((getattr(r, k) for _, r in dias), Decimal("0"))
-                     for k in ("impresiones", "copias", "papeleria", "consolas")))
+                     for k in ("impresiones", "copias", "papeleria", "consolas", "monedas")))
     meses = []
     d = hoy.replace(day=1)
     for _ in range(12):

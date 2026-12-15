@@ -504,6 +504,29 @@
                border-radius:50%; animation:girar-spinner .7s linear infinite; vertical-align:-.15em; margin-right:.45em; }
     @keyframes girar-spinner { to { transform:rotate(360deg); } }
     button.cargando { opacity:.8; cursor:progress; }
+    /* Confirmar antes de imprimir */
+    .confirmar-impresion { width:min(420px, 92vw); padding:1.4rem 1.5rem; border:1px solid var(--borde); border-radius:var(--radio, 14px);
+                           background:var(--superficie); color:var(--texto); }
+    .confirmar-impresion::backdrop { background:rgba(4,6,12,.7); backdrop-filter:blur(2px); }
+    .confirmar-impresion h2 { margin:0 0 .3rem; }
+    .confirmar-archivo { margin:0 0 .9rem; font-weight:700; overflow-wrap:anywhere; }
+    .confirmar-impresion dl { display:grid; grid-template-columns:auto 1fr; gap:.35rem .9rem; margin:0 0 1rem; }
+    .confirmar-impresion dt { color:var(--texto-suave); }
+    .confirmar-impresion dd { margin:0; }
+    .confirmar-total { font-size:1.8rem; font-weight:800; margin-bottom:1rem; }
+    .confirmar-botones { justify-content:flex-end; gap:.6rem; }
+    .confirmar-botones .boton-imprimir { width:auto; margin:0; padding-inline:1.4rem; }
+    /* Varias imágenes en hojas: mientras se rearman las hojas */
+    .vista-hojas { position:relative; }
+    .hojas-previas figure.hoja-cargando img { opacity:.25; }
+    .hojas-previas figure.hoja-cargando { position:relative; }
+    .hojas-previas figure.hoja-cargando::after { content:""; position:absolute; left:50%; top:40%; width:1.6rem; height:1.6rem; margin:-.8rem;
+                                               border:3px solid var(--cian); border-right-color:transparent; border-radius:50%;
+                                               animation:girar-spinner .7s linear infinite; }
+    #reorganizando { position:absolute; inset:0; z-index:5; display:flex; align-items:center; justify-content:center; gap:.3rem;
+                     border-radius:inherit; background:color-mix(in srgb, var(--fondo, #0d1117) 55%, transparent); font-weight:700;
+                     opacity:0; pointer-events:none; transition:opacity .15s; }
+    #reorganizando.activo { opacity:1; }
     .capa-cargando { position:absolute; inset:0; z-index:5; display:flex; align-items:flex-start; justify-content:center; gap:.2rem; padding-top:6.5rem;
                      border-radius:inherit; background:color-mix(in srgb, var(--fondo, #0d1117) 72%, transparent);
                      font-weight:600; pointer-events:none; }
@@ -542,6 +565,7 @@
       <a href="/copias/"{% if r|slice:":8" == "/copias/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="1.5"/><path d="M16 8V4.5A1.5 1.5 0 0 0 14.5 3h-9A1.5 1.5 0 0 0 4 4.5v11A1.5 1.5 0 0 0 5.5 17H8"/></svg>Copias</a>
       <a href="/escanear/"{% if r|slice:":10" == "/escanear/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="12" width="18" height="8" rx="1.5"/><path d="M5 12l1.5-6h11L19 12"/><path d="M3 15.5h18"/><circle cx="17" cy="17.8" r=".7" fill="currentColor"/></svg>Escanear</a>
       <a href="/papeleria/"{% if r|slice:":11" == "/papeleria/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5l4 4L9 19H5v-4z"/><path d="M13 7l4 4"/></svg>Papelería</a>
+      <a href="/monedas/"{% if r|slice:":9" == "/monedas/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 4.5v9L12 21l-7-4.5v-9z"/><path d="M12 8l3.5 2.2v3.6L12 16l-3.5-2.2v-3.6z"/></svg>Monedas</a>
       <a href="/consolas/"{% if r|slice:":10" == "/consolas/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10a4 4 0 0 1 4 4v1.5a3.5 3.5 0 0 1-6.3 2.1L14 15h-4l-.7.6A3.5 3.5 0 0 1 3 13.5V12a4 4 0 0 1 4-4z"/><path d="M8 11v3M6.5 12.5h3"/><circle cx="15.5" cy="11.5" r=".7" fill="currentColor"/><circle cx="17.5" cy="13.5" r=".7" fill="currentColor"/></svg>Consolas</a>
       <a href="/historial/"{% if r == "/historial/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 3v4h4"/><path d="M12 8v4l3 2"/></svg>Historial</a>
       <a href="/tarifas/"{% if r == "/tarifas/" %} aria-current="page"{% endif %}><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/></svg>Tarifas</a>

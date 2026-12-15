@@ -145,7 +145,7 @@ def test_menu_sin_calibracion(client):
 def test_menu_lateral_con_iconos(client):
     html = client.get("/").content.decode()
     nav = html[html.index("<nav"):html.index("</nav>")]
-    assert nav.count('class="icono"') == nav.count("<a ") == 9
+    assert nav.count('class="icono"') == nav.count("<a ") == 10
 
 
 def test_consolas_tiene_vista_grande(client):
