@@ -174,3 +174,17 @@ def test_pdf_real_una_hoja_carta(tmp_path, plantilla):
     assert n == 1 and doc.page_count == 1
     assert (round(doc[0].rect.width), round(doc[0].rect.height)) == (612, 792)
     assert "María Fernanda Reyes" in doc[0].get_text()
+
+
+def test_editor_rellena_logros_y_habilidades_sin_restos_de_plantilla(cliente_empleado):
+    cliente_empleado.post(reverse("curriculos:nuevo"), POST)
+    cv = Curriculum.objects.get()
+    html = cliente_empleado.get(reverse("curriculos:editar", args=[cv.pk])).content.decode()
+    assert "{{" not in html and "{%" not in html and "logros|join" not in html
+    assert ">Cuadre diario\nEntrené cajeras</textarea>" in html
+    assert ">Excel\nWord\nCaja</textarea>" in html
+    # guardar sin tocar nada no inventa experiencias nuevas
+    datos = {k: v for k, v in POST.items()}
+    cliente_empleado.post(reverse("curriculos:editar", args=[cv.pk]), datos)
+    cv.refresh_from_db()
+    assert len(cv.datos["experiencia"]) == 2

@@ -72,7 +72,10 @@ def _filas(datos: dict) -> dict:
     """Las listas con al menos un par de filas vacías para escribir."""
     filas = {}
     for lista, minimo in FILAS_MINIMAS.items():
-        actuales = list(datos.get(lista) or [])
+        actuales = [dict(f) for f in datos.get(lista) or []]
+        for f in actuales:
+            if "logros" in f:
+                f["logros_texto"] = "\n".join(f["logros"])
         filas[lista] = actuales + [{}] * max(minimo - len(actuales), 1)
     return filas
 
@@ -83,6 +86,7 @@ def _editor(request, cv: Curriculum | None, error=None, status=200):
         datos = D.limpiar(request.POST)
     return render(request, "curriculos/editor.html", {
         "cv": cv, "d": datos, "filas": _filas(datos), "plantillas": PLANTILLAS,
+        "habilidades_texto": "\n".join(datos.get("habilidades") or []),
         "plantilla": _plantilla(request.POST) if request.method == "POST" else (cv.plantilla if cv else "clasica"),
         "error": error,
     }, status=status)

@@ -49,8 +49,7 @@
       <div class="rejilla2"><div><label>Puesto</label><input name="exp-{{ forloop.counter0 }}-puesto" value="{{ e.puesto }}" maxlength="80"></div>
       <div><label>Empresa</label><input name="exp-{{ forloop.counter0 }}-empresa" value="{{ e.empresa }}" maxlength="80"></div></div>
       <label>Fechas (ej. 2020 – 2023)</label><input name="exp-{{ forloop.counter0 }}-fechas" value="{{ e.fechas }}" maxlength="40">
-      <label>Logros o tareas (uno por línea)</label><textarea name="exp-{{ forloop.counter0 }}-logros" maxlength="900">{{ e.logros|join:"
-" }}</textarea></div>{% endfor %}
+      <label>Logros o tareas (uno por línea)</label><textarea name="exp-{{ forloop.counter0 }}-logros" maxlength="900">{{ e.logros_texto }}</textarea></div>{% endfor %}
     <template><div class="cv-fila"><button type="button" class="secundario quitar-fila" aria-label="Quitar">×</button>
       <div class="rejilla2"><div><label>Puesto</label><input name="exp-__i__-puesto" maxlength="80"></div><div><label>Empresa</label><input name="exp-__i__-empresa" maxlength="80"></div></div>
       <label>Fechas (ej. 2020 – 2023)</label><input name="exp-__i__-fechas" maxlength="40">
@@ -70,8 +69,7 @@
   </fieldset>
 
   <fieldset><legend>Habilidades</legend>
-    <label for="f-hab">Una por línea o separadas por coma</label><textarea id="f-hab" name="habilidades">{{ d.habilidades|join:"
-" }}</textarea>
+    <label for="f-hab">Una por línea o separadas por coma</label><textarea id="f-hab" name="habilidades">{{ habilidades_texto }}</textarea>
   </fieldset>
 
   <fieldset data-lista="idi"><legend>Idiomas</legend>
