@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block titulo %}{% if cv %}Currículum de {{ cv.cliente }}{% else %}Nuevo currículum{% endif %}{% endblock %}
+{% block estilos %}
+<style>
+  .cv-editor { display:grid; grid-template-columns:minmax(25rem, 1fr) minmax(22rem, 1.05fr); gap:1.5rem; align-items:start; }
+  .cv-form fieldset { border:1px solid var(--borde); border-radius:var(--radio-control); padding:.8rem 1rem 1rem; margin:0 0 1rem; background:var(--superficie); }
+  .cv-form legend { font-weight:700; padding:0 .4rem; }
+  .cv-form label { display:block; font-size:.85rem; color:var(--texto-suave); margin:.45rem 0 .15rem; }
+  .cv-form input, .cv-form textarea { width:100%; box-sizing:border-box; }
+  .cv-form textarea { min-height:4.2rem; resize:vertical; }
+  .rejilla2 { display:grid; grid-template-columns:1fr 1fr; gap:0 .7rem; }
+  .cv-fila { position:relative; border-top:1px dashed var(--borde); padding-top:.4rem; margin-top:.6rem; }
+  .cv-fila:first-of-type { border-top:0; margin-top:0; }
+  .quitar-fila { position:absolute; right:0; top:.3rem; padding:.1rem .55rem; }
+  .agregar-fila { margin-top:.7rem; }
+  .cv-vista { position:sticky; top:1rem; }
+  .cv-papel { position:relative; width:100%; aspect-ratio:816/1056; background:#fff; border-radius:6px; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,.35); }
+  .cv-papel iframe { position:absolute; left:0; top:0; width:816px; height:1056px; border:0; transform-origin:0 0; }
+  .cv-acciones { display:flex; flex-wrap:wrap; gap:.6rem; margin-top:1rem; }
+  .cv-acciones .boton-imprimir { width:auto; margin:0; flex:1; }
+  .foto-actual { display:flex; align-items:center; gap:.7rem; margin-top:.4rem; }
+  .foto-actual img { width:3.2rem; height:3.2rem; object-fit:cover; border-radius:50%; }
+  @media (max-width: 1100px) { .cv-editor { grid-template-columns:1fr; } .cv-vista { position:static; } }
+</style>
+{% endblock %}
+{% block contenido %}
+<a class="volver" href="{% url 'curriculos:lista' %}">← Currículums</a>
+<h1 style="margin-top:.3rem">{% if cv %}Currículum de {{ cv.cliente }}{% else %}Nuevo currículum{% endif %}</h1>
+{% if error %}<div class="aviso aviso-bloqueo">{{ error }}</div>{% endif %}
+
+<form method="post" enctype="multipart/form-data" class="cv-editor" id="cv-form" action="{% if cv %}{% url 'curriculos:editar' cv.pk %}{% else %}{% url 'curriculos:nuevo' %}{% endif %}">{% csrf_token %}
+<div class="cv-form">
+  <fieldset><legend>Datos personales</legend>
+    <label for="f-nombre">Nombre completo</label><input id="f-nombre" name="nombre" value="{{ d.nombre }}" maxlength="80" required autocomplete="off">
+    <label for="f-puesto">Puesto que busca</label><input id="f-puesto" name="puesto" value="{{ d.puesto }}" maxlength="80" autocomplete="off">
+    <div class="rejilla2">
+      <div><label for="f-telefono">Teléfono</label><input id="f-telefono" name="telefono" value="{{ d.telefono }}" maxlength="40" autocomplete="off"></div>
+      <div><label for="f-correo">Correo</label><input id="f-correo" name="correo" value="{{ d.correo }}" maxlength="80" autocomplete="off"></div>
+      <div><label for="f-direccion">Dirección</label><input id="f-direccion" name="direccion" value="{{ d.direccion }}" maxlength="120" autocomplete="off"></div>
+      <div><label for="f-nacimiento">Fecha de nacimiento</label><input id="f-nacimiento" name="nacimiento" value="{{ d.nacimiento }}" maxlength="30" autocomplete="off"></div>
+    </div>
+    <label for="f-foto">Foto (opcional)</label><input type="file" id="f-foto" name="foto" accept="image/jpeg,image/png">
+    {% if cv.foto %}<div class="foto-actual"><img src="{{ cv.foto.url }}" alt="Foto actual"><label style="margin:0"><input type="checkbox" name="quitar_foto" value="1" style="width:auto"> Quitar foto</label></div>{% endif %}
+    <label for="f-perfil">Perfil (2 o 3 líneas sobre la persona)</label><textarea id="f-perfil" name="perfil" maxlength="900">{{ d.perfil }}</textarea>
+  </fieldset>
+
+  <fieldset data-lista="exp"><legend>Experiencia laboral</legend>
+    {% for e in filas.experiencia %}<div class="cv-fila"><button type="button" class="secundario quitar-fila" aria-label="Quitar">×</button>
+      <div class="rejilla2"><div><label>Puesto</label><input name="exp-{{ forloop.counter0 }}-puesto" value="{{ e.puesto }}" maxlength="80"></div>
+      <div><label>Empresa</label><input name="exp-{{ forloop.counter0 }}-empresa" value="{{ e.empresa }}" maxlength="80"></div></div>
+      <label>Fechas (ej. 2020 – 2023)</label><input name="exp-{{ forloop.counter0 }}-fechas" value="{{ e.fechas }}" maxlength="40">
+      <label>Logros o tareas (uno por línea)</label><textarea name="exp-{{ forloop.counter0 }}-logros" maxlength="900">{{ e.logros|join:"
+" }}</textarea></div>{% endfor %}
+    <template><div class="cv-fila"><button type="button" class="secundario quitar-fila" aria-label="Quitar">×</button>
+      <div class="rejilla2"><div><label>Puesto</label><input name="exp-__i__-puesto" maxlength="80"></div><div><label>Empresa</label><input name="exp-__i__-empresa" maxlength="80"></div></div>
+      <label>Fechas (ej. 2020 – 2023)</label><input name="exp-__i__-fechas" maxlength="40">
+      <label>Logros o tareas (uno por línea)</label><textarea name="exp-__i__-logros" maxlength="900"></textarea></div></template>
+    <button type="button" class="secundario agregar-fila">+ Agregar trabajo</button>
+  </fieldset>
+
+  <fieldset data-lista="est"><legend>Estudios</legend>
+    {% for e in filas.estudios %}<div class="cv-fila"><button type="button" class="secundario quitar-fila" aria-label="Quitar">×</button>
+      <label>Título o grado</label><input name="est-{{ forloop.counter0 }}-titulo" value="{{ e.titulo }}" maxlength="120">
+      <div class="rejilla2"><div><label>Institución</label><input name="est-{{ forloop.counter0 }}-institucion" value="{{ e.institucion }}" maxlength="100"></div>
+      <div><label>Fechas</label><input name="est-{{ forloop.counter0 }}-fechas" value="{{ e.fechas }}" maxlength="40"></div></div></div>{% endfor %}
+    <template><div class="cv-fila"><button type="button" class="secundario quitar-fila" aria-label="Quitar">×</button>
+      <label>Título o grado</label><input name="est-__i__-titulo" maxlength="120">
+      <div class="rejilla2"><div><label>Institución</label><input name="est-__i__-institucion" maxlength="100"></div><div><label>Fechas</label><input name="est-__i__-fechas" maxlength="40"></div></div></div></template>
+    <button type="button" class="secundario agregar-fila">+ Agregar estudio</button>
+  </fieldset>
+
+  <fieldset><legend>Habilidades</legend>
+    <label for="f-hab">Una por línea o separadas por coma</label><textarea id="f-hab" name="habilidades">{{ d.habilidades|join:"
+" }}</textarea>
+  </fieldset>
+
+  <fieldset data-lista="idi"><legend>Idiomas</legend>
+    {% for i in filas.idiomas %}<div class="cv-fila rejilla2"><button type="button" class="secundario quitar-fila" aria-label="Quitar">×</button>
+      <div><label>Idioma</label><input name="idi-{{ forloop.counter0 }}-idioma" value="{{ i.idioma }}" maxlength="40"></div>
+      <div><label>Nivel</label><input name="idi-{{ forloop.counter0 }}-nivel" value="{{ i.nivel }}" maxlength="40" placeholder="Nativo, Básico…"></div></div>{% endfor %}
+    <template><div class="cv-fila rejilla2"><button type="button" class="secundario quitar-fila" aria-label="Quitar">×</button>
+      <div><label>Idioma</label><input name="idi-__i__-idioma" maxlength="40"></div><div><label>Nivel</label><input name="idi-__i__-nivel" maxlength="40" placeholder="Nativo, Básico…"></div></div></template>
+    <button type="button" class="secundario agregar-fila">+ Agregar idioma</button>
+  </fieldset>
+
+  <fieldset data-lista="ref"><legend>Referencias</legend>
+    {% for r in filas.referencias %}<div class="cv-fila"><button type="button" class="secundario quitar-fila" aria-label="Quitar">×</button>
+      <label>Nombre</label><input name="ref-{{ forloop.counter0 }}-nombre" value="{{ r.nombre }}" maxlength="80">
+      <div class="rejilla2"><div><label>Empresa</label><input name="ref-{{ forloop.counter0 }}-empresa" value="{{ r.empresa }}" maxlength="80"></div>
+      <div><label>Teléfono</label><input name="ref-{{ forloop.counter0 }}-telefono" value="{{ r.telefono }}" maxlength="40"></div></div></div>{% endfor %}
+    <template><div class="cv-fila"><button type="button" class="secundario quitar-fila" aria-label="Quitar">×</button>
+      <label>Nombre</label><input name="ref-__i__-nombre" maxlength="80">
+      <div class="rejilla2"><div><label>Empresa</label><input name="ref-__i__-empresa" maxlength="80"></div><div><label>Teléfono</label><input name="ref-__i__-telefono" maxlength="40"></div></div></div></template>
+    <button type="button" class="secundario agregar-fila">+ Agregar referencia</button>
+  </fieldset>
+</div>
+
+<div class="cv-vista">
+  <div class="segmentos" role="radiogroup" aria-label="Plantilla" style="margin-bottom:.8rem">
+    {% for clave, nombre in plantillas.items %}<label><input type="radio" name="plantilla" value="{{ clave }}"{% if plantilla == clave %} checked{% endif %}><span>{{ forloop.counter }} · {{ nombre }}</span></label>{% endfor %}
+  </div>
+  <div class="cv-papel"><iframe id="vista-previa" title="Vista previa del currículum" sandbox="allow-same-origin"></iframe></div>
+  <div class="cv-acciones">
+    <button class="secundario" name="accion" value="guardar">Guardar</button>
+    <button class="secundario" name="accion" value="descargar" {% if cv %}formaction="{% url 'curriculos:descargar' cv.pk %}"{% endif %}>Descargar PDF</button>
+    <button class="boton-imprimir" name="accion" value="enviar" data-cargando="Preparando el PDF…" {% if cv %}formaction="{% url 'curriculos:enviar' cv.pk %}"{% endif %}>Enviar a Imprimir</button>
+  </div>
+</div>
+</form>
+
+<script>
+(function () {
+  const form = document.getElementById("cv-form"), iframe = document.getElementById("vista-previa");
+  const papel = iframe.parentElement, csrf = form.querySelector("[name=csrfmiddlewaretoken]").value;
+  let fotoUrl = {% if cv.foto %}"{{ cv.foto.url|escapejs }}"{% else %}""{% endif %}, espera = null, ronda = 0;
+  function escalar() { iframe.style.transform = `scale(${papel.clientWidth / 816})`; }
+  async function actualizar() {
+    const datos = new FormData(form);
+    datos.delete("foto");
+    const quitar = form.querySelector("[name=quitar_foto]");
+    datos.set("foto_url", quitar && quitar.checked ? "" : fotoUrl);
+    const mia = ++ronda;
+    try {
+      const r = await fetch("{% url 'curriculos:vista' %}", {method: "POST", body: datos, headers: {"X-CSRFToken": csrf}});
+      if (r.ok && mia === ronda) iframe.srcdoc = await r.text();
+    } catch (e) { /* sin conexión con Printable: se intenta en el próximo cambio */ }
+  }
+  const pronto = () => { clearTimeout(espera); espera = setTimeout(actualizar, 300); };
+  form.addEventListener("input", pronto);
+  form.addEventListener("change", e => {
+    if (e.target.name === "foto" && e.target.files[0]) fotoUrl = URL.createObjectURL(e.target.files[0]);
+    pronto();
+  });
+  form.addEventListener("click", e => {
+    if (e.target.matches(".quitar-fila")) { e.target.closest(".cv-fila").remove(); pronto(); }
+    if (e.target.matches(".agregar-fila")) {
+      const caja = e.target.closest("fieldset"), pref = caja.dataset.lista;
+      const usados = [...caja.querySelectorAll(`[name^="${pref}-"]`)].map(i => +i.name.split("-")[1]);
+      const n = usados.length ? Math.max(...usados) + 1 : 0;
+      const nueva = caja.querySelector("template").innerHTML.replaceAll("__i__", n);
+      e.target.insertAdjacentHTML("beforebegin", nueva);
+      e.target.previousElementSibling.querySelector("input,textarea").focus();
+    }
+  });
+  new ResizeObserver(escalar).observe(papel);
+  escalar(); actualizar();
+})();
+</script>
+{% endblock %}

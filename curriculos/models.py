@@ -21,5 +21,10 @@ class Curriculum(models.Model):
     class Meta:
         ordering = ["-actualizado"]
 
+    def get_plantilla_display(self):
+        from .plantillas import PLANTILLAS
+
+        return PLANTILLAS.get(self.plantilla, self.plantilla)
+
     def __str__(self):
         return self.cliente

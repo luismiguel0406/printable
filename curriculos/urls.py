@@ -1,0 +1,13 @@
+from django.urls import path
+
+from . import views
+
+app_name = "curriculos"
+urlpatterns = [
+    path("", views.lista, name="lista"),
+    path("nuevo/", views.nuevo, name="nuevo"),
+    path("vista/", views.vista, name="vista"),
+    path("<int:pk>/", views.editar, name="editar"),
+    path("<int:pk>/enviar/", views.enviar, name="enviar"),
+    path("<int:pk>/descargar/", views.descargar, name="descargar"),
+]

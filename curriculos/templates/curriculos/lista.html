@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titulo %}Currículums{% endblock %}
+{% block contenido %}
+<div class="cabecera-pantalla">
+  <h1>Currículums</h1>
+  <a class="boton" href="{% url 'curriculos:nuevo' %}">+ Nuevo currículum</a>
+</div>
+<form method="get" class="fila" style="gap:.6rem;align-items:center;margin:1rem 0">
+  <input type="search" name="q" value="{{ q }}" placeholder="Buscar por nombre o teléfono" aria-label="Buscar" style="flex:1;max-width:28rem">
+  <button class="secundario">Buscar</button>
+</form>
+<div class="tabla-scroll"><table>
+  <tr><th>Cliente</th><th>Teléfono</th><th>Puesto</th><th>Plantilla</th><th>Actualizado</th></tr>
+  {% for cv in cvs %}
+  <tr><td><a href="{% url 'curriculos:editar' cv.pk %}">{{ cv.cliente }}</a></td><td>{{ cv.telefono|default:"—" }}</td>
+    <td>{{ cv.datos.puesto|default:"—" }}</td><td>{{ cv.get_plantilla_display|default:cv.plantilla }}</td><td>{{ cv.actualizado|date:"d/m/Y g:i A" }}</td></tr>
+  {% empty %}
+  <tr><td colspan="5">{% if q %}Ningún currículum coincide con «{{ q }}».{% else %}Todavía no hay currículums. Pulsa «Nuevo currículum» para hacer el primero.{% endif %}</td></tr>
+  {% endfor %}
+</table></div>
+{% endblock %}
