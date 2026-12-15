@@ -1,0 +1,25 @@
+from django.conf import settings
+from django.db import models
+
+from .datos import vacio
+
+
+def _vacio():
+    return vacio()
+
+
+class Curriculum(models.Model):
+    cliente = models.CharField(max_length=80)
+    telefono = models.CharField(max_length=40, blank=True)
+    datos = models.JSONField(default=_vacio)
+    plantilla = models.CharField(max_length=30, default="clasica")
+    foto = models.ImageField(upload_to="curriculos/fotos/", blank=True)
+    creado = models.DateTimeField(auto_now_add=True)
+    actualizado = models.DateTimeField(auto_now=True)
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+
+    class Meta:
+        ordering = ["-actualizado"]
+
+    def __str__(self):
+        return self.cliente

@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="es"><head>{% include "curriculos/_fuentes.html" %}<style>
+body{font-family:"CV Gelasio",serif;color:#1d2733;font-size:12.4px;line-height:1.5}
+.hoja{padding:64px 70px}
+h1{font-size:34px;font-weight:700;margin:0;letter-spacing:-.3px}
+.puesto{font-family:"CV Fira";font-size:14px;color:#4a5866;margin:2px 0 10px}
+.contacto{font-family:"CV Fira";font-size:11.5px;color:#4a5866;padding-bottom:16px;border-bottom:2px solid #1d2733;margin-bottom:18px}
+.contacto span+span:before{content:"  |  ";white-space:pre;color:#b0b8c0}
+section{display:grid;grid-template-columns:150px 1fr;gap:22px;margin-bottom:16px}
+h2{font-family:"CV Fira";font-size:11.5px;font-weight:600;margin:2px 0 0;text-align:right;line-height:1.3}
+.item{margin-bottom:9px}.fila{display:flex;justify-content:space-between;gap:10px}.fila span{font-family:"CV Fira";font-size:11px;color:#5b6876;white-space:nowrap}
+.sub{font-style:italic;color:#4a5866}ul{margin:3px 0 0 16px;padding:0}li{margin:1px 0}p{margin:0}
+</style></head><body><div class="hoja">
+<h1>{{ d.nombre }}</h1>{% if d.puesto %}<div class="puesto">{{ d.puesto }}</div>{% endif %}
+<div class="contacto">{% if d.telefono %}<span>{{ d.telefono }}</span>{% endif %}{% if d.correo %}<span>{{ d.correo }}</span>{% endif %}{% if d.direccion %}<span>{{ d.direccion }}</span>{% endif %}{% if d.nacimiento %}<span>Nac. {{ d.nacimiento }}</span>{% endif %}</div>
+{% if d.perfil %}<section><h2>Perfil</h2><p>{{ d.perfil|linebreaksbr }}</p></section>{% endif %}
+{% if d.experiencia %}<section><h2>Experiencia</h2><div>{% for e in d.experiencia %}<div class="item"><div class="fila"><b>{{ e.puesto }}</b><span>{{ e.fechas }}</span></div>{% if e.empresa %}<div class="sub">{{ e.empresa }}</div>{% endif %}{% if e.logros %}<ul>{% for l in e.logros %}<li>{{ l }}</li>{% endfor %}</ul>{% endif %}</div>{% endfor %}</div></section>{% endif %}
+{% if d.estudios %}<section><h2>Estudios</h2><div>{% for e in d.estudios %}<div class="item"><div class="fila"><b>{{ e.titulo }}</b><span>{{ e.fechas }}</span></div>{% if e.institucion %}<div class="sub">{{ e.institucion }}</div>{% endif %}</div>{% endfor %}</div></section>{% endif %}
+{% if d.habilidades %}<section><h2>Habilidades</h2><p>{{ d.habilidades|join:", " }}.</p></section>{% endif %}
+{% if d.idiomas %}<section><h2>Idiomas</h2><p>{% for i in d.idiomas %}{{ i.idioma }}{% if i.nivel %}: {{ i.nivel }}{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}</p></section>{% endif %}
+{% if d.referencias %}<section><h2>Referencias</h2><div>{% for r in d.referencias %}<div class="item"><b>{{ r.nombre }}</b>{% if r.empresa %} — {{ r.empresa }}{% endif %}{% if r.telefono %}, {{ r.telefono }}{% endif %}</div>{% endfor %}</div></section>{% endif %}
+</div></body></html>
