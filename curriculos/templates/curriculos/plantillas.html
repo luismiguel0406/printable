@@ -26,12 +26,13 @@
 </div>
 
 <h2 style="margin-top:1.5rem">Plantillas guardadas</h2>
+<p><small>Siempre disponibles: Clásica, Moderna y Destacada, más tus plantillas de Word Sencilla, Círculo azul y Franja azul (vienen con Printable).</small></p>
 <div class="tabla-scroll"><table>
   <tr><th>Nombre</th><th>Subida</th><th></th></tr>
   {% for p in plantillas %}
   <tr><td>{{ p.nombre }}</td><td>{{ p.creado|date:"d/m/Y" }}</td>
     <td><form method="post" action="{% url 'curriculos:plantilla_borrar' p.pk %}" onsubmit="return confirm('¿Borrar la plantilla «{{ p.nombre|escapejs }}»? Los currículums que la usaban pasan a la Clásica.')">{% csrf_token %}<button class="peligro" style="padding:.2rem .7rem">Borrar</button></form></td></tr>
-  {% empty %}<tr><td colspan="3">Todavía no has subido plantillas. Las 3 de fábrica siempre están disponibles.</td></tr>
+  {% empty %}<tr><td colspan="3">Todavía no has subido más plantillas.</td></tr>
   {% endfor %}
 </table></div>
 {% endblock %}

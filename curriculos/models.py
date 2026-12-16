@@ -24,6 +24,10 @@ class Curriculum(models.Model):
     def get_plantilla_display(self):
         from .plantillas import PLANTILLAS
 
+        from .views import WORD_FABRICA
+
+        if self.plantilla in WORD_FABRICA:
+            return WORD_FABRICA[self.plantilla][0]
         if self.plantilla.startswith("word-"):
             p = PlantillaWord.objects.filter(pk=self.plantilla[5:]).first() if self.plantilla[5:].isdigit() else None
             return f"{p.nombre} (Word)" if p else "Clásica"

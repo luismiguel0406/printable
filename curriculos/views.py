@@ -35,8 +35,22 @@ def lista(request):
     return render(request, "curriculos/lista.html", {"cvs": cvs[:200], "q": q})
 
 
+# Plantillas de Word que trajo Luis: vienen con Printable y no se pueden borrar desde la pantalla.
+CARPETA_WORD = Path(__file__).resolve().parent / "plantillas_word"
+WORD_FABRICA = {"word-sencilla": ("Sencilla", "sencilla.docx"), "word-circulo": ("Círculo azul", "circulo.docx"),
+                "word-franja": ("Franja azul", "franja.docx")}
+
+
 def opciones_plantilla() -> dict:
-    return {**PLANTILLAS, **{p.clave: p.nombre for p in PlantillaWord.objects.all()}}
+    return {**PLANTILLAS, **{k: n for k, (n, _a) in WORD_FABRICA.items()},
+            **{p.clave: p.nombre for p in PlantillaWord.objects.all()}}
+
+
+def ruta_word(clave: str) -> Path | None:
+    if clave in WORD_FABRICA:
+        return CARPETA_WORD / WORD_FABRICA[clave][1]
+    p = _word(clave)
+    return Path(p.archivo.path) if p else None
 
 
 def _plantilla(post) -> str:
@@ -137,10 +151,10 @@ def vista(request):
     if not (foto.startswith("blob:") or foto.startswith("/media/curriculos/fotos/")):
         foto = ""
     clave = _plantilla(request.POST)
-    if plantilla_word := _word(clave):
+    if plantilla_word := ruta_word(clave):
         cv = Curriculum.objects.filter(pk=request.POST.get("cv") or 0).first()
         try:
-            html = word.vista_png(Path(plantilla_word.archivo.path), D.limpiar(request.POST),
+            html = word.vista_png(plantilla_word, D.limpiar(request.POST),
                                   Path(cv.foto.path) if cv and cv.foto else None)
         except word.ErrorPlantilla as e:
             html = f'<p style="font:16px sans-serif;padding:2rem;color:#b3261e">{escape(str(e))}</p>'
@@ -152,9 +166,9 @@ def vista(request):
 def _pdf(cv: Curriculum) -> tuple[Path, int]:
     destino = Path(settings.MEDIA_ROOT) / "trabajos" / f"{timezone.localdate():%Y/%m}" / f"curriculum-{cv.pk}-{timezone.now():%H%M%S}.pdf"
     destino.parent.mkdir(parents=True, exist_ok=True)
-    if plantilla_word := _word(cv.plantilla):
+    if plantilla_word := ruta_word(cv.plantilla):
         try:
-            lleno = word.llenar(Path(plantilla_word.archivo.path), cv.datos, Path(cv.foto.path) if cv.foto else None,
+            lleno = word.llenar(plantilla_word, cv.datos, Path(cv.foto.path) if cv.foto else None,
                                 destino.with_suffix(".docx"))
             hecho = word.a_pdf(lleno, destino.parent / f"{destino.stem}_pdf")
         except word.ErrorPlantilla as e:
@@ -281,13 +295,13 @@ DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 @require_POST
 def descargar_word(request, pk):
     cv, error = _guardar(request, get_object_or_404(Curriculum, pk=pk))
-    plantilla_word = _word(cv.plantilla)
+    plantilla_word = ruta_word(cv.plantilla)
     if error or not plantilla_word:
         messages.error(request, error or "Elige una plantilla de Word para descargar el Word lleno.")
         return redirect("curriculos:editar", cv.pk)
     destino = Path(settings.MEDIA_ROOT) / "curriculos" / "word" / f"curriculum-{cv.pk}.docx"
     try:
-        word.llenar(Path(plantilla_word.archivo.path), cv.datos, Path(cv.foto.path) if cv.foto else None, destino)
+        word.llenar(plantilla_word, cv.datos, Path(cv.foto.path) if cv.foto else None, destino)
     except word.ErrorPlantilla as e:
         messages.error(request, str(e))
         return redirect("curriculos:editar", cv.pk)

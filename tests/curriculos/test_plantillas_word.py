@@ -92,7 +92,7 @@ def test_editor_ofrece_las_plantillas_word(client):
     cv = Curriculum.objects.get()
     assert cv.plantilla == f"word-{p.pk}"
     html = client.get(reverse("curriculos:editar", args=[cv.pk])).content.decode()
-    assert "4 · Azul" in html
+    assert "7 · Azul" in html
 
 
 @pytest.mark.skipif(not shutil.which("soffice") and not word.hay_word(), reason="sin Word ni LibreOffice")
@@ -133,3 +133,67 @@ def test_borrar_plantilla_y_cvs_que_la_usaban_vuelven_a_clasica(client):
     client.post(reverse("curriculos:nuevo"), {**POST, "plantilla": f"word-{p.pk}"})
     client.post(reverse("curriculos:plantilla_borrar", args=[p.pk]))
     assert not PlantillaWord.objects.exists() and Curriculum.objects.get().plantilla == "clasica"
+
+
+def _docx_con_imagen(tmp_path, descr):
+    from docx.shared import Mm
+    from PIL import Image
+    Image.new("RGB", (100, 100), (0, 0, 255)).save(tmp_path / "azul.png")
+    d = Document()
+    d.add_paragraph("{{ nombre }}")
+    d.add_picture(str(tmp_path / "azul.png"), width=Mm(30))
+    d.inline_shapes[0]._inline.docPr.set("descr", descr)
+    ruta = tmp_path / f"img-{descr}.docx"
+    d.save(ruta)
+    return ruta
+
+
+def _primera_imagen(ruta):
+    from PIL import Image
+    d = Document(ruta)
+    blob = next(p for p in d.part.related_parts.values() if "image" in p.content_type).blob
+    return Image.open(io.BytesIO(blob)).convert("RGB")
+
+
+def test_imagen_con_texto_alternativo_foto_se_cambia_por_la_del_cliente(tmp_path):
+    from PIL import Image
+    plantilla = _docx_con_imagen(tmp_path, "Foto")
+    Image.new("RGB", (300, 400), (255, 0, 0)).save(tmp_path / "cliente.jpg")
+    destino = word.llenar(plantilla, limpiar(POST), tmp_path / "cliente.jpg", tmp_path / "lleno.docx")
+    r, g, b = _primera_imagen(destino).getpixel((50, 50))
+    assert r > 200 and b < 60
+
+
+def test_sin_foto_del_cliente_la_imagen_queda_neutra(tmp_path):
+    plantilla = _docx_con_imagen(tmp_path, "foto")
+    destino = word.llenar(plantilla, limpiar(POST), None, tmp_path / "lleno.docx")
+    r, g, b = _primera_imagen(destino).getpixel((50, 50))
+    assert not (b > 200 and r < 60)  # ya no es la imagen azul de muestra
+
+
+def test_otras_imagenes_no_se_tocan(tmp_path):
+    from PIL import Image
+    plantilla = _docx_con_imagen(tmp_path, "logo")
+    Image.new("RGB", (300, 400), (255, 0, 0)).save(tmp_path / "cliente.jpg")
+    destino = word.llenar(plantilla, limpiar(POST), tmp_path / "cliente.jpg", tmp_path / "lleno.docx")
+    r, g, b = _primera_imagen(destino).getpixel((50, 50))
+    assert b > 200 and r < 60
+
+
+@pytest.mark.parametrize("clave", ["word-sencilla", "word-circulo", "word-franja"])
+def test_plantillas_de_luis_vienen_precargadas_y_validas(clave):
+    from curriculos.views import opciones_plantilla, ruta_word
+    assert clave in opciones_plantilla()
+    assert word.validar(ruta_word(clave)) == []
+
+
+def test_plantillas_de_luis_sin_datos_de_ejemplo(tmp_path):
+    from curriculos.views import ruta_word
+    for clave in ("word-sencilla", "word-circulo", "word-franja"):
+        lleno = word.llenar(ruta_word(clave), limpiar(POST), None, tmp_path / f"{clave}.docx")
+        texto = " ".join(p.text for p in Document(lleno).paragraphs)
+        import zipfile
+        xml = zipfile.ZipFile(lleno).read("word/document.xml").decode()
+        for resto in ("Marelyn", "Lorem", "Elvira", "[Nombre", "ejemplo.com", "849-889"):
+            assert resto not in xml
+        assert "María Fernanda Reyes" in xml
