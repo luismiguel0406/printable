@@ -45,6 +45,8 @@ class Trabajo(models.Model):
         ("pendiente", "Parece currículum"), ("printable", "Hecho en Printable"), ("trajo", "Lo trajo hecho"), ("cobrado", "Hecho aquí, cobrado")])
     curriculum_por = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     curriculum_cuando = models.DateTimeField(null=True, blank=True)
+    curriculum_autor = models.CharField(max_length=120, blank=True)  # autor o «modificado por» del archivo original
+    curriculum_del_negocio = models.BooleanField(default=False)  # el archivo se hizo o editó en la PC del negocio
     curriculum_cobro = models.ForeignKey("curriculos.CobroCurriculum", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     impresora_cola = models.CharField(max_length=200, blank=True)
     creado = models.DateTimeField(auto_now_add=True)

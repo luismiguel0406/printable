@@ -76,10 +76,23 @@ class ConfigCurriculos(models.Model):
 
     precio_hacer = models.DecimalField("hacer currículum", max_digits=10, decimal_places=2, default=0)
     precio_actualizar = models.DecimalField("actualizar currículum", max_digits=10, decimal_places=2, default=0)
+    # nombres con los que Word firma los documentos hechos en la PC del negocio (autor / modificado por)
+    autores_negocio = models.CharField(max_length=300, blank=True)
 
     @classmethod
     def cargar(cls) -> "ConfigCurriculos":
-        return cls.objects.get_or_create(pk=1)[0]
+        cfg, nuevo = cls.objects.get_or_create(pk=1)
+        if nuevo and not cfg.autores_negocio:
+            import os
+
+            if os.name == "nt":  # de entrada, el usuario y el nombre de esta PC
+                nombres = {os.environ.get("USERNAME", ""), os.environ.get("COMPUTERNAME", "")} - {""}
+                cfg.autores_negocio = ",".join(sorted(n.lower() for n in nombres))
+                cfg.save(update_fields=["autores_negocio"])
+        return cfg
+
+    def lista_autores(self) -> list[str]:
+        return [a for a in (self.autores_negocio or "").split(",") if a]
 
 
 class CobroCurriculum(models.Model):

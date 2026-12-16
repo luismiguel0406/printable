@@ -147,3 +147,61 @@ def test_linea_en_el_correo(tmp_path, cliente_empleado):
 def test_detecta_titulos_con_letras_separadas_y_errores_comunes(tmp_path):
     lineas = ["E D U C A C I Ó N", "Liceo", "EXPERIENCIA", "Cajera", "REFRENCIAS", "Ana: 809"]
     assert detector.revisar(pdf(tmp_path, lineas)) == "cv"
+
+
+# --- autor del archivo -------------------------------------------------------------------
+def docx_con_autor(tmp_path, creador, modificado, nombre="cv.docx"):
+    from docx import Document
+    d = Document()
+    for l in TEXTO_CV:
+        d.add_paragraph(l)
+    d.core_properties.author = creador
+    d.core_properties.last_modified_by = modificado
+    ruta = tmp_path / nombre
+    d.save(ruta)
+    return ruta
+
+
+def test_lee_autores_de_word_y_pdf(tmp_path):
+    from curriculos import autor
+    assert autor.autores(docx_con_autor(tmp_path, "Family Cyber", "family cyber")) == ["Family Cyber", "family cyber"]
+    ruta = pdf(tmp_path, TEXTO_CV)
+    doc = fitz.open(ruta); doc.set_metadata({"author": "Pedro", "producer": "Microsoft Word"}); doc.save(tmp_path / "a.pdf")
+    assert autor.autores(tmp_path / "a.pdf") == ["Pedro"]
+    doc = fitz.open(ruta); doc.set_metadata({"author": "caja", "producer": "clawPDF 0.9"}); doc.save(tmp_path / "b.pdf")
+    assert autor.autores(tmp_path / "b.pdf") == []   # Ctrl+P: el «autor» es solo el usuario que imprimió
+
+
+def subir_word(cliente, ruta):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    return cliente.post(reverse("trabajos:imprimir"), {"archivo": SimpleUploadedFile(ruta.name, ruta.read_bytes())})
+
+
+@pytest.mark.skipif(not __import__("shutil").which("soffice"), reason="sin LibreOffice")
+def test_hecho_en_la_pc_del_negocio_no_se_puede_marcar_traido(tmp_path, cliente_empleado, client, perfil):
+    ConfigCurriculos.objects.update(autores_negocio="family cyber")
+    subir_word(cliente_empleado, docx_con_autor(tmp_path, "Family Cyber", "Family Cyber"))
+    t = Trabajo.objects.get()
+    assert t.curriculum_estado == "pendiente" and t.curriculum_del_negocio and t.curriculum_autor == "Family Cyber"
+    from tests.trabajos.test_views_imprimir import estimar
+    html = estimar(cliente_empleado, t, perfil).content.decode()
+    assert "PC del negocio" in html and 'value="trajo"' not in html
+    cliente_empleado.post(reverse("curriculos:decidir", args=[t.pk]), {"opcion": "trajo"})
+    t.refresh_from_db()
+    assert t.curriculum_estado == "pendiente"
+    client.post(reverse("curriculos:decidir", args=[t.pk]), {"opcion": "trajo"})   # el dueño sí puede
+    t.refresh_from_db()
+    assert t.curriculum_estado == "trajo"
+
+
+@pytest.mark.skipif(not __import__("shutil").which("soffice"), reason="sin LibreOffice")
+def test_autor_de_fuera_deja_elegir(tmp_path, cliente_empleado):
+    ConfigCurriculos.objects.update(autores_negocio="family cyber")
+    subir_word(cliente_empleado, docx_con_autor(tmp_path, "Marta Gómez", "Marta Gómez"))
+    t = Trabajo.objects.get()
+    assert t.curriculum_estado == "pendiente" and not t.curriculum_del_negocio and t.curriculum_autor == "Marta Gómez"
+
+
+def test_precios_guarda_los_nombres_de_la_pc(client):
+    client.post(reverse("curriculos:precios"), {"precio_hacer": "300", "precio_actualizar": "150", "autores_negocio": " Family Cyber , CAJA,,"})
+    assert ConfigCurriculos.objects.get().lista_autores() == ["family cyber", "caja"]

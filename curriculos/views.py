@@ -482,6 +482,13 @@ def precios(request):
             messages.error(request, "Escribe precios válidos (números de 0 en adelante).")
         else:
             cfg.precio_hacer, cfg.precio_actualizar = hacer, actualizar
+            if "autores_negocio" in request.POST:
+                nombres = []
+                for n in request.POST.get("autores_negocio", "").split(","):
+                    n = " ".join(n.split()).lower()[:60]
+                    if n and n not in nombres:
+                        nombres.append(n)
+                cfg.autores_negocio = ",".join(nombres[:10])
             cfg.save()
             messages.success(request, "Precios del servicio guardados.")
             return redirect("curriculos:lista")
@@ -521,6 +528,9 @@ def decidir(request, pk):
     usuario = request.user if request.user.is_authenticated else None
     cambios = {"curriculum_por": usuario, "curriculum_cuando": timezone.now()}
     if opcion == "trajo":
+        if trabajo.curriculum_del_negocio and not request.user.is_superuser:
+            messages.error(request, "Este currículum se hizo o se editó en la PC del negocio: hay que cobrar el servicio. Solo el dueño puede marcarlo como traído.")
+            return redirect(url)
         cambios["curriculum_estado"] = "trajo"
         messages.info(request, "Anotado: el cliente trajo el currículum hecho. Ya puedes imprimirlo.")
     else:

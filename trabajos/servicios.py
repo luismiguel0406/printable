@@ -89,10 +89,21 @@ def crear_trabajo_desde(ruta: "Path", nombre: str, origen: str):
     from curriculos.detector import revisar
 
     tipo_cv = revisar(doc.ruta) if doc.tipo == "pdf" else ""
+    autor_cv, del_negocio = "", False
+    if tipo_cv == "cv":
+        from curriculos.autor import autores
+        from curriculos.models import ConfigCurriculos
+
+        nombres = autores(ruta)
+        propios = set(ConfigCurriculos.cargar().lista_autores())
+        coincide = [n for n in nombres if " ".join(n.lower().split()) in propios]
+        del_negocio = bool(coincide)
+        autor_cv = (coincide or nombres or [""])[0][:120]
     trabajo = Trabajo(
         nombre_original=nombre[:255], origen=origen, ruta_normalizada=str(doc.ruta),
         tipo_documento=doc.tipo, total_paginas=doc.paginas, paginas_color=colores,
         curriculum_estado={"printable": "printable", "cv": "pendiente"}.get(tipo_cv, ""),
+        curriculum_autor=autor_cv, curriculum_del_negocio=del_negocio,
     )
     trabajo.archivo.name = str(ruta.relative_to(Path(settings.MEDIA_ROOT))).replace("\\", "/")
     trabajo.save()
