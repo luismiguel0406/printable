@@ -21,7 +21,8 @@ DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "doming
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
          "noviembre", "diciembre"]
 NOMBRES = {"impresiones": "Impresiones", "copias": "Copias", "papeleria": "Papelería", "consolas": "Consolas",
-           "monedas": "Monedas de juegos"}
+           "monedas": "Monedas de juegos",
+           "curriculos": "Currículums"}
 
 
 def fecha_larga(d) -> str:
@@ -54,6 +55,7 @@ def _por_categoria(dia) -> dict:
 def armar(dia) -> dict:
     from auditoria.models import ImpresionFuera
     from consolas.models import Alquiler, LogroDado
+    from curriculos.models import CobroCurriculum
     from monedas.models import VentaMoneda
     from papeleria.models import Venta
     from trabajos.models import VentaCopia
@@ -75,7 +77,8 @@ def armar(dia) -> dict:
         "logros_anulados": LogroDado.objects.filter(anulado=True, fecha__gte=ini, fecha__lt=fin).count(),
         "ventas_anuladas": Venta.objects.filter(anulada=True, fecha__gte=ini, fecha__lt=fin).count()
                            + VentaCopia.objects.filter(anulada=True, fecha__gte=ini, fecha__lt=fin).count()
-                           + VentaMoneda.objects.filter(anulada=True, fecha__gte=ini, fecha__lt=fin).count(),
+                           + VentaMoneda.objects.filter(anulada=True, fecha__gte=ini, fecha__lt=fin).count()
+                           + CobroCurriculum.objects.filter(anulada=True, fecha__gte=ini, fecha__lt=fin).count(),
     }
 
 

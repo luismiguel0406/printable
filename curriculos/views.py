@@ -20,8 +20,9 @@ from . import datos as D
 from . import pdf
 from config.permisos import solo_dueno
 
+from . import cobro as C
 from . import transcribir, word
-from .models import Curriculum, PlantillaWord, Transcripcion
+from .models import ConfigCurriculos, CobroCurriculum, Curriculum, PlantillaWord, Transcripcion
 from .plantillas import PLANTILLAS, render as render_hoja
 
 FILAS_MINIMAS = {"experiencia": 2, "estudios": 2, "idiomas": 2, "referencias": 2}
@@ -32,7 +33,10 @@ def lista(request):
     cvs = Curriculum.objects.all()
     if q:
         cvs = cvs.filter(Q(cliente__icontains=q) | Q(telefono__icontains=q))
-    return render(request, "curriculos/lista.html", {"cvs": cvs[:200], "q": q})
+    cvs = list(cvs.prefetch_related("cobros")[:200])
+    for cv in cvs:
+        cv.estado_cobro = C.estado(cv)
+    return render(request, "curriculos/lista.html", {"cvs": cvs, "q": q})
 
 
 # Plantillas de Word que trajo Luis: vienen con Printable y no se pueden borrar desde la pantalla.
@@ -116,6 +120,7 @@ def _editor(request, cv: Curriculum | None, error=None, status=200):
         "cv": cv, "d": datos, "filas": _filas(datos), "plantillas": opciones_plantilla(),
         "habilidades_texto": "\n".join(datos.get("habilidades") or []),
         **(_panel_contexto(cv) if cv else {}),
+        "cobro": C.estado(cv) if cv else None, "config_cv": ConfigCurriculos.cargar(),
         "plantilla": _plantilla(request.POST) if request.method == "POST" else (cv.plantilla if cv else "clasica"),
         "error": error,
     }, status=status)
@@ -128,6 +133,8 @@ def nuevo(request):
     if error:
         return _editor(request, cv, error)
     accion = request.POST.get("accion")
+    if accion == "cobrar":
+        return cobrar(request, cv.pk, ya_guardado=True)
     if accion in ("enviar", "descargar"):
         return (enviar if accion == "enviar" else descargar)(request, cv.pk, ya_guardado=True)
     messages.success(request, f"Currículum de {cv.cliente} guardado.")
@@ -195,6 +202,8 @@ def enviar(request, pk, ya_guardado=False):
         cv, error = _guardar(request, cv)
         if error:
             return _editor(request, cv, error)
+    if bloqueo := _falta_cobro(request, cv):
+        return bloqueo
     try:
         ruta, paginas = _pdf(cv)
         trabajo = servicios.crear_trabajo_desde(ruta, f"Currículum {cv.cliente}.pdf", "subido")
@@ -212,6 +221,8 @@ def descargar(request, pk, ya_guardado=False):
         cv, error = _guardar(request, cv)
         if error:
             return _editor(request, cv, error)
+    if bloqueo := _falta_cobro(request, cv):
+        return bloqueo
     try:
         ruta, paginas = _pdf(cv)
     except pdf.ErrorPDF as e:
@@ -299,6 +310,8 @@ def descargar_word(request, pk):
     if error or not plantilla_word:
         messages.error(request, error or "Elige una plantilla de Word para descargar el Word lleno.")
         return redirect("curriculos:editar", cv.pk)
+    if bloqueo := _falta_cobro(request, cv):
+        return bloqueo
     destino = Path(settings.MEDIA_ROOT) / "curriculos" / "word" / f"curriculum-{cv.pk}.docx"
     try:
         word.llenar(plantilla_word, cv.datos, Path(cv.foto.path) if cv.foto else None, destino)
@@ -407,3 +420,63 @@ def plantilla_borrar(request, pk):
     p.delete()
     messages.info(request, f"Plantilla «{p.nombre}» borrada.")
     return redirect("curriculos:plantillas")
+
+
+# --- Cobro del servicio ---------------------------------------------------------
+def _falta_cobro(request, cv):
+    e = C.estado(cv)
+    if e.al_dia:
+        if e.ultimo and e.ultimo.huella != C.huella(cv):
+            CobroCurriculum.objects.filter(pk=e.ultimo.pk).update(huella=C.huella(cv))
+        return None
+    messages.error(request, f"Cobra el servicio antes de imprimir o descargar: {e.nombre} — RD$ {e.precio:,.2f}.")
+    return redirect("curriculos:editar", cv.pk)
+
+
+@require_POST
+def cobrar(request, pk, ya_guardado=False):
+    cv = get_object_or_404(Curriculum, pk=pk)
+    if not ya_guardado:
+        cv, error = _guardar(request, cv)
+        if error:
+            return _editor(request, cv, error)
+    try:
+        hecho = C.cobrar(cv, request.user)
+    except C.SinPrecio as e:
+        messages.error(request, str(e))
+        return redirect("curriculos:editar", cv.pk)
+    if hecho:
+        messages.success(request, f"{hecho.get_tipo_display()} cobrado: RD$ {hecho.total:,.2f}. Ya puedes imprimirlo o descargarlo.")
+    else:
+        messages.info(request, "Este currículum ya está cobrado.")
+    return redirect("curriculos:editar", cv.pk)
+
+
+@solo_dueno
+@require_POST
+def anular_cobro(request, pk):
+    c = get_object_or_404(CobroCurriculum, pk=pk)
+    CobroCurriculum.objects.filter(pk=c.pk).update(anulada=True)
+    messages.info(request, f"Cobro de RD$ {c.total:,.2f} anulado.")
+    return redirect("curriculos:editar", c.curriculum_id)
+
+
+@solo_dueno
+def precios(request):
+    cfg = ConfigCurriculos.cargar()
+    if request.method == "POST":
+        from decimal import Decimal, InvalidOperation
+
+        try:
+            hacer = Decimal(request.POST.get("precio_hacer") or "0")
+            actualizar = Decimal(request.POST.get("precio_actualizar") or "0")
+            if hacer < 0 or actualizar < 0 or hacer > 999999 or actualizar > 999999:
+                raise InvalidOperation
+        except InvalidOperation:
+            messages.error(request, "Escribe precios válidos (números de 0 en adelante).")
+        else:
+            cfg.precio_hacer, cfg.precio_actualizar = hacer, actualizar
+            cfg.save()
+            messages.success(request, "Precios del servicio guardados.")
+            return redirect("curriculos:lista")
+    return render(request, "curriculos/precios.html", {"cfg": cfg})

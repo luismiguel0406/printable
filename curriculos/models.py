@@ -69,3 +69,27 @@ class PlantillaWord(models.Model):
     @property
     def clave(self) -> str:
         return f"word-{self.pk}"
+
+
+class ConfigCurriculos(models.Model):
+    """Precios del servicio (solo el dueño los cambia)."""
+
+    precio_hacer = models.DecimalField("hacer currículum", max_digits=10, decimal_places=2, default=0)
+    precio_actualizar = models.DecimalField("actualizar currículum", max_digits=10, decimal_places=2, default=0)
+
+    @classmethod
+    def cargar(cls) -> "ConfigCurriculos":
+        return cls.objects.get_or_create(pk=1)[0]
+
+
+class CobroCurriculum(models.Model):
+    curriculum = models.ForeignKey(Curriculum, on_delete=models.PROTECT, related_name="cobros")
+    tipo = models.CharField(max_length=12, choices=[("hacer", "Hacer currículum"), ("actualizar", "Actualizar currículum")])
+    total = models.DecimalField(max_digits=10, decimal_places=2)
+    huella = models.CharField(max_length=64)  # los datos que quedaron pagados
+    fecha = models.DateTimeField(auto_now_add=True)
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    anulada = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["-fecha", "-pk"]

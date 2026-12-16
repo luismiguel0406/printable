@@ -18,6 +18,11 @@
   .cv-papel iframe { position:absolute; left:0; top:0; width:816px; height:1056px; border:0; transform-origin:0 0; }
   .cv-papel.cargando-word::after { content:"Llenando tu plantilla de Word…"; position:absolute; inset:auto 0 0 0; padding:.5rem; text-align:center;
                                     background:rgba(0,0,0,.65); color:#fff; font-weight:600; }
+  .cv-cobro { display:flex; justify-content:space-between; align-items:center; gap:.6rem; flex-wrap:wrap; padding:.55rem .8rem; margin-bottom:.8rem;
+              border-radius:var(--radio-control); border:1px solid color-mix(in srgb, var(--amarillo, #f2c14e) 70%, transparent);
+              background:color-mix(in srgb, var(--amarillo, #f2c14e) 14%, transparent); }
+  .cv-cobro.al-dia { border-color:color-mix(in srgb, #3ccf8e 60%, transparent); background:color-mix(in srgb, #3ccf8e 12%, transparent); }
+  .boton-cobrar { font-weight:700; }
   .cv-acciones { display:flex; flex-wrap:wrap; gap:.6rem; margin-top:1rem; }
   .cv-acciones .boton-imprimir { width:100%; margin:0; flex:1 1 100%; order:-1; }
   .cv-acciones .secundario { flex:1; }
@@ -128,6 +133,17 @@
   <div class="segmentos" role="radiogroup" aria-label="Plantilla" style="margin-bottom:.8rem">
     {% for clave, nombre in plantillas.items %}<label><input type="radio" name="plantilla" value="{{ clave }}"{% if plantilla == clave %} checked{% endif %}><span>{{ forloop.counter }} · {{ nombre }}</span></label>{% endfor %}
   </div>
+  {% if cobro %}
+  <div class="cv-cobro {% if cobro.al_dia %}al-dia{% endif %}">
+    {% if cobro.al_dia %}<span>✓ Cobrado{% if cobro.ultimo %} · {{ cobro.ultimo.get_tipo_display }} · RD$ {{ cobro.ultimo.total|floatformat:2 }} · {{ cobro.ultimo.fecha|date:"d/m/Y" }}{% endif %}</span>
+      {% if user.is_superuser and cobro.ultimo %}<button class="peligro" formaction="{% url 'curriculos:anular_cobro' cobro.ultimo.pk %}" formnovalidate onclick="return confirm('¿Anular este cobro?')" style="padding:.15rem .6rem">Anular</button>{% endif %}
+    {% else %}<span>Falta cobrar: <b>{{ cobro.nombre }}</b> — RD$ {{ cobro.precio|floatformat:2 }}</span>
+      <button class="boton-cobrar" name="accion" value="cobrar" formaction="{% url 'curriculos:cobrar' cv.pk %}">Cobrar servicio</button>{% endif %}
+  </div>
+  {% else %}
+  <div class="cv-cobro"><span>Falta cobrar: <b>Hacer currículum</b> — RD$ {{ config_cv.precio_hacer|floatformat:2 }}</span>
+    <button class="boton-cobrar" name="accion" value="cobrar">Cobrar servicio</button></div>
+  {% endif %}
   <div class="cv-papel"><iframe id="vista-previa" title="Vista previa del currículum" sandbox="allow-same-origin"></iframe></div>
   <div class="cv-acciones">
     <button class="secundario" name="accion" value="guardar">Guardar</button>

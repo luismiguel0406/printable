@@ -18,8 +18,10 @@ DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 
 @pytest.fixture(autouse=True)
-def media(settings, tmp_path):
+def media(settings, tmp_path, monkeypatch):
     settings.MEDIA_ROOT = tmp_path
+    # el cobro del servicio se prueba en test_cobro.py; aquí el currículum ya está cobrado
+    monkeypatch.setattr("curriculos.views._falta_cobro", lambda request, cv: None)
 
 
 def docx(*parrafos) -> bytes:
