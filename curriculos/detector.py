@@ -24,6 +24,18 @@ def _plano(texto: str) -> str:
     return re.sub(r"\b(?:\w ){3,}\w\b", lambda m: m.group(0).replace(" ", ""), texto)
 
 
+def texto(ruta: Path) -> str:
+    try:
+        with fitz.open(ruta) as doc:
+            return "\n".join(doc[i].get_text() for i in range(min(doc.page_count, MAX_PAGINAS + 1)))
+    except Exception:
+        return ""
+
+
+def plano(texto_: str) -> str:
+    return " ".join(_plano(texto_).split())
+
+
 def revisar(ruta: Path) -> str:
     """'printable' si lo hizo Printable, 'cv' si parece un currículum, '' si no."""
     try:

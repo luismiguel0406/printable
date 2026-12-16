@@ -22,7 +22,8 @@ from config.permisos import solo_dueno
 
 from . import cobro as C
 from . import sello, transcribir, word
-from .models import ConfigCurriculos, CobroCurriculum, Curriculum, PlantillaWord, Transcripcion
+from .identificar import registrar
+from .models import ConfigCurriculos, CobroCurriculum, Curriculum, HuellaDocumento, PlantillaWord, Transcripcion
 from .plantillas import PLANTILLAS, render as render_hoja
 
 HABILIDADES_COMUNES = ["Servicio al cliente", "Trabajo en equipo", "Responsable", "Puntual", "Excel", "Word",
@@ -180,7 +181,7 @@ def _pdf(cv: Curriculum) -> tuple[Path, int]:
     if plantilla_word := ruta_word(cv.plantilla):
         try:
             lleno = word.llenar(plantilla_word, cv.datos, Path(cv.foto.path) if cv.foto else None,
-                                destino.with_suffix(".docx"))
+                                destino.with_suffix(".docx"), ref=sello.ficha(cv.pk))
             hecho = word.a_pdf(lleno, destino.parent / f"{destino.stem}_pdf")
         except word.ErrorPlantilla as e:
             raise pdf.ErrorPDF(str(e)) from e
@@ -188,11 +189,13 @@ def _pdf(cv: Curriculum) -> tuple[Path, int]:
         import fitz
 
         sello.sellar(destino, cv.pk)
+        registrar(destino, curriculum=cv)
         with fitz.open(destino) as doc:
             return destino, doc.page_count
     foto = Path(cv.foto.path).as_uri() if cv.foto else ""
     paginas = pdf.html_a_pdf(render_hoja(cv.datos, cv.plantilla, foto_url=foto, para_pdf=True), destino)
     sello.sellar(destino, cv.pk)
+    registrar(destino, curriculum=cv)
     return destino, paginas
 
 
@@ -320,7 +323,7 @@ def descargar_word(request, pk):
         return bloqueo
     destino = Path(settings.MEDIA_ROOT) / "curriculos" / "word" / f"curriculum-{cv.pk}.docx"
     try:
-        word.llenar(plantilla_word, cv.datos, Path(cv.foto.path) if cv.foto else None, destino)
+        word.llenar(plantilla_word, cv.datos, Path(cv.foto.path) if cv.foto else None, destino, ref=sello.ficha(cv.pk))
     except word.ErrorPlantilla as e:
         messages.error(request, str(e))
         return redirect("curriculos:editar", cv.pk)
@@ -435,7 +438,7 @@ def _falta_cobro(request, cv):
         if e.ultimo and e.ultimo.huella != C.huella(cv):
             CobroCurriculum.objects.filter(pk=e.ultimo.pk).update(huella=C.huella(cv))
         return None
-    messages.error(request, f"Cobra el servicio antes de imprimir o descargar: {e.nombre} — RD$ {e.precio:,.2f}.")
+    messages.error(request, f"Cobra el servicio antes de imprimir o descargar: RD$ {e.precio:,.2f}.")
     return redirect("curriculos:editar", cv.pk)
 
 
@@ -452,7 +455,7 @@ def cobrar(request, pk, ya_guardado=False):
         messages.error(request, str(e))
         return redirect("curriculos:editar", cv.pk)
     if hecho:
-        messages.success(request, f"{hecho.get_tipo_display()} cobrado: RD$ {hecho.total:,.2f}. Ya puedes imprimirlo o descargarlo.")
+        messages.success(request, f"Servicio de currículum cobrado: RD$ {hecho.total:,.2f}. Ya puedes imprimirlo o descargarlo.")
     else:
         messages.info(request, "Este currículum ya está cobrado.")
     return redirect("curriculos:editar", cv.pk)
@@ -523,26 +526,36 @@ def decidir(request, pk):
     trabajo = get_object_or_404(Trabajo, pk=pk)
     url = f"{reverse('trabajos:imprimir')}?trabajo={trabajo.pk}"
     opcion = request.POST.get("opcion")
-    if trabajo.curriculum_estado != "pendiente" or opcion not in ("trajo", "hacer", "actualizar"):
+    if trabajo.curriculum_estado != "pendiente" or opcion not in ("trajo", "cobrar"):
         return redirect(url)
+    from .identificar import identificar
+
+    r = identificar(Path(trabajo.ruta_normalizada), Path(trabajo.archivo.path) if trabajo.archivo else None)
     usuario = request.user if request.user.is_authenticated else None
-    cambios = {"curriculum_por": usuario, "curriculum_cuando": timezone.now()}
-    if opcion == "trajo":
-        if trabajo.curriculum_del_negocio and not request.user.is_superuser:
+    cambios = {"curriculum_por": usuario, "curriculum_cuando": timezone.now(), "curriculum_tipo": r.tipo,
+               "curriculum_reconocido": r.reconocido, "curriculum_cv": r.curriculum}
+    if not r.tipo:
+        cambios["curriculum_estado"] = "printable"
+        messages.info(request, "Este currículum ya está pagado. Ya puedes imprimirlo.")
+    elif opcion == "trajo":
+        if (r.reconocido or trabajo.curriculum_del_negocio) and not request.user.is_superuser:
+            Trabajo.objects.filter(pk=trabajo.pk).update(curriculum_tipo=r.tipo, curriculum_reconocido=r.reconocido,
+                                                         curriculum_cv=r.curriculum)
             messages.error(request, "Esa opción no está disponible para este documento.")
             return redirect(url)
         cambios["curriculum_estado"] = "trajo"
         messages.info(request, "Anotado: el cliente trajo el currículum hecho. Ya puedes imprimirlo.")
     else:
         cfg = ConfigCurriculos.cargar()
-        precio = cfg.precio_hacer if opcion == "hacer" else cfg.precio_actualizar
+        precio = cfg.precio_hacer if r.tipo == "hacer" else cfg.precio_actualizar
         if precio <= 0:
             messages.error(request, "Falta poner el precio del servicio. Pídele al dueño que lo ponga en Currículums → Precios.")
             return redirect(url)
-        cobro_ = CobroCurriculum.objects.create(curriculum=None, documento=trabajo.nombre_original[:255], tipo=opcion,
-                                                total=precio, usuario=usuario)
+        cobro_ = CobroCurriculum.objects.create(curriculum=r.curriculum, documento=trabajo.nombre_original[:255], tipo=r.tipo,
+                                                total=precio, usuario=usuario, telefono=r.telefono, correo=r.correo)
+        HuellaDocumento.objects.create(huella=r.huella, cobro=cobro_)
         cambios.update(curriculum_estado="cobrado", curriculum_cobro=cobro_)
-        messages.success(request, f"{cobro_.get_tipo_display()} cobrado: RD$ {precio:,.2f}. Ya puedes imprimirlo.")
+        messages.success(request, f"Servicio de currículum cobrado: RD$ {precio:,.2f}. Ya puedes imprimirlo.")
     Trabajo.objects.filter(pk=trabajo.pk).update(**cambios)
     return redirect(url)
 

@@ -16,8 +16,31 @@ def ficha(pk: int) -> str:
     return f"ref-{pk}-{firma}"
 
 
+def leer(texto: str) -> int | None:
+    """El número de currículum de la primera referencia auténtica del texto."""
+    for m in PATRON.finditer(texto or ""):
+        if hmac.compare_digest(ficha(int(m.group(1))), m.group(0)):
+            return int(m.group(1))
+    return None
+
+
 def valida(texto: str) -> bool:
-    return any(hmac.compare_digest(ficha(int(m.group(1))), m.group(0)) for m in PATRON.finditer(texto or ""))
+    return leer(texto) is not None
+
+
+def leer_archivo(ruta: Path) -> int | None:
+    """Referencia guardada en un PDF (palabras clave o texto) o en un Word (palabras clave del archivo)."""
+    ruta = Path(ruta)
+    try:
+        if ruta.suffix.lower() in (".docx", ".docm", ".dotx"):
+            import zipfile
+
+            with zipfile.ZipFile(ruta) as z:
+                return leer(z.read("docProps/core.xml").decode("utf-8", "replace"))
+        with fitz.open(ruta) as doc:
+            return leer((doc.metadata or {}).get("keywords", "")) or leer(" ".join(p.get_text() for p in doc))
+    except Exception:
+        return None
 
 
 def sellar(ruta: Path, pk: int) -> None:

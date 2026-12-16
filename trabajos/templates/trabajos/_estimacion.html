@@ -32,11 +32,10 @@
   {% if trabajo.curriculum_estado == "pendiente" %}
   <form method="post" action="{% url 'curriculos:decidir' trabajo.pk %}" class="aviso-cv">{% csrf_token %}
     <b>Antes de imprimir</b>
-    <p>¿Este currículum se hizo o actualizó aquí?</p>
+    <p>Servicio de currículum: <b>RD$ {% if trabajo.curriculum_tipo == "actualizar" %}{{ config_cv.precio_actualizar|floatformat:2 }}{% else %}{{ config_cv.precio_hacer|floatformat:2 }}{% endif %}</b></p>
     <div class="aviso-cv-botones">
-      <button name="opcion" value="hacer">Lo hicimos aquí: Hacer currículum — RD$ {{ config_cv.precio_hacer|floatformat:2 }}</button>
-      <button name="opcion" value="actualizar" class="secundario">Lo actualizamos aquí — RD$ {{ config_cv.precio_actualizar|floatformat:2 }}</button>
-      {% if not trabajo.curriculum_del_negocio or user.is_superuser %}<button name="opcion" value="trajo" class="secundario">Lo trajo hecho (solo imprimir)</button>{% endif %}
+      <button name="opcion" value="cobrar">Cobrar servicio</button>
+      {% if user.is_superuser or not trabajo.curriculum_reconocido and not trabajo.curriculum_del_negocio %}<button name="opcion" value="trajo" class="secundario">Lo trajo hecho (solo imprimir)</button>{% endif %}
     </div>
   </form>
   {% else %}

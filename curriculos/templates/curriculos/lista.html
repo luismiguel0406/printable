@@ -16,7 +16,7 @@
   {% for cv in cvs %}
   <tr><td><a href="{% url 'curriculos:editar' cv.pk %}">{{ cv.cliente }}</a></td><td>{{ cv.telefono|default:"—" }}</td>
     <td>{{ cv.datos.puesto|default:"—" }}</td><td>{{ cv.get_plantilla_display|default:cv.plantilla }}</td>
-    <td>{% if cv.estado_cobro.al_dia %}✓ Cobrado{% else %}<b>Falta cobrar</b> <small>({{ cv.estado_cobro.nombre }})</small>{% endif %}</td><td>{{ cv.actualizado|date:"d/m/Y g:i A" }}</td></tr>
+    <td>{% if cv.estado_cobro.al_dia %}✓ Cobrado{% else %}<b>Falta cobrar</b> <small>({% if user.is_superuser %}{{ cv.estado_cobro.nombre }}{% else %}Servicio de currículum{% endif %})</small>{% endif %}</td><td>{{ cv.actualizado|date:"d/m/Y g:i A" }}</td></tr>
   {% empty %}
   <tr><td colspan="6">{% if q %}Ningún currículum coincide con «{{ q }}».{% else %}Todavía no hay currículums. Pulsa «Nuevo currículum» para hacer el primero.{% endif %}</td></tr>
   {% endfor %}

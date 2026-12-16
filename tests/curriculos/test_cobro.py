@@ -66,7 +66,8 @@ def test_otro_dia_con_cambios_pide_actualizar(cliente_empleado, cv):
     ayer(cv)
     cambio = {**POST, "puesto": "Contable"}
     r = cliente_empleado.post(reverse("curriculos:enviar", args=[cv.pk]), cambio, follow=True)
-    assert "Actualizar currículum" in r.content.decode()
+    html = r.content.decode()
+    assert "RD$ 150.00" in html and "Actualizar currículum" not in html  # el empleado no ve el tipo
     cliente_empleado.post(reverse("curriculos:cobrar", args=[cv.pk]), cambio)
     ultimo = CobroCurriculum.objects.order_by("-pk").first()
     assert (ultimo.tipo, ultimo.total) == ("actualizar", Decimal("150"))
@@ -116,7 +117,7 @@ def test_precios_solo_dueno(client, cliente_empleado):
 
 def test_editor_muestra_estado_del_cobro(cliente_empleado, cv):
     html = cliente_empleado.get(reverse("curriculos:editar", args=[cv.pk])).content.decode()
-    assert "Hacer currículum" in html and "RD$ 300.00" in html and "Cobrar servicio" in html
+    assert "Servicio de currículum" in html and "RD$ 300.00" in html and "Cobrar servicio" in html
     cliente_empleado.post(reverse("curriculos:cobrar", args=[cv.pk]), POST)
     html = cliente_empleado.get(reverse("curriculos:editar", args=[cv.pk])).content.decode()
     assert "Cobrado" in html

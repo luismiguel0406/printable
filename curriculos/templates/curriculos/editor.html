@@ -165,13 +165,13 @@
   </div>
   {% if cobro %}
   <div class="cv-cobro {% if cobro.al_dia %}al-dia{% endif %}">
-    {% if cobro.al_dia %}<span>✓ Cobrado{% if cobro.ultimo %} · {{ cobro.ultimo.get_tipo_display }} · RD$ {{ cobro.ultimo.total|floatformat:2 }} · {{ cobro.ultimo.fecha|date:"d/m/Y" }}{% endif %}</span>
+    {% if cobro.al_dia %}<span>✓ Cobrado{% if cobro.ultimo %}{% if user.is_superuser %} · {{ cobro.ultimo.get_tipo_display }}{% endif %} · RD$ {{ cobro.ultimo.total|floatformat:2 }} · {{ cobro.ultimo.fecha|date:"d/m/Y" }}{% endif %}</span>
       {% if user.is_superuser and cobro.ultimo %}<button class="peligro" formaction="{% url 'curriculos:anular_cobro' cobro.ultimo.pk %}" formnovalidate onclick="return confirm('¿Anular este cobro?')" style="padding:.15rem .6rem">Anular</button>{% endif %}
-    {% else %}<span>Falta cobrar: <b>{{ cobro.nombre }}</b> — RD$ {{ cobro.precio|floatformat:2 }}</span>
+    {% else %}<span>Falta cobrar: <b>{% if user.is_superuser %}{{ cobro.nombre }}{% else %}Servicio de currículum{% endif %}</b> — RD$ {{ cobro.precio|floatformat:2 }}</span>
       <button class="boton-cobrar" name="accion" value="cobrar" formaction="{% url 'curriculos:cobrar' cv.pk %}">Cobrar servicio</button>{% endif %}
   </div>
   {% else %}
-  <div class="cv-cobro"><span>Falta cobrar: <b>Hacer currículum</b> — RD$ {{ config_cv.precio_hacer|floatformat:2 }}</span>
+  <div class="cv-cobro"><span>Falta cobrar: <b>{% if user.is_superuser %}Hacer currículum{% else %}Servicio de currículum{% endif %}</b> — RD$ {{ config_cv.precio_hacer|floatformat:2 }}</span>
     <button class="boton-cobrar" name="accion" value="cobrar" data-url="cobrar">Cobrar servicio</button></div>
   {% endif %}
   <div id="medidor-hoja" class="medidor" aria-live="polite"></div>

@@ -41,7 +41,7 @@ def validar(ruta: Path) -> list[str]:
     return sorted(set(usadas) - PERMITIDAS)
 
 
-def llenar(ruta: Path, datos: dict, foto: Path | None, destino: Path) -> Path:
+def llenar(ruta: Path, datos: dict, foto: Path | None, destino: Path, ref: str = "") -> Path:
     from docx.shared import Mm
     from docxtpl import InlineImage
 
@@ -53,6 +53,7 @@ def llenar(ruta: Path, datos: dict, foto: Path | None, destino: Path) -> Path:
     except Exception as e:
         raise ErrorPlantilla(f"No se pudo llenar la plantilla ({str(e)[:120]}).") from e
     _cambiar_fotos(tpl.docx, foto)
+    tpl.docx.core_properties.keywords = ref
     destino.parent.mkdir(parents=True, exist_ok=True)
     tpl.save(str(destino))
     return destino

@@ -101,9 +101,19 @@ class CobroCurriculum(models.Model):
     tipo = models.CharField(max_length=12, choices=[("hacer", "Hacer currículum"), ("actualizar", "Actualizar currículum")])
     total = models.DecimalField(max_digits=10, decimal_places=2)
     huella = models.CharField(max_length=64, blank=True)  # los datos que quedaron pagados
+    telefono = models.CharField(max_length=20, blank=True)  # de quién es (documentos de fuera): primer teléfono
+    correo = models.CharField(max_length=120, blank=True)   # y primer correo del documento
     fecha = models.DateTimeField(auto_now_add=True)
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
     anulada = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["-fecha", "-pk"]
+
+
+class HuellaDocumento(models.Model):
+    """Texto de un documento ya pagado: un PDF que hizo Printable o un documento de fuera que se cobró."""
+    huella = models.CharField(max_length=64, db_index=True)
+    curriculum = models.ForeignKey(Curriculum, null=True, blank=True, on_delete=models.CASCADE, related_name="+")
+    cobro = models.ForeignKey(CobroCurriculum, null=True, blank=True, on_delete=models.CASCADE, related_name="+")
+    fecha = models.DateTimeField(auto_now_add=True)

@@ -90,7 +90,7 @@ def crear_trabajo_desde(ruta: "Path", nombre: str, origen: str):
 
     tipo_cv = revisar(doc.ruta) if doc.tipo == "pdf" else ""
     autor_cv, del_negocio = "", False
-    if tipo_cv == "cv":
+    if tipo_cv:
         from curriculos.autor import autores
         from curriculos.models import ConfigCurriculos
 
@@ -99,10 +99,17 @@ def crear_trabajo_desde(ruta: "Path", nombre: str, origen: str):
         coincide = [n for n in nombres if " ".join(n.lower().split()) in propios]
         del_negocio = bool(coincide)
         autor_cv = (coincide or nombres or [""])[0][:120]
+    estado_cv, tipo_servicio, reconocido, cv = "", "", False, None
+    if tipo_cv:
+        from curriculos.identificar import identificar
+
+        r = identificar(doc.ruta, ruta)
+        estado_cv = "pendiente" if r.tipo else "printable"
+        tipo_servicio, reconocido, cv = r.tipo, r.reconocido, r.curriculum
     trabajo = Trabajo(
         nombre_original=nombre[:255], origen=origen, ruta_normalizada=str(doc.ruta),
         tipo_documento=doc.tipo, total_paginas=doc.paginas, paginas_color=colores,
-        curriculum_estado={"printable": "printable", "cv": "pendiente"}.get(tipo_cv, ""),
+        curriculum_estado=estado_cv, curriculum_tipo=tipo_servicio, curriculum_reconocido=reconocido, curriculum_cv=cv,
         curriculum_autor=autor_cv, curriculum_del_negocio=del_negocio,
     )
     trabajo.archivo.name = str(ruta.relative_to(Path(settings.MEDIA_ROOT))).replace("\\", "/")

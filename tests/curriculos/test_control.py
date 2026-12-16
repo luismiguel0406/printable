@@ -81,7 +81,7 @@ def test_trabajo_que_parece_cv_queda_pendiente_y_no_imprime(tmp_path, cliente_em
     t = crear(tmp_path, TEXTO_CV)
     assert t.curriculum_estado == "pendiente"
     html = estimar(cliente_empleado, t, perfil).content.decode()
-    assert "¿Este currículum se hizo o actualizó aquí?" in html and "Lo trajo hecho" in html and "Hacer currículum" in html
+    assert "Servicio de currículum" in html and "RD$ 300.00" in html and "Lo trajo hecho" in html
     for pista in ("No salió", "Parece un", "autor", "PC del negocio", "revisar", "detect"):
         assert pista not in html
     t.refresh_from_db()
@@ -101,14 +101,13 @@ def test_lo_trajo_hecho(tmp_path, cliente_empleado):
     assert t.curriculum_estado == "trajo" and t.curriculum_por.username == "caja" and not CobroCurriculum.objects.exists()
 
 
-@pytest.mark.parametrize("opcion,tipo,total", [("hacer", "hacer", Decimal("300")), ("actualizar", "actualizar", Decimal("150"))])
-def test_hecho_aqui_cobra_el_servicio(tmp_path, cliente_empleado, opcion, tipo, total):
+def test_cobrar_el_servicio(tmp_path, cliente_empleado):
     t = crear(tmp_path, TEXTO_CV)
-    cliente_empleado.post(reverse("curriculos:decidir", args=[t.pk]), {"opcion": opcion})
+    cliente_empleado.post(reverse("curriculos:decidir", args=[t.pk]), {"opcion": "cobrar"})
     t.refresh_from_db()
     c = CobroCurriculum.objects.get()
     assert t.curriculum_estado == "cobrado" and t.curriculum_cobro == c
-    assert (c.tipo, c.total, c.curriculum, c.documento) == (tipo, total, None, "cv.pdf")
+    assert (c.tipo, c.total, c.curriculum, c.documento) == ("hacer", Decimal("300"), None, "cv.pdf")
 
 
 def test_los_de_printable_no_preguntan(tmp_path, cliente_empleado, monkeypatch):
@@ -139,8 +138,8 @@ def test_historial_muestra_los_traidos_solo_al_dueno(tmp_path, client, cliente_e
 
 def test_linea_en_el_correo(tmp_path, cliente_empleado):
     from cuadre import correo
-    a = crear(tmp_path, TEXTO_CV, "a.pdf"); b = crear(tmp_path, TEXTO_CV, "b.pdf")
-    cliente_empleado.post(reverse("curriculos:decidir", args=[a.pk]), {"opcion": "hacer"})
+    a = crear(tmp_path, TEXTO_CV, "a.pdf"); b = crear(tmp_path, ["Pedro Gil", "849-555-0300"] + TEXTO_CV[2:], "b.pdf")
+    cliente_empleado.post(reverse("curriculos:decidir", args=[a.pk]), {"opcion": "cobrar"})
     cliente_empleado.post(reverse("curriculos:decidir", args=[b.pk]), {"opcion": "trajo"})
     asunto, texto, html = correo.componer(correo.armar(timezone.localdate()))
     assert "Currículums: 1 cobrado · 1 traído hecho" in texto and "traído hecho" in html
