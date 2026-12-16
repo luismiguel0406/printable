@@ -10,7 +10,7 @@ MARCA = "printable-cv:"
 MAX_PAGINAS = 3
 EXPLICITO = re.compile(r"\b(curriculum|curriculo|hoja de vida|resume)\b")
 SECCIONES = [
-    r"\bexperiencia\b", r"\b(educacion|formacion|estudios|escolaridad)\b", r"\breferencias\b",
+    r"\bexperiencia\b", r"\b(educacion|formacion|estudios|escolaridad)\b", r"\b(referencias|refrencias|referencia)\b",
     r"\b(habilidades|aptitudes|competencias|destrezas)\b", r"\b(perfil|objetivo|sobre mi|acerca de mi)\b",
     r"\bidiomas\b", r"\bdatos personales\b",
 ]
@@ -18,7 +18,9 @@ SECCIONES = [
 
 def _plano(texto: str) -> str:
     texto = unicodedata.normalize("NFKD", texto.lower())
-    return "".join(c for c in texto if not unicodedata.combining(c))
+    texto = "".join(c for c in texto if not unicodedata.combining(c))
+    # títulos escritos con letras separadas: «e d u c a c i o n» → «educacion»
+    return re.sub(r"\b(?:\w ){3,}\w\b", lambda m: m.group(0).replace(" ", ""), texto)
 
 
 def revisar(ruta: Path) -> str:

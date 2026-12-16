@@ -142,3 +142,8 @@ def test_linea_en_el_correo(tmp_path, cliente_empleado):
     cliente_empleado.post(reverse("curriculos:decidir", args=[b.pk]), {"opcion": "trajo"})
     asunto, texto, html = correo.componer(correo.armar(timezone.localdate()))
     assert "Currículums: 1 cobrado · 1 traído hecho" in texto and "traído hecho" in html
+
+
+def test_detecta_titulos_con_letras_separadas_y_errores_comunes(tmp_path):
+    lineas = ["E D U C A C I Ó N", "Liceo", "EXPERIENCIA", "Cajera", "REFRENCIAS", "Ana: 809"]
+    assert detector.revisar(pdf(tmp_path, lineas)) == "cv"
