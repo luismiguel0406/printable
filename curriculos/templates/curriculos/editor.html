@@ -217,9 +217,16 @@
     if (!hojas) {
       const hoja = doc.querySelector(".hoja");
       if (!hoja) return;
-      let alto = hoja.scrollHeight;
-      hoja.querySelectorAll("*").forEach(el => { const b = el.getBoundingClientRect(); if (b.height) alto = Math.max(alto, b.bottom + 24); });
-      sobra = Math.max(0, alto - 1056);
+      // hasta dónde llega el texto de verdad (las franjas de color ocupan toda la hoja y no cuentan)
+      let alto = 0;
+      const recorrido = doc.createTreeWalker(hoja, NodeFilter.SHOW_TEXT);
+      const rango = doc.createRange();
+      while (recorrido.nextNode()) {
+        if (!recorrido.currentNode.textContent.trim()) continue;
+        rango.selectNodeContents(recorrido.currentNode);
+        for (const r of rango.getClientRects()) alto = Math.max(alto, r.bottom);
+      }
+      sobra = Math.max(0, alto - (1056 - 16));
       hojas = sobra > 0 ? 2 : 1;
     }
     if (hojas <= 1) { medidor.className = "medidor cabe"; medidor.textContent = "✓ Cabe en 1 hoja"; }
