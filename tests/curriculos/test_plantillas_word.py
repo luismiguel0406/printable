@@ -1,5 +1,5 @@
+import functools
 import io
-import shutil
 
 import fitz
 import pytest
@@ -97,7 +97,25 @@ def test_editor_ofrece_las_plantillas_word(client):
     assert "7 · Azul" in html
 
 
-@pytest.mark.skipif(not shutil.which("soffice") and not word.hay_word(), reason="sin Word ni LibreOffice")
+@functools.cache
+def puede_convertir_word() -> bool:
+    """Prueba una conversión de verdad: tener la librería de Word no significa tener Word instalado."""
+    import tempfile
+    from pathlib import Path
+
+    from docx import Document
+
+    from trabajos.conversion import ArchivoNoValido, convertir_word_a_pdf
+    with tempfile.TemporaryDirectory() as d:
+        doc = Path(d) / "prueba.docx"
+        Document().save(doc)
+        try:
+            return convertir_word_a_pdf(doc, Path(d) / "pdf").exists()
+        except ArchivoNoValido:
+            return False
+
+
+@pytest.mark.skipif(not puede_convertir_word(), reason="sin Word ni LibreOffice")
 def test_enviar_con_plantilla_word_crea_el_trabajo(client):
     from trabajos.models import Trabajo
     subir(client)
@@ -110,7 +128,7 @@ def test_enviar_con_plantilla_word_crea_el_trabajo(client):
     assert "María Fernanda Reyes" in fitz.open(t.ruta_normalizada)[0].get_text()
 
 
-@pytest.mark.skipif(not shutil.which("soffice") and not word.hay_word(), reason="sin Word ni LibreOffice")
+@pytest.mark.skipif(not puede_convertir_word(), reason="sin Word ni LibreOffice")
 def test_vista_previa_word_es_una_imagen(client):
     subir(client)
     p = PlantillaWord.objects.get()

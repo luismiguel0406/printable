@@ -1,8 +1,6 @@
 """Plantillas propias en Word: revisar sus marcas, llenarlas y pasarlas a PDF o imagen."""
 
 import base64
-import importlib.util
-import sys
 import tempfile
 from pathlib import Path
 
@@ -14,10 +12,6 @@ PERMITIDAS = {"nombre", "puesto", "telefono", "correo", "direccion", "nacimiento
 
 class ErrorPlantilla(Exception):
     pass
-
-
-def hay_word() -> bool:
-    return sys.platform == "win32" and importlib.util.find_spec("win32com") is not None
 
 
 def _abrir(ruta: Path):
