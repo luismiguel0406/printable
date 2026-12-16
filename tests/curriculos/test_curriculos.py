@@ -184,7 +184,7 @@ def test_editor_rellena_logros_y_habilidades_sin_restos_de_plantilla(cliente_emp
     html = cliente_empleado.get(reverse("curriculos:editar", args=[cv.pk])).content.decode()
     assert "{{" not in html and "{%" not in html and "logros|join" not in html
     assert ">Cuadre diario\nEntrené cajeras</textarea>" in html
-    assert ">Excel\nWord\nCaja</textarea>" in html
+    assert 'name="habilidades" id="f-hab" value="Excel,Word,Caja"' in html
     # guardar sin tocar nada no inventa experiencias nuevas
     datos = {k: v for k, v in POST.items()}
     cliente_empleado.post(reverse("curriculos:editar", args=[cv.pk]), datos)

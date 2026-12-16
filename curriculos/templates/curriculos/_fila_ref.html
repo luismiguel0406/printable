@@ -1,0 +1,5 @@
+<div class="cv-fila">{% include "curriculos/_fila_botones.html" %}
+  <label>Nombre</label><input name="ref-{{ i }}-nombre" value="{{ e.nombre|default:'' }}" maxlength="80" data-formato="propio">
+  <div class="rejilla2"><div><label>Empresa</label><input name="ref-{{ i }}-empresa" value="{{ e.empresa|default:'' }}" maxlength="80" data-formato="propio"></div>
+  <div><label>Teléfono</label><input name="ref-{{ i }}-telefono" value="{{ e.telefono|default:'' }}" maxlength="40"></div></div>
+</div>

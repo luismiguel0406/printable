@@ -133,5 +133,5 @@ def vista_png(ruta: Path, datos: dict, foto: Path | None) -> str:
             hojas = doc.page_count
             png = doc[0].get_pixmap(dpi=110).tobytes("png")
     aviso = f'<div style="position:absolute;top:8px;right:8px;background:#b3261e;color:#fff;font:600 14px sans-serif;padding:4px 10px;border-radius:6px">{hojas} hojas</div>' if hojas > 1 else ""
-    return ('<!DOCTYPE html><html><body style="margin:0;background:#fff">' + aviso +
+    return (f'<!DOCTYPE html><html><body style="margin:0;background:#fff" data-hojas="{hojas}">' + aviso +
             f'<img src="data:image/png;base64,{base64.b64encode(png).decode()}" style="width:816px;display:block" alt="Vista previa"></body></html>')

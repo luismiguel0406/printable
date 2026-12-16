@@ -5,7 +5,7 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_image_file_extension
 from django.db.models import Q
-from django.http import FileResponse, HttpResponse
+from django.http import FileResponse, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -25,6 +25,9 @@ from . import transcribir, word
 from .models import ConfigCurriculos, CobroCurriculum, Curriculum, PlantillaWord, Transcripcion
 from .plantillas import PLANTILLAS, render as render_hoja
 
+HABILIDADES_COMUNES = ["Servicio al cliente", "Trabajo en equipo", "Responsable", "Puntual", "Excel", "Word",
+                       "Manejo de caja", "Ventas", "Atención telefónica", "Facturación", "Organización", "Comunicación",
+                       "Redes sociales", "Aprendizaje rápido"]
 FILAS_MINIMAS = {"experiencia": 2, "estudios": 2, "idiomas": 2, "referencias": 2}
 
 
@@ -119,6 +122,7 @@ def _editor(request, cv: Curriculum | None, error=None, status=200):
     return render(request, "curriculos/editor.html", {
         "cv": cv, "d": datos, "filas": _filas(datos), "plantillas": opciones_plantilla(),
         "habilidades_texto": "\n".join(datos.get("habilidades") or []),
+        "habilidades_comunes": HABILIDADES_COMUNES,
         **(_panel_contexto(cv) if cv else {}),
         "cobro": C.estado(cv) if cv else None, "config_cv": ConfigCurriculos.cargar(),
         "plantilla": _plantilla(request.POST) if request.method == "POST" else (cv.plantilla if cv else "clasica"),
@@ -480,3 +484,23 @@ def precios(request):
             messages.success(request, "Precios del servicio guardados.")
             return redirect("curriculos:lista")
     return render(request, "curriculos/precios.html", {"cfg": cfg})
+
+
+def urls_de(cv: Curriculum) -> dict:
+    return {n: reverse(f"curriculos:{n}", args=[cv.pk]) for n in ("editar", "enviar", "descargar", "descargar_word", "audios", "cobrar")}
+
+
+@require_POST
+def autoguardar(request):
+    """Guardado automático del editor (sin la foto: esa se guarda con el botón)."""
+    datos = D.limpiar(request.POST)
+    cv = Curriculum.objects.filter(pk=request.POST.get("cv") or 0).first()
+    if cv is None:
+        if not datos["nombre"]:
+            return JsonResponse({"pk": None})
+        cv = Curriculum(usuario=request.user if request.user.is_authenticated else None)
+    cv.datos, cv.plantilla = datos, _plantilla(request.POST)
+    cv.cliente = datos["nombre"] or cv.cliente or "Sin nombre"
+    cv.telefono = datos["telefono"]
+    cv.save()
+    return JsonResponse({"pk": cv.pk, "urls": urls_de(cv), "hora": timezone.localtime(cv.actualizado).strftime("%I:%M %p").lstrip("0")})

@@ -1,0 +1,7 @@
+<div class="cv-fila">{% include "curriculos/_fila_botones.html" %}
+  <div class="rejilla2"><div><label>Puesto</label><input name="exp-{{ i }}-puesto" value="{{ e.puesto|default:'' }}" maxlength="80" data-formato="frase"></div>
+  <div><label>Empresa</label><input name="exp-{{ i }}-empresa" value="{{ e.empresa|default:'' }}" maxlength="80" data-formato="propio"></div></div>
+  <label>Fechas (ej. 2020 – 2023)</label>
+  <div class="con-atajo"><input name="exp-{{ i }}-fechas" value="{{ e.fechas|default:'' }}" maxlength="40"><button type="button" class="secundario hasta-hoy">hasta hoy</button></div>
+  <label>Logros o tareas (uno por línea)</label><textarea name="exp-{{ i }}-logros" maxlength="900">{{ e.logros_texto|default:'' }}</textarea>
+</div>

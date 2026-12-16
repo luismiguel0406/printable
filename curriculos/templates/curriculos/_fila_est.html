@@ -1,0 +1,5 @@
+<div class="cv-fila">{% include "curriculos/_fila_botones.html" %}
+  <label>Título o grado</label><input name="est-{{ i }}-titulo" value="{{ e.titulo|default:'' }}" maxlength="120" data-formato="frase">
+  <div class="rejilla2"><div><label>Institución</label><input name="est-{{ i }}-institucion" value="{{ e.institucion|default:'' }}" maxlength="100" data-formato="propio"></div>
+  <div><label>Fechas</label><div class="con-atajo"><input name="est-{{ i }}-fechas" value="{{ e.fechas|default:'' }}" maxlength="40"><button type="button" class="secundario hasta-hoy" title="Todavía estudiando">cursando</button></div></div></div>
+</div>
