@@ -56,3 +56,21 @@ plantilla lista para imprimir, sin teclear todo: el cliente suele mandar notas d
 
 ## Queda al constructor
 Estilo del editor siguiendo Printable; mensajes en el tono de las otras pantallas; cómo se reordenan filas.
+
+## Anexo (2026-12-16): Printable decide si es «Hacer» o «Actualizar»
+
+Aprobado por Luis. El empleado nunca elige el tipo: ve «Servicio de currículum — RD$ X» y el botón Cobrar
+(más «Lo trajo hecho» solo cuando el documento no se reconoce). El tipo se ve solo en el Historial y el correo.
+
+Reglas (`curriculos/identificar.py`), para todo documento que parece currículum o trae la referencia:
+1. Mismo texto ya pagado (huella del texto de un PDF sellado o de un documento cobrado, cobro vigente) → sin cobro.
+2. Trae la referencia (ID firmado; PDF: palabras clave o texto invisible; Word: palabras clave del archivo) y el
+   nombre, teléfono o correo de ese currículum aparecen en el documento → esa persona. Si la referencia es de otra
+   persona se ignora (alguien usó un archivo ajeno de base) y se sigue como si no la trajera, pero queda «reconocido».
+3. Sin referencia válida: primer teléfono o primer correo del documento, o el nombre de un currículum de Printable en
+   las primeras líneas → esa persona.
+4. Persona con cobro vigente: si el último fue hoy → sin cobro (los cambios del día van incluidos); si no → Actualizar.
+   Persona sin cobros, o nadie → Hacer.
+5. «Lo trajo hecho» solo si no hay referencia, ni persona en el historial, ni autor de la PC del negocio (el dueño
+   siempre puede). El tipo se recalcula al cobrar (por si el mismo documento se cobró mientras tanto).
+Cada cobro de un documento externo guarda su primer teléfono/correo y la huella del texto.
