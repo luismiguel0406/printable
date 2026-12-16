@@ -12,7 +12,9 @@
   .cv-fila { position:relative; border-top:1px dashed var(--borde); padding-top:.4rem; margin-top:.6rem; }
   .cv-fila:first-of-type { border-top:0; margin-top:0; }
   .quitar-fila { position:absolute; right:0; top:.3rem; padding:.1rem .55rem; }
-  .agregar-fila { margin-top:.7rem; }
+  .agregar-fila { margin-top:.8rem; width:100%; border:1.5px dashed color-mix(in srgb, var(--cian) 60%, transparent) !important;
+                  background:color-mix(in srgb, var(--cian) 8%, transparent) !important; font-weight:700; padding:.55rem; }
+  .agregar-fila[disabled] { opacity:.5; cursor:default; }
   .cv-vista { position:sticky; top:1rem; }
   .cv-papel { position:relative; width:100%; aspect-ratio:816/1056; background:#fff; border-radius:6px; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,.35); }
   .cv-papel iframe { position:absolute; left:0; top:0; width:816px; height:1056px; border:0; transform-origin:0 0; }
@@ -90,7 +92,7 @@
       <div class="rejilla2"><div><label>Puesto</label><input name="exp-__i__-puesto" maxlength="80"></div><div><label>Empresa</label><input name="exp-__i__-empresa" maxlength="80"></div></div>
       <label>Fechas (ej. 2020 – 2023)</label><input name="exp-__i__-fechas" maxlength="40">
       <label>Logros o tareas (uno por línea)</label><textarea name="exp-__i__-logros" maxlength="900"></textarea></div></template>
-    <button type="button" class="secundario agregar-fila">+ Agregar trabajo</button>
+    <button type="button" class="secundario agregar-fila" data-max="8">+ Agregar otro trabajo</button>
   </fieldset>
 
   <fieldset data-lista="est"><legend>Estudios</legend>
@@ -101,7 +103,7 @@
     <template><div class="cv-fila"><button type="button" class="secundario quitar-fila" aria-label="Quitar">×</button>
       <label>Título o grado</label><input name="est-__i__-titulo" maxlength="120">
       <div class="rejilla2"><div><label>Institución</label><input name="est-__i__-institucion" maxlength="100"></div><div><label>Fechas</label><input name="est-__i__-fechas" maxlength="40"></div></div></div></template>
-    <button type="button" class="secundario agregar-fila">+ Agregar estudio</button>
+    <button type="button" class="secundario agregar-fila" data-max="8">+ Agregar otro estudio</button>
   </fieldset>
 
   <fieldset><legend>Habilidades</legend>
@@ -114,7 +116,7 @@
       <div><label>Nivel</label><input name="idi-{{ forloop.counter0 }}-nivel" value="{{ i.nivel }}" maxlength="40" placeholder="Nativo, Básico…"></div></div>{% endfor %}
     <template><div class="cv-fila rejilla2"><button type="button" class="secundario quitar-fila" aria-label="Quitar">×</button>
       <div><label>Idioma</label><input name="idi-__i__-idioma" maxlength="40"></div><div><label>Nivel</label><input name="idi-__i__-nivel" maxlength="40" placeholder="Nativo, Básico…"></div></div></template>
-    <button type="button" class="secundario agregar-fila">+ Agregar idioma</button>
+    <button type="button" class="secundario agregar-fila" data-max="8">+ Agregar otro idioma</button>
   </fieldset>
 
   <fieldset data-lista="ref"><legend>Referencias</legend>
@@ -125,7 +127,7 @@
     <template><div class="cv-fila"><button type="button" class="secundario quitar-fila" aria-label="Quitar">×</button>
       <label>Nombre</label><input name="ref-__i__-nombre" maxlength="80">
       <div class="rejilla2"><div><label>Empresa</label><input name="ref-__i__-empresa" maxlength="80"></div><div><label>Teléfono</label><input name="ref-__i__-telefono" maxlength="40"></div></div></div></template>
-    <button type="button" class="secundario agregar-fila">+ Agregar referencia</button>
+    <button type="button" class="secundario agregar-fila" data-max="8">+ Agregar otra referencia</button>
   </fieldset>
 </div>
 
@@ -191,6 +193,7 @@
       const nueva = caja.querySelector("template").innerHTML.replaceAll("__i__", n);
       e.target.insertAdjacentHTML("beforebegin", nueva);
       e.target.previousElementSibling.querySelector("input,textarea").focus();
+      limites();
     }
   });
   // --- audios y texto ---
@@ -253,6 +256,16 @@
     ayuda.textContent = "Primero toca la casilla del currículum donde va el texto, luego pulsa";
     ayuda.classList.add("error");
   }
+  function limites() {
+    form.querySelectorAll(".agregar-fila").forEach(b => {
+      const filas = b.closest("fieldset").querySelectorAll(".cv-fila").length, max = +b.dataset.max;
+      b.disabled = filas >= max;
+      if (!b.dataset.texto) b.dataset.texto = b.textContent;
+      b.textContent = filas >= max ? `Máximo ${max}` : b.dataset.texto;
+    });
+  }
+  form.addEventListener("click", e => { if (e.target.matches(".quitar-fila")) setTimeout(limites); });
+  limites();
   new ResizeObserver(escalar).observe(papel);
   escalar(); actualizar();
 })();

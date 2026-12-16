@@ -190,3 +190,15 @@ def test_editor_rellena_logros_y_habilidades_sin_restos_de_plantilla(cliente_emp
     cliente_empleado.post(reverse("curriculos:editar", args=[cv.pk]), datos)
     cv.refresh_from_db()
     assert len(cv.datos["experiencia"]) == 2
+
+
+def test_botones_para_agregar_mas_entradas_con_su_limite(cliente_empleado):
+    html = cliente_empleado.get(reverse("curriculos:nuevo")).content.decode()
+    for texto in ("+ Agregar otro trabajo", "+ Agregar otro estudio", "+ Agregar otro idioma", "+ Agregar otra referencia"):
+        assert texto in html
+    assert html.count('data-max="8"') == 4
+
+
+def test_hasta_8_entradas_por_seccion():
+    post = {**{f"exp-{i}-puesto": f"T{i}" for i in range(12)}, "nombre": "X"}
+    assert len(D.limpiar(post)["experiencia"]) == 8
