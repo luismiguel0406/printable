@@ -246,7 +246,7 @@
   function renumerar(caja) {
     const pref = caja.dataset.lista;
     caja.querySelectorAll(":scope > .cv-fila").forEach((fila, i) =>
-      fila.querySelectorAll(`[name^="${pref}-"]`).forEach(c => { c.name = c.name.replace(/^(\w+)-\d+-/, `$1-${i}-`); }));
+      fila.querySelectorAll(`[name^="${pref}-"]`).forEach(c => { c.name = c.name.replace(/^([a-z]+)-(?:\d+|__i__)-/, `$1-${i}-`); }));
   }
   function limites() {
     form.querySelectorAll(".agregar-fila").forEach(b => {
