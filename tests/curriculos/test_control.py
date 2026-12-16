@@ -81,11 +81,13 @@ def test_trabajo_que_parece_cv_queda_pendiente_y_no_imprime(tmp_path, cliente_em
     t = crear(tmp_path, TEXTO_CV)
     assert t.curriculum_estado == "pendiente"
     html = estimar(cliente_empleado, t, perfil).content.decode()
-    assert "Parece un currículum" in html and "Lo trajo hecho" in html and "Hacer currículum" in html
+    assert "¿Este currículum se hizo o actualizó aquí?" in html and "Lo trajo hecho" in html and "Hacer currículum" in html
+    for pista in ("No salió", "Parece un", "autor", "PC del negocio", "revisar", "detect"):
+        assert pista not in html
     t.refresh_from_db()
     r = cliente_empleado.post(reverse("trabajos:confirmar", args=[t.pk]), {"huella": t.huella()}, follow=True)
     t.refresh_from_db()
-    assert t.estado == "estimado" and "currículum" in r.content.decode()
+    assert t.estado == "estimado" and "responde la pregunta" in r.content.decode()
 
 
 def test_documento_normal_no_pregunta(tmp_path):
@@ -185,7 +187,9 @@ def test_hecho_en_la_pc_del_negocio_no_se_puede_marcar_traido(tmp_path, cliente_
     assert t.curriculum_estado == "pendiente" and t.curriculum_del_negocio and t.curriculum_autor == "Family Cyber"
     from tests.trabajos.test_views_imprimir import estimar
     html = estimar(cliente_empleado, t, perfil).content.decode()
-    assert "PC del negocio" in html and 'value="trajo"' not in html
+    assert 'value="trajo"' not in html
+    for pista in ("PC del negocio", "Family Cyber", "autor", "editó"):
+        assert pista not in html
     cliente_empleado.post(reverse("curriculos:decidir", args=[t.pk]), {"opcion": "trajo"})
     t.refresh_from_db()
     assert t.curriculum_estado == "pendiente"
@@ -205,3 +209,25 @@ def test_autor_de_fuera_deja_elegir(tmp_path, cliente_empleado):
 def test_precios_guarda_los_nombres_de_la_pc(client):
     client.post(reverse("curriculos:precios"), {"precio_hacer": "300", "precio_actualizar": "150", "autores_negocio": " Family Cyber , CAJA,,"})
     assert ConfigCurriculos.objects.get().lista_autores() == ["family cyber", "caja"]
+
+
+
+def test_sello_no_dice_printable_en_el_pdf(tmp_path):
+    ruta = pdf(tmp_path, TEXTO_CV)
+    sello.sellar(ruta, 42)
+    doc = fitz.open(ruta)
+    todo = (str(doc.metadata) + doc[0].get_text()).lower()
+    assert "printable" not in todo and "cv:" not in todo
+
+
+def test_sello_copiado_a_mano_no_vale(tmp_path):
+    # inventar la marca sin la clave del sistema no hace pasar un CV como «de Printable»
+    assert detector.revisar(pdf(tmp_path, TEXTO_CV + ["ref-42-0123456789abcdef"])) == "cv"
+
+
+def test_mensaje_neutral_al_no_poder_marcar_traido(tmp_path, cliente_empleado):
+    t = crear(tmp_path, TEXTO_CV)
+    Trabajo.objects.filter(pk=t.pk).update(curriculum_del_negocio=True)
+    r = cliente_empleado.post(reverse("curriculos:decidir", args=[t.pk]), {"opcion": "trajo"}, follow=True)
+    html = r.content.decode()
+    assert "no está disponible" in html and "PC del negocio" not in html and "autor" not in html

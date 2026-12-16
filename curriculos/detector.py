@@ -6,7 +6,8 @@ from pathlib import Path
 
 import fitz
 
-MARCA = "printable-cv:"
+from .sello import valida
+
 MAX_PAGINAS = 3
 EXPLICITO = re.compile(r"\b(curriculum|curriculo|hoja de vida|resume)\b")
 SECCIONES = [
@@ -27,13 +28,13 @@ def revisar(ruta: Path) -> str:
     """'printable' si lo hizo Printable, 'cv' si parece un currículum, '' si no."""
     try:
         with fitz.open(ruta) as doc:
-            if MARCA in (doc.metadata or {}).get("keywords", ""):
+            if valida((doc.metadata or {}).get("keywords", "")):
                 return "printable"
             texto = " ".join(doc[i].get_text() for i in range(min(doc.page_count, MAX_PAGINAS + 1)))
             paginas = doc.page_count
     except Exception:
         return ""
-    if MARCA in texto:
+    if valida(texto):
         return "printable"
     if paginas > MAX_PAGINAS:
         return ""

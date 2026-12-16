@@ -529,7 +529,7 @@ def decidir(request, pk):
     cambios = {"curriculum_por": usuario, "curriculum_cuando": timezone.now()}
     if opcion == "trajo":
         if trabajo.curriculum_del_negocio and not request.user.is_superuser:
-            messages.error(request, "Este currículum se hizo o se editó en la PC del negocio: hay que cobrar el servicio. Solo el dueño puede marcarlo como traído.")
+            messages.error(request, "Esa opción no está disponible para este documento.")
             return redirect(url)
         cambios["curriculum_estado"] = "trajo"
         messages.info(request, "Anotado: el cliente trajo el currículum hecho. Ya puedes imprimirlo.")

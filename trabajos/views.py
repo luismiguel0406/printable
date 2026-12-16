@@ -190,7 +190,7 @@ def confirmar(request, pk):
         messages.error(request, "Las opciones o el precio cambiaron. Revisa el precio antes de imprimir.")
         return redirect(url)
     if trabajo.curriculum_estado == "pendiente":
-        messages.error(request, "Este documento parece un currículum: indica si lo hicieron aquí (se cobra el servicio) o si el cliente lo trajo hecho.")
+        messages.error(request, "Antes de imprimir, responde la pregunta del panel de la derecha.")
         return redirect(url)
     try:
         resultado = servicios.imprimir_trabajo(trabajo)

@@ -31,16 +31,13 @@
   </div>
   {% if trabajo.curriculum_estado == "pendiente" %}
   <form method="post" action="{% url 'curriculos:decidir' trabajo.pk %}" class="aviso-cv">{% csrf_token %}
-    <b>Parece un currículum</b>
-    <p>No salió de la pantalla Currículums. Antes de imprimir, dime de dónde viene:</p>
-    {% if trabajo.curriculum_del_negocio %}<p class="aviso-cv-autor">El archivo se hizo o editó en la PC del negocio (autor: «{{ trabajo.curriculum_autor }}»): se cobra el servicio.</p>
-    {% elif trabajo.curriculum_autor %}<p><small>Autor del archivo: «{{ trabajo.curriculum_autor }}»</small></p>{% endif %}
+    <b>Antes de imprimir</b>
+    <p>¿Este currículum se hizo o actualizó aquí?</p>
     <div class="aviso-cv-botones">
       <button name="opcion" value="hacer">Lo hicimos aquí: Hacer currículum — RD$ {{ config_cv.precio_hacer|floatformat:2 }}</button>
       <button name="opcion" value="actualizar" class="secundario">Lo actualizamos aquí — RD$ {{ config_cv.precio_actualizar|floatformat:2 }}</button>
       {% if not trabajo.curriculum_del_negocio or user.is_superuser %}<button name="opcion" value="trajo" class="secundario">Lo trajo hecho (solo imprimir)</button>{% endif %}
     </div>
-    <small>El dueño puede revisar los que se marcan «lo trajo hecho».</small>
   </form>
   {% else %}
   <form method="post" action="{% url 'trabajos:confirmar' trabajo.pk %}"
