@@ -43,6 +43,16 @@
 </table>
 </div>
 {% if user.is_superuser %}
+<h2 style="margin-top:2rem">Currículums que dijeron «traído hecho»</h2>
+<p><small>Documentos que parecían currículum y el empleado marcó como hechos fuera del negocio. Si alguno lo hicieron aquí, faltó cobrar el servicio.</small></p>
+<div class="tabla-scroll tabla-corta"><table>
+  <tr><th></th><th>Cuándo</th><th>Documento</th><th>Lo marcó</th></tr>
+  {% for t in cv_traidos %}
+  <tr><td><a href="{% url 'curriculos:miniatura_trabajo' t.pk %}" target="_blank"><img src="{% url 'curriculos:miniatura_trabajo' t.pk %}" alt="" loading="lazy" style="width:3.2rem;border-radius:3px;background:#fff"></a></td>
+    <td>{{ t.curriculum_cuando|date:"d/m/Y g:i A" }}</td><td>{{ t.nombre_original }}</td><td>{{ t.curriculum_por.username|default:"—" }}</td></tr>
+  {% empty %}<tr><td colspan="4">Ninguno todavía.</td></tr>
+  {% endfor %}
+</table></div>
 <h2 style="margin-top:2rem">Monedas de juegos <small>últimas {{ recargas|length }}: RD$ {{ recargas_total|floatformat:2 }} · ganancia RD$ {{ recargas_ganancia|floatformat:2 }}</small></h2>
 <p><small>Costo habitual de cada paquete. Si un día pagaste menos en PagoStore o PayPal, la ganancia real fue mayor.</small></p>
 {% include "monedas/_tabla.html" with ventas=recargas vacio="Todavía no hay recargas." con_fecha=True con_costos=True sin_anular=True corta=True %}

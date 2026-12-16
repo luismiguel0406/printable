@@ -29,6 +29,18 @@
     </tbody>
   </table>
   </div>
+  {% if trabajo.curriculum_estado == "pendiente" %}
+  <form method="post" action="{% url 'curriculos:decidir' trabajo.pk %}" class="aviso-cv">{% csrf_token %}
+    <b>Parece un currículum</b>
+    <p>No salió de la pantalla Currículums. Antes de imprimir, dime de dónde viene:</p>
+    <div class="aviso-cv-botones">
+      <button name="opcion" value="hacer">Lo hicimos aquí: Hacer currículum — RD$ {{ config_cv.precio_hacer|floatformat:2 }}</button>
+      <button name="opcion" value="actualizar" class="secundario">Lo actualizamos aquí — RD$ {{ config_cv.precio_actualizar|floatformat:2 }}</button>
+      <button name="opcion" value="trajo" class="secundario">Lo trajo hecho (solo imprimir)</button>
+    </div>
+    <small>El dueño puede revisar los que se marcan «lo trajo hecho».</small>
+  </form>
+  {% else %}
   <form method="post" action="{% url 'trabajos:confirmar' trabajo.pk %}"
         onsubmit="this.querySelectorAll('button').forEach(b => b.disabled = true)">{% csrf_token %}
     <input type="hidden" name="huella" value="{{ trabajo.huella }}">
@@ -48,6 +60,7 @@
       </div>
     </dialog>
   </form>
+  {% endif %}
 {% endif %}
 </div>
 <div id="vista-previa" hx-swap-oob="true">

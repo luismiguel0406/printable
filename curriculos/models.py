@@ -83,10 +83,11 @@ class ConfigCurriculos(models.Model):
 
 
 class CobroCurriculum(models.Model):
-    curriculum = models.ForeignKey(Curriculum, on_delete=models.PROTECT, related_name="cobros")
+    curriculum = models.ForeignKey(Curriculum, on_delete=models.PROTECT, related_name="cobros", null=True, blank=True)
+    documento = models.CharField(max_length=255, blank=True)  # cobros de currículums hechos fuera de la pantalla
     tipo = models.CharField(max_length=12, choices=[("hacer", "Hacer currículum"), ("actualizar", "Actualizar currículum")])
     total = models.DecimalField(max_digits=10, decimal_places=2)
-    huella = models.CharField(max_length=64)  # los datos que quedaron pagados
+    huella = models.CharField(max_length=64, blank=True)  # los datos que quedaron pagados
     fecha = models.DateTimeField(auto_now_add=True)
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
     anulada = models.BooleanField(default=False)

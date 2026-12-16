@@ -21,7 +21,7 @@ from . import pdf
 from config.permisos import solo_dueno
 
 from . import cobro as C
-from . import transcribir, word
+from . import sello, transcribir, word
 from .models import ConfigCurriculos, CobroCurriculum, Curriculum, PlantillaWord, Transcripcion
 from .plantillas import PLANTILLAS, render as render_hoja
 
@@ -187,10 +187,12 @@ def _pdf(cv: Curriculum) -> tuple[Path, int]:
         hecho.replace(destino)
         import fitz
 
+        sello.sellar(destino, cv.pk)
         with fitz.open(destino) as doc:
             return destino, doc.page_count
     foto = Path(cv.foto.path).as_uri() if cv.foto else ""
     paginas = pdf.html_a_pdf(render_hoja(cv.datos, cv.plantilla, foto_url=foto, para_pdf=True), destino)
+    sello.sellar(destino, cv.pk)
     return destino, paginas
 
 
@@ -504,3 +506,49 @@ def autoguardar(request):
     cv.telefono = datos["telefono"]
     cv.save()
     return JsonResponse({"pk": cv.pk, "urls": urls_de(cv), "hora": timezone.localtime(cv.actualizado).strftime("%I:%M %p").lstrip("0")})
+
+
+# --- Currículums que llegan a Imprimir sin pasar por aquí ---------------------------------
+@require_POST
+def decidir(request, pk):
+    from trabajos.models import Trabajo
+
+    trabajo = get_object_or_404(Trabajo, pk=pk)
+    url = f"{reverse('trabajos:imprimir')}?trabajo={trabajo.pk}"
+    opcion = request.POST.get("opcion")
+    if trabajo.curriculum_estado != "pendiente" or opcion not in ("trajo", "hacer", "actualizar"):
+        return redirect(url)
+    usuario = request.user if request.user.is_authenticated else None
+    cambios = {"curriculum_por": usuario, "curriculum_cuando": timezone.now()}
+    if opcion == "trajo":
+        cambios["curriculum_estado"] = "trajo"
+        messages.info(request, "Anotado: el cliente trajo el currículum hecho. Ya puedes imprimirlo.")
+    else:
+        cfg = ConfigCurriculos.cargar()
+        precio = cfg.precio_hacer if opcion == "hacer" else cfg.precio_actualizar
+        if precio <= 0:
+            messages.error(request, "Falta poner el precio del servicio. Pídele al dueño que lo ponga en Currículums → Precios.")
+            return redirect(url)
+        cobro_ = CobroCurriculum.objects.create(curriculum=None, documento=trabajo.nombre_original[:255], tipo=opcion,
+                                                total=precio, usuario=usuario)
+        cambios.update(curriculum_estado="cobrado", curriculum_cobro=cobro_)
+        messages.success(request, f"{cobro_.get_tipo_display()} cobrado: RD$ {precio:,.2f}. Ya puedes imprimirlo.")
+    Trabajo.objects.filter(pk=trabajo.pk).update(**cambios)
+    return redirect(url)
+
+
+@solo_dueno
+def miniatura_trabajo(request, pk):
+    import fitz
+
+    from trabajos.models import Trabajo
+
+    trabajo = get_object_or_404(Trabajo, pk=pk)
+    try:
+        with fitz.open(trabajo.ruta_normalizada) as doc:
+            png = doc[0].get_pixmap(dpi=40).tobytes("png")
+    except Exception:
+        from django.http import Http404
+
+        raise Http404("El archivo ya no está en la PC.")
+    return HttpResponse(png, content_type="image/png")

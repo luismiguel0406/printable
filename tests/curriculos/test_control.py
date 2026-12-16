@@ -1,0 +1,144 @@
+"""Que todo currículum pase por Printable: detector, sello, revisión del dueño y línea en el correo."""
+from decimal import Decimal
+
+import fitz
+import pytest
+from django.urls import reverse
+from django.utils import timezone
+
+from curriculos import detector, sello
+from curriculos.models import CobroCurriculum, ConfigCurriculos
+from trabajos.models import Trabajo
+
+pytestmark = pytest.mark.django_db
+
+TEXTO_CV = ["Ana Pérez", "809-555-0101 · ana@correo.com", "Perfil", "Responsable y puntual.", "Experiencia laboral",
+            "Cajera — Farmacia Carol (2019 – 2022)", "Educación", "Bachiller — Liceo", "Referencias", "Lic. José Peña: 809-555-0190"]
+
+
+def pdf(tmp_path, lineas, nombre="doc.pdf", paginas=1):
+    doc = fitz.open()
+    for _ in range(paginas):
+        pg = doc.new_page(width=612, height=792)
+        for i, l in enumerate(lineas):
+            pg.insert_text((72, 72 + 18 * i), l)
+    ruta = tmp_path / nombre
+    doc.save(ruta)
+    return ruta
+
+
+@pytest.fixture(autouse=True)
+def entorno(settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path
+    ConfigCurriculos.objects.update_or_create(pk=1, defaults={"precio_hacer": Decimal("300"), "precio_actualizar": Decimal("150")})
+
+
+# --- detector -------------------------------------------------------------------------
+def test_detecta_un_curriculum_por_sus_secciones(tmp_path):
+    assert detector.revisar(pdf(tmp_path, TEXTO_CV)) == "cv"
+
+
+def test_detecta_por_la_palabra_curriculum(tmp_path):
+    assert detector.revisar(pdf(tmp_path, ["CURRÍCULUM VITAE", "Juan Díaz"])) == "cv"
+    assert detector.revisar(pdf(tmp_path, ["Hoja de vida", "Juan Díaz"], "b.pdf")) == "cv"
+
+
+@pytest.mark.parametrize("lineas", [
+    ["Factura 00123", "Cliente: Ana", "Total RD$ 500"],
+    ["Tarea de ciencias", "Referencias: libro de texto"],          # una sola sección no basta
+])
+def test_otros_documentos_no(tmp_path, lineas):
+    assert detector.revisar(pdf(tmp_path, lineas)) == ""
+
+
+def test_documentos_largos_no_se_toman_por_curriculum(tmp_path):
+    assert detector.revisar(pdf(tmp_path, TEXTO_CV, paginas=6)) == ""
+
+
+def test_sello_de_printable(tmp_path):
+    ruta = pdf(tmp_path, TEXTO_CV)
+    sello.sellar(ruta, 42)
+    assert detector.revisar(ruta) == "printable"
+    assert "Experiencia laboral" in fitz.open(ruta)[0].get_text()  # el documento sigue igual
+
+
+def test_sello_resiste_perder_los_metadatos(tmp_path):
+    ruta = pdf(tmp_path, TEXTO_CV)
+    sello.sellar(ruta, 42)
+    doc = fitz.open(ruta); doc.set_metadata({}); doc.save(tmp_path / "sin.pdf")
+    assert detector.revisar(tmp_path / "sin.pdf") == "printable"
+
+
+# --- en Imprimir ----------------------------------------------------------------------
+def crear(tmp_path, lineas, nombre="cv.pdf"):
+    from trabajos.servicios import crear_trabajo_desde
+    ruta = pdf(tmp_path, lineas, nombre)
+    return crear_trabajo_desde(ruta, nombre, "capturado")
+
+
+def test_trabajo_que_parece_cv_queda_pendiente_y_no_imprime(tmp_path, cliente_empleado, perfil):
+    from tests.trabajos.test_views_imprimir import estimar
+    t = crear(tmp_path, TEXTO_CV)
+    assert t.curriculum_estado == "pendiente"
+    html = estimar(cliente_empleado, t, perfil).content.decode()
+    assert "Parece un currículum" in html and "Lo trajo hecho" in html and "Hacer currículum" in html
+    t.refresh_from_db()
+    r = cliente_empleado.post(reverse("trabajos:confirmar", args=[t.pk]), {"huella": t.huella()}, follow=True)
+    t.refresh_from_db()
+    assert t.estado == "estimado" and "currículum" in r.content.decode()
+
+
+def test_documento_normal_no_pregunta(tmp_path):
+    assert crear(tmp_path, ["Factura 0001", "Total 500"]).curriculum_estado == ""
+
+
+def test_lo_trajo_hecho(tmp_path, cliente_empleado):
+    t = crear(tmp_path, TEXTO_CV)
+    cliente_empleado.post(reverse("curriculos:decidir", args=[t.pk]), {"opcion": "trajo"})
+    t.refresh_from_db()
+    assert t.curriculum_estado == "trajo" and t.curriculum_por.username == "caja" and not CobroCurriculum.objects.exists()
+
+
+@pytest.mark.parametrize("opcion,tipo,total", [("hacer", "hacer", Decimal("300")), ("actualizar", "actualizar", Decimal("150"))])
+def test_hecho_aqui_cobra_el_servicio(tmp_path, cliente_empleado, opcion, tipo, total):
+    t = crear(tmp_path, TEXTO_CV)
+    cliente_empleado.post(reverse("curriculos:decidir", args=[t.pk]), {"opcion": opcion})
+    t.refresh_from_db()
+    c = CobroCurriculum.objects.get()
+    assert t.curriculum_estado == "cobrado" and t.curriculum_cobro == c
+    assert (c.tipo, c.total, c.curriculum, c.documento) == (tipo, total, None, "cv.pdf")
+
+
+def test_los_de_printable_no_preguntan(tmp_path, cliente_empleado, monkeypatch):
+    from curriculos import pdf as cvpdf
+    from curriculos.models import Curriculum
+    from .test_curriculos import POST
+    def hacer(html, destino):
+        pdf(destino.parent, TEXTO_CV, destino.name)
+        return 1
+    monkeypatch.setattr(cvpdf, "html_a_pdf", hacer)
+    cliente_empleado.post(reverse("curriculos:nuevo"), {**POST, "accion": "cobrar"})
+    cv = Curriculum.objects.get()
+    cliente_empleado.post(reverse("curriculos:enviar", args=[cv.pk]), POST)
+    t = Trabajo.objects.get()
+    assert t.curriculum_estado == "printable"
+
+
+# --- revisión del dueño y correo ---------------------------------------------------------
+def test_historial_muestra_los_traidos_solo_al_dueno(tmp_path, client, cliente_empleado):
+    t = crear(tmp_path, TEXTO_CV, "cv_de_juan.pdf")
+    cliente_empleado.post(reverse("curriculos:decidir", args=[t.pk]), {"opcion": "trajo"})
+    html = client.get(reverse("trabajos:historial")).content.decode()
+    assert "Currículums que dijeron «traído hecho»" in html and "cv_de_juan.pdf" in html and "caja" in html
+    assert "traído hecho»" not in cliente_empleado.get(reverse("trabajos:historial")).content.decode()
+    assert client.get(reverse("curriculos:miniatura_trabajo", args=[t.pk]))["Content-Type"] == "image/png"
+    assert cliente_empleado.get(reverse("curriculos:miniatura_trabajo", args=[t.pk])).status_code == 403
+
+
+def test_linea_en_el_correo(tmp_path, cliente_empleado):
+    from cuadre import correo
+    a = crear(tmp_path, TEXTO_CV, "a.pdf"); b = crear(tmp_path, TEXTO_CV, "b.pdf")
+    cliente_empleado.post(reverse("curriculos:decidir", args=[a.pk]), {"opcion": "hacer"})
+    cliente_empleado.post(reverse("curriculos:decidir", args=[b.pk]), {"opcion": "trajo"})
+    asunto, texto, html = correo.componer(correo.armar(timezone.localdate()))
+    assert "Currículums: 1 cobrado · 1 traído hecho" in texto and "traído hecho" in html

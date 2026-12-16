@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from django.conf import settings
 from django.db import models
 
 ESCALAS = [("ajustar", "Ajustar a la página"), ("real", "Tamaño real"), ("llenar", "Llenar (recortar)")]
@@ -39,6 +40,12 @@ class Trabajo(models.Model):
     # Número que Windows le dio al trabajo en la cola: el vigilante solo deja pasar ese número exacto,
     # así no basta con copiar el nombre «Printable#<id> …» en otro documento.
     id_cola = models.PositiveIntegerField(null=True, blank=True)
+    # Currículums: «pendiente» = parece currículum y hay que decir si se hizo aquí (se cobra) o lo trajo hecho
+    curriculum_estado = models.CharField(max_length=10, blank=True, choices=[
+        ("pendiente", "Parece currículum"), ("printable", "Hecho en Printable"), ("trajo", "Lo trajo hecho"), ("cobrado", "Hecho aquí, cobrado")])
+    curriculum_por = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    curriculum_cuando = models.DateTimeField(null=True, blank=True)
+    curriculum_cobro = models.ForeignKey("curriculos.CobroCurriculum", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     impresora_cola = models.CharField(max_length=200, blank=True)
     creado = models.DateTimeField(auto_now_add=True)
 
