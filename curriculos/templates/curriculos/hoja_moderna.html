@@ -1,0 +1,26 @@
+<!DOCTYPE html><html lang="es"><head>{% include "curriculos/_fuentes.html" %}<style>
+body{font-family:"CV DM",sans-serif;color:#22303a;font-size:12.2px;line-height:1.5}
+.hoja{display:grid;grid-template-columns:262px 1fr}
+aside{background:#1f4a4f;color:#e6f0ef;padding:52px 30px}
+.foto{width:132px;height:132px;border-radius:50%;background:#3d6e72;border:4px solid #8fc1bc;display:flex;align-items:center;justify-content:center;font:700 44px "CV Montserrat";color:#e6f0ef;margin:0 auto 26px;overflow:hidden}
+.foto img{width:100%;height:100%;object-fit:cover}
+aside h3{font:700 11.5px "CV Montserrat";color:#8fc1bc;margin:22px 0 8px;letter-spacing:.4px}
+aside p{margin:0 0 6px;overflow-wrap:anywhere}aside ul{margin:0;padding-left:16px}.nivel{color:#a9cbc7}
+main{padding:56px 44px 40px 40px}h1{font:800 33px/1.1 "CV Montserrat";margin:0;color:#1f4a4f}
+.puesto{font-size:15px;color:#4d7c80;margin:6px 0 22px}
+h2{font:700 14px "CV Montserrat";color:#1f4a4f;margin:20px 0 10px;display:flex;align-items:center;gap:10px}h2:after{content:"";flex:1;height:2px;background:#cfe2e0}
+.linea{border-left:2px solid #cfe2e0;padding-left:18px;margin-left:5px}
+.item{position:relative;margin-bottom:12px}.item:before{content:"";position:absolute;left:-24px;top:5px;width:10px;height:10px;border-radius:50%;background:#1f4a4f}
+.fecha{font-size:11px;color:#4d7c80;font-weight:700}.sub{color:#5b6b73}ul{margin:3px 0 0 16px;padding:0}
+.refs{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:11.5px}
+</style></head><body><div class="hoja"><aside>
+<div class="foto">{% if foto %}<img src="{{ foto }}" alt="">{% else %}{{ iniciales }}{% endif %}</div>
+{% if d.telefono or d.correo or d.direccion or d.nacimiento %}<h3>Contacto</h3>{% if d.telefono %}<p>{{ d.telefono }}</p>{% endif %}{% if d.correo %}<p>{{ d.correo }}</p>{% endif %}{% if d.direccion %}<p>{{ d.direccion }}</p>{% endif %}{% if d.nacimiento %}<p>Nac. {{ d.nacimiento }}</p>{% endif %}{% endif %}
+{% if d.habilidades %}<h3>Habilidades</h3><ul>{% for h in d.habilidades %}<li>{{ h }}</li>{% endfor %}</ul>{% endif %}
+{% if d.idiomas %}<h3>Idiomas</h3>{% for i in d.idiomas %}<p>{{ i.idioma }}{% if i.nivel %} <span class="nivel">· {{ i.nivel }}</span>{% endif %}</p>{% endfor %}{% endif %}
+</aside><main><h1>{{ d.nombre }}</h1>{% if d.puesto %}<div class="puesto">{{ d.puesto }}</div>{% endif %}
+{% if d.perfil %}<p style="margin:0">{{ d.perfil|linebreaksbr }}</p>{% endif %}
+{% if d.experiencia %}<h2>Experiencia</h2><div class="linea">{% for e in d.experiencia %}<div class="item">{% if e.fechas %}<div class="fecha">{{ e.fechas }}</div>{% endif %}<b>{{ e.puesto }}</b>{% if e.empresa %}<div class="sub">{{ e.empresa }}</div>{% endif %}{% if e.logros %}<ul>{% for l in e.logros %}<li>{{ l }}</li>{% endfor %}</ul>{% endif %}</div>{% endfor %}</div>{% endif %}
+{% if d.estudios %}<h2>Estudios</h2><div class="linea">{% for e in d.estudios %}<div class="item">{% if e.fechas %}<div class="fecha">{{ e.fechas }}</div>{% endif %}<b>{{ e.titulo }}</b>{% if e.institucion %}<div class="sub">{{ e.institucion }}</div>{% endif %}</div>{% endfor %}</div>{% endif %}
+{% if d.referencias %}<h2>Referencias</h2><div class="refs">{% for r in d.referencias %}<div><b>{{ r.nombre }}</b>{% if r.empresa %}<br>{{ r.empresa }}{% endif %}{% if r.telefono %}<br>{{ r.telefono }}{% endif %}</div>{% endfor %}</div>{% endif %}
+</main></div></body></html>

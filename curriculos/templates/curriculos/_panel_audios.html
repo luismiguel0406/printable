@@ -1,0 +1,19 @@
+<div id="panel-audios-lista" {% if pendientes %}hx-get="{% url 'curriculos:audios' cv.pk %}" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+  {% for e in errores %}<p class="error">{{ e }}</p>{% endfor %}
+  {% if progreso %}<p class="transcribiendo"><span class="spinner" aria-hidden="true"></span> {{ progreso }} <small>(puede tardar unos segundos por minuto de audio)</small></p>{% endif %}
+  {% for t in items %}
+  <article class="transcripcion">
+    <header><b>{% if t.tipo == "audio" %}🎙 {% else %}💬 {% endif %}{{ t.nombre }}</b>
+      <button type="button" class="secundario quitar-transcripcion" hx-post="{% url 'curriculos:audio_quitar' cv.pk t.pk %}" hx-target="#panel-audios-lista" hx-swap="outerHTML" aria-label="Quitar {{ t.nombre }}">×</button></header>
+    {% if t.estado == "listo" %}
+      <p class="texto-transcrito">{{ t.texto }}</p>
+      {% if t.detectado.correos or t.detectado.telefonos or t.detectado.fechas %}<div class="detectados"><small>Encontrado:</small>
+        {% for c in t.detectado.correos %}<button type="button" class="chip-dato" data-campo="correo" data-valor="{{ c }}">✉ {{ c }}</button>{% endfor %}
+        {% for c in t.detectado.telefonos %}<button type="button" class="chip-dato" data-campo="telefono" data-valor="{{ c }}">☎ {{ c }}</button>{% endfor %}
+        {% for c in t.detectado.fechas %}<button type="button" class="chip-dato" data-campo="" data-valor="{{ c }}">📅 {{ c }}</button>{% endfor %}
+      </div>{% endif %}
+    {% elif t.estado == "error" %}<p class="error">{{ t.error }}</p>
+    {% else %}<p><small>En cola…</small></p>{% endif %}
+  </article>
+  {% endfor %}
+</div>

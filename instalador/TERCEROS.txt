@@ -11,3 +11,12 @@ Python (carpeta python)
 
 Atkinson Hyperlegible (static/fonts)
   SIL Open Font License 1.1. Braille Institute of America.
+
+faster-whisper y CTranslate2 (python\Lib\site-packages)
+  Licencia MIT. https://github.com/SYSTRAN/faster-whisper
+
+Modelo de voz Whisper «small» (modelos\whisper-small, convertido por Systran)
+  Licencia MIT. OpenAI. https://github.com/openai/whisper
+
+Gelasio, Fira Sans, DM Sans, Montserrat, Bitter (static/fonts/cv, plantillas de currículum)
+  SIL Open Font License 1.1. Ver los archivos OFL-*.txt junto a las fuentes.

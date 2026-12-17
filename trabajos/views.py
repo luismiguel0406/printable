@@ -169,6 +169,10 @@ def estimacion(request, pk):
              colores[det.numero - 1] if det.numero <= len(colores) else None)
             for det in est.detalles
         ]
+    if trabajo.curriculum_estado == "pendiente":
+        from curriculos.models import ConfigCurriculos
+
+        ctx["config_cv"] = ConfigCurriculos.cargar()
     return render(request, "trabajos/_estimacion.html", ctx)
 
 
@@ -184,6 +188,9 @@ def confirmar(request, pk):
         return redirect(url)
     if request.POST.get("huella") != trabajo.huella():
         messages.error(request, "Las opciones o el precio cambiaron. Revisa el precio antes de imprimir.")
+        return redirect(url)
+    if trabajo.curriculum_estado == "pendiente":
+        messages.error(request, "Antes de imprimir, responde la pregunta del panel de la derecha.")
         return redirect(url)
     try:
         resultado = servicios.imprimir_trabajo(trabajo)
@@ -232,7 +239,10 @@ def _monedas(request) -> dict:
 
     recargas = list(VentaMoneda.objects.select_related("usuario")[:200])
     validas = [v for v in recargas if not v.anulada]
-    return {"recargas": recargas, "recargas_total": sum((v.total for v in validas), Decimal("0")),
+    from trabajos.models import Trabajo
+
+    traidos = Trabajo.objects.filter(curriculum_estado="trajo").select_related("curriculum_por").order_by("-curriculum_cuando")[:100]
+    return {"cv_traidos": traidos, "recargas": recargas, "recargas_total": sum((v.total for v in validas), Decimal("0")),
             "recargas_ganancia": sum((v.ganancia for v in validas), Decimal("0"))}
 
 
@@ -298,7 +308,7 @@ def por_dia(request):
         desde, hasta, titulo, mes = hoy - timedelta(days=30), hoy, None, ""
     dias = resumen_por_dia(desde, hasta)
     suma = Resumen(*(sum((getattr(r, k) for _, r in dias), Decimal("0"))
-                     for k in ("impresiones", "copias", "papeleria", "consolas", "monedas")))
+                     for k in ("impresiones", "copias", "papeleria", "consolas", "monedas", "curriculos")))
     meses = []
     d = hoy.replace(day=1)
     for _ in range(12):

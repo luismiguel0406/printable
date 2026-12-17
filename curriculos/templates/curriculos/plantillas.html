@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block titulo %}Plantillas de currículum{% endblock %}
+{% block contenido %}
+<a class="volver" href="{% url 'curriculos:lista' %}">← Currículums</a>
+<h1 style="margin-top:.3rem">Mis plantillas de Word</h1>
+<p>Diseña el currículum en Word como quieras y escribe las marcas donde va cada dato. Printable lo llena con los datos del cliente.</p>
+{% if error %}<div class="aviso aviso-bloqueo">{{ error }}</div>{% endif %}
+
+<div class="fila" style="gap:1.5rem;align-items:flex-start;flex-wrap:wrap">
+<form method="post" enctype="multipart/form-data" class="tarjeta" style="flex:1;min-width:20rem;max-width:30rem">{% csrf_token %}
+  <h2 style="margin-top:0">Subir plantilla</h2>
+  <p><label for="p-nombre">Nombre</label><input id="p-nombre" name="nombre" maxlength="60" placeholder="Plantilla azul" style="width:100%" required></p>
+  <p><label for="p-archivo">Archivo de Word (.docx)</label><input type="file" id="p-archivo" name="archivo" accept=".docx" required></p>
+  <button>Subir plantilla</button>
+  <p><small>¿Primera vez? <a href="{% url 'curriculos:plantilla_ejemplo' %}">Descarga la plantilla de ejemplo</a>: ya trae todas las marcas, solo dale tu diseño.</small></p>
+</form>
+
+<section class="tarjeta" style="flex:1.4;min-width:22rem">
+  <h2 style="margin-top:0">Marcas que puedes usar</h2>
+  <div class="tabla-scroll"><table>
+    <tr><th>Escribe en Word</th><th>Qué pone</th></tr>
+    {% for m, que in marcas %}<tr><td><code>{{ m }}</code></td><td>{{ que }}</td></tr>{% endfor %}
+  </table></div>
+{% verbatim %}  <p><small>Las marcas con <code>{%p … %}</code> van solas en su propio párrafo. Lo que quede entre <code>for</code> y <code>endfor</code> se repite por cada trabajo, estudio, idioma o referencia.</small></p>{% endverbatim %}
+</section>
+</div>
+
+<h2 style="margin-top:1.5rem">Plantillas guardadas</h2>
+<p><small>Siempre disponibles: Clásica, Moderna y Destacada, más tus plantillas de Word Sencilla, Círculo azul y Franja azul (vienen con Printable).</small></p>
+<div class="tabla-scroll"><table>
+  <tr><th>Nombre</th><th>Subida</th><th></th></tr>
+  {% for p in plantillas %}
+  <tr><td>{{ p.nombre }}</td><td>{{ p.creado|date:"d/m/Y" }}</td>
+    <td><form method="post" action="{% url 'curriculos:plantilla_borrar' p.pk %}" onsubmit="return confirm('¿Borrar la plantilla «{{ p.nombre|escapejs }}»? Los currículums que la usaban pasan a la Clásica.')">{% csrf_token %}<button class="peligro" style="padding:.2rem .7rem">Borrar</button></form></td></tr>
+  {% empty %}<tr><td colspan="3">Todavía no has subido más plantillas.</td></tr>
+  {% endfor %}
+</table></div>
+{% endblock %}

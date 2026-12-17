@@ -9,6 +9,7 @@
   </table>
   {% if cambio is not None %}<p style="margin:8px 0;color:{% if cambio >= 0 %}#127a4a{% else %}#b3261e{% endif %}">{% if cambio >= 0 %}▲{% else %}▼{% endif %} {{ cambio }}% frente al mismo día de la semana pasada ({{ semana_txt }})</p>{% endif %}
   <p style="margin:8px 0;color:#3d4757">Consolas: {{ alquileres }} alquiler{{ alquileres|pluralize:"es" }}, {{ horas_consola }}{% if horas_gratis %} ({{ horas_gratis }} gratis){% endif %}</p>
+  {% if linea_cv %}<p style="margin:8px 0;color:#3d4757">{{ linea_cv }}</p>{% endif %}
   {% if ganancia_monedas_txt %}<p style="margin:8px 0;color:#3d4757">Ganancia en monedas: {{ ganancia_monedas_txt }}</p>{% endif %}
   {% if alertas %}<div style="margin-top:16px;padding:12px 14px;border-radius:8px;background:#fff6dd;border:1px solid #f1d27a">
     <b>Para revisar</b><ul style="margin:6px 0 0;padding-left:18px">{% for a in alertas %}<li>{{ a }}</li>{% endfor %}</ul></div>{% endif %}

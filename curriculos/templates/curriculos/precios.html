@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titulo %}Precios del servicio de currículum{% endblock %}
+{% block contenido %}
+<a class="volver" href="{% url 'curriculos:lista' %}">← Currículums</a>
+<h1 style="margin-top:.3rem">Precios del servicio</h1>
+<form method="post" class="tarjeta" style="max-width:26rem">{% csrf_token %}
+  <p><label for="p-hacer">Hacer currículum (RD$)</label><input type="number" step="0.01" min="0" id="p-hacer" name="precio_hacer" value="{{ cfg.precio_hacer|stringformat:'s' }}" style="width:100%"></p>
+  <p><label for="p-act">Actualizar currículum (RD$)</label><input type="number" step="0.01" min="0" id="p-act" name="precio_actualizar" value="{{ cfg.precio_actualizar|stringformat:'s' }}" style="width:100%"></p>
+  <p><label for="p-autores">Nombres de esta PC en los documentos</label>
+    <input id="p-autores" name="autores_negocio" value="{{ cfg.autores_negocio }}" placeholder="family cyber, caja" style="width:100%">
+    <small>Separados por coma. Es el «autor» o «modificado por» que Word pone en los archivos hechos aquí. Si un currículum lo trae, el empleado no puede marcarlo como traído hecho.</small></p>
+  <button>Guardar precios</button>
+  <p><small>«Hacer» se cobra la primera vez. «Actualizar» se cobra cuando el cliente vuelve otro día y cambian sus datos. La impresión se cobra aparte, como siempre.</small></p>
+</form>
+{% endblock %}

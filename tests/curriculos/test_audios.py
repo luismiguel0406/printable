@@ -1,0 +1,121 @@
+from datetime import timedelta
+from pathlib import Path
+
+import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.urls import reverse
+from django.utils import timezone
+
+from curriculos import transcribir
+from curriculos.models import Curriculum, Transcripcion
+
+from .test_curriculos import POST
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture(autouse=True)
+def media(settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path
+
+
+def audio(nombre="nota1.opus", datos=b"OggS\x00audio"):
+    return SimpleUploadedFile(nombre, datos, "audio/ogg")
+
+
+@pytest.fixture
+def cv(cliente_empleado):
+    cliente_empleado.post(reverse("curriculos:nuevo"), POST)
+    return Curriculum.objects.get()
+
+
+def test_detectar_correo_telefono_y_fechas():
+    t = ("Me llamo Ana, mi correo es Ana.Cruz@Gmail.com y mi número 809-555-0142, también (829) 555 0110 "
+         "o +1 849 555 0000. Trabajé del 2018 al 2022 en la farmacia y estudié desde 2015.")
+    d = transcribir.detectar(t)
+    assert d["correos"] == ["ana.cruz@gmail.com"]
+    assert d["telefonos"] == ["809-555-0142", "829-555-0110", "849-555-0000"]
+    assert "2018 – 2022" in d["fechas"] and "2015" in d["fechas"]
+
+
+def test_subir_varios_audios_los_transcribe_en_orden(cliente_empleado, cv):
+    r = cliente_empleado.post(reverse("curriculos:audios", args=[cv.pk]),
+                              {"audios": [audio("nota1.opus"), audio("nota2.ogg")]}, HTTP_HX_REQUEST="true")
+    assert r.status_code == 200
+    ts = list(Transcripcion.objects.order_by("orden"))
+    assert [t.nombre for t in ts] == ["nota1.opus", "nota2.ogg"] and all(t.estado == "listo" for t in ts)
+    html = r.content.decode()
+    assert "nota1.opus" in html and "Texto de prueba de nota2.ogg" in html
+
+
+def test_extension_no_permitida(cliente_empleado, cv):
+    r = cliente_empleado.post(reverse("curriculos:audios", args=[cv.pk]), {"audios": [audio("virus.exe")]}, HTTP_HX_REQUEST="true")
+    assert "virus.exe" in r.content.decode() and "no es un audio" in r.content.decode()
+    assert not Transcripcion.objects.exists()
+
+
+def test_texto_pegado_de_whatsapp(cliente_empleado, cv):
+    r = cliente_empleado.post(reverse("curriculos:audios", args=[cv.pk]),
+                              {"texto": "Hola, soy <b>Ana</b>, mi correo ana@x.com"}, HTTP_HX_REQUEST="true")
+    t = Transcripcion.objects.get()
+    assert t.tipo == "texto" and t.estado == "listo" and t.nombre == "Texto pegado"
+    html = r.content.decode()
+    assert "&lt;b&gt;Ana&lt;/b&gt;" in html and 'data-valor="ana@x.com"' in html and 'data-campo="correo"' in html
+
+
+def test_audio_en_curriculum_nuevo_lo_crea_y_redirige(cliente_empleado):
+    r = cliente_empleado.post(reverse("curriculos:audios_nuevo"), {**POST, "audios": [audio()]}, HTTP_HX_REQUEST="true")
+    cv = Curriculum.objects.get()
+    assert r["HX-Redirect"] == reverse("curriculos:editar", args=[cv.pk])
+    assert cv.cliente == "María Fernanda Reyes" and cv.transcripciones.count() == 1
+
+
+def test_error_del_reconocedor_queda_marcado(cliente_empleado, cv, monkeypatch):
+    def falla(ruta):
+        raise transcribir.ErrorTranscripcion("El audio está dañado.")
+    monkeypatch.setattr(transcribir, "transcriptor", lambda: falla)
+    r = cliente_empleado.post(reverse("curriculos:audios", args=[cv.pk]), {"audios": [audio()]}, HTTP_HX_REQUEST="true")
+    t = Transcripcion.objects.get()
+    assert t.estado == "error" and "dañado" in t.error and "dañado" in r.content.decode()
+
+
+def test_sin_modelo_avisa_que_reinstale(settings, tmp_path):
+    settings.TRANSCRIPTOR_BACKEND = "whisper"
+    settings.WHISPER_MODELO = tmp_path / "no-existe"
+    transcribir._modelo_cache.clear()
+    with pytest.raises(transcribir.ErrorTranscripcion, match="reconocedor de voz"):
+        transcribir.transcriptor()(tmp_path / "a.opus")
+
+
+def test_panel_se_refresca_mientras_hay_pendientes(cliente_empleado, cv, monkeypatch):
+    monkeypatch.setattr(transcribir, "encolar", lambda: None)  # sigue «en cola» mientras se mira
+    Transcripcion.objects.create(curriculum=cv, nombre="a.opus", orden=0, estado="pendiente")
+    Transcripcion.objects.create(curriculum=cv, nombre="b.opus", orden=1, estado="listo", texto="hola")
+    html = cliente_empleado.get(reverse("curriculos:audios", args=[cv.pk])).content.decode()
+    assert 'hx-trigger="every 2s"' in html and "Transcribiendo 2 de 2" in html
+    Transcripcion.objects.update(estado="listo")
+    assert "every 2s" not in cliente_empleado.get(reverse("curriculos:audios", args=[cv.pk])).content.decode()
+
+
+def test_quitar_transcripcion(cliente_empleado, cv):
+    cliente_empleado.post(reverse("curriculos:audios", args=[cv.pk]), {"audios": [audio()]}, HTTP_HX_REQUEST="true")
+    t = Transcripcion.objects.get()
+    ruta = Path(t.archivo.path)
+    cliente_empleado.post(reverse("curriculos:audio_quitar", args=[cv.pk, t.pk]), HTTP_HX_REQUEST="true")
+    assert not Transcripcion.objects.exists() and not ruta.exists()
+
+
+def test_retencion_borra_audios_viejos_pero_guarda_el_texto(cliente_empleado, cv):
+    from config.retencion import limpiar
+    cliente_empleado.post(reverse("curriculos:audios", args=[cv.pk]), {"audios": [audio()]}, HTTP_HX_REQUEST="true")
+    t = Transcripcion.objects.get()
+    ruta = Path(t.archivo.path)
+    Transcripcion.objects.update(creado=timezone.now() - timedelta(days=3))
+    limpiar()
+    t.refresh_from_db()
+    assert not ruta.exists() and not t.archivo and t.texto.startswith("Texto de prueba")
+
+
+def test_editor_tiene_el_panel_de_audios(cliente_empleado, cv):
+    html = cliente_empleado.get(reverse("curriculos:editar", args=[cv.pk])).content.decode()
+    assert 'id="panel-audios"' in html and "Poner en el campo" in html

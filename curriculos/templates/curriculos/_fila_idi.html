@@ -1,0 +1,4 @@
+<div class="cv-fila">{% include "curriculos/_fila_botones.html" %}
+  <div class="rejilla2"><div><label>Idioma</label><input name="idi-{{ i }}-idioma" value="{{ e.idioma|default:'' }}" maxlength="40" list="idiomas-comunes" data-formato="frase"></div>
+  <div><label>Nivel</label><input name="idi-{{ i }}-nivel" value="{{ e.nivel|default:'' }}" maxlength="40" list="niveles-idioma" placeholder="Elige o escribe" data-formato="frase"></div></div>
+</div>

@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from django.conf import settings
 from django.db import models
 
 ESCALAS = [("ajustar", "Ajustar a la página"), ("real", "Tamaño real"), ("llenar", "Llenar (recortar)")]
@@ -39,6 +40,17 @@ class Trabajo(models.Model):
     # Número que Windows le dio al trabajo en la cola: el vigilante solo deja pasar ese número exacto,
     # así no basta con copiar el nombre «Printable#<id> …» en otro documento.
     id_cola = models.PositiveIntegerField(null=True, blank=True)
+    # Currículums: «pendiente» = parece currículum y hay que decir si se hizo aquí (se cobra) o lo trajo hecho
+    curriculum_estado = models.CharField(max_length=10, blank=True, choices=[
+        ("pendiente", "Parece currículum"), ("printable", "Servicio ya pagado"), ("trajo", "Lo trajo hecho"), ("cobrado", "Hecho aquí, cobrado")])
+    curriculum_por = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    curriculum_cuando = models.DateTimeField(null=True, blank=True)
+    curriculum_autor = models.CharField(max_length=120, blank=True)  # autor o «modificado por» del archivo original
+    curriculum_del_negocio = models.BooleanField(default=False)  # el archivo se hizo o editó en la PC del negocio
+    curriculum_tipo = models.CharField(max_length=12, blank=True)  # lo que Printable decidió cobrar: hacer|actualizar
+    curriculum_reconocido = models.BooleanField(default=False)  # trae referencia o la persona ya está en el historial
+    curriculum_cv = models.ForeignKey("curriculos.Curriculum", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    curriculum_cobro = models.ForeignKey("curriculos.CobroCurriculum", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     impresora_cola = models.CharField(max_length=200, blank=True)
     creado = models.DateTimeField(auto_now_add=True)
 

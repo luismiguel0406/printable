@@ -79,6 +79,12 @@ def limpiar(dias: int | None = None) -> int:
                     lote.rmdir()
                 except OSError:
                     pass
+    # Audios de clientes para currículums: el texto ya quedó guardado, el audio no hace falta.
+    from curriculos.models import Transcripcion
+
+    for t in Transcripcion.objects.filter(creado__lt=timezone.now() - timedelta(days=2)).exclude(archivo=""):
+        borrados += _borrar(t.archivo.path)
+        Transcripcion.objects.filter(pk=t.pk).update(archivo="")
     if borrados:
         log.info("Retención: %s archivos de más de %s días borrados", borrados, dias)
     return borrados

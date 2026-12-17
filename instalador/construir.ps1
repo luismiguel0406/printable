@@ -42,6 +42,13 @@ python -m pip install --disable-pip-version-check --no-warn-script-location `
     --target "$Destino\python\Lib\site-packages" -r "$Raiz\requirements-windows.txt"
 if ($LASTEXITCODE -ne 0) { throw "pip falló" }
 
+Write-Host "== Reconocedor de voz para Currículums (Whisper small, sin internet en la PC)"
+python -m pip install --disable-pip-version-check --quiet huggingface_hub
+if ($LASTEXITCODE -ne 0) { throw "pip huggingface_hub falló" }
+$Modelo = "$Destino\modelos\whisper-small"
+python -c "from huggingface_hub import snapshot_download; snapshot_download('Systran/faster-whisper-small', local_dir=r'$Modelo', allow_patterns=['config.json', 'model.bin', 'tokenizer.json', 'vocabulary.*'])"
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path "$Modelo\model.bin")) { throw "No se pudo descargar el modelo de voz" }
+
 Write-Host "== Código"
 $Excluir = @(".git", ".github", ".superpowers", ".descargas", "dist", "tests", "docs", "media", "staticfiles", "__pycache__", ".pytest_cache")
 robocopy $Raiz "$Destino\app" /E /NFL /NDL /NJH /NJS /XD $Excluir /XF "db.sqlite3*" ".clave_secreta" "*.pyc" "spike_perfil.bin" | Out-Null
@@ -50,8 +57,10 @@ $global:LASTEXITCODE = 0
 
 Write-Host "== Comprobando el Python incluido"
 $Py = "$Destino\python\python.exe"
-& $Py -c "import django, pymupdf, PIL, waitress, win32print, win32api, pystray; print('librerías ok')"
+& $Py -c "import django, pymupdf, PIL, waitress, win32print, win32api, pystray, faster_whisper, docxtpl; print('librerías ok')"
 if ($LASTEXITCODE -ne 0) { throw "El Python incluido no carga las librerías" }
+& $Py -c "import numpy; from faster_whisper import WhisperModel; m = WhisperModel(r'$Modelo', device='cpu', compute_type='int8'); s, _ = m.transcribe(numpy.zeros(16000, dtype='float32'), language='es'); list(s); print('voz ok')"
+if ($LASTEXITCODE -ne 0) { throw "El reconocedor de voz no arranca con el Python incluido" }
 
 Write-Host "== Estáticos"
 $env:PRINTABLE_DATOS = Join-Path $env:TEMP "printable-build"
