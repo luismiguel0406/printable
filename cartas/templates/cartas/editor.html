@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block titulo %}{{ tipo_info.nombre }}{% if carta.persona %} — {{ carta.persona }}{% endif %}{% endblock %}
+{% block estilos %}
+<style>
+  .carta-editor { display:grid; grid-template-columns:minmax(24rem, 1fr) minmax(22rem, 1.05fr); gap:1.5rem; align-items:start; }
+  .carta-form fieldset { border:1px solid var(--borde); border-radius:var(--radio-control); padding:.8rem 1rem 1rem; margin:0 0 1rem; background:var(--superficie); }
+  .carta-form legend { font-weight:700; padding:0 .4rem; }
+  .carta-form label.campo { display:block; font-size:.85rem; color:var(--texto-suave); margin:.45rem 0 .15rem; }
+  .carta-form input:not([type=radio]):not([type=checkbox]), .carta-form textarea { width:100%; box-sizing:border-box; }
+  .carta-form textarea { min-height:4.2rem; resize:vertical; font:inherit; }
+  .carta-form small.ayuda { display:block; color:var(--texto-suave); font-size:.78rem; margin-top:.15rem; }
+  .carta-form .casilla { display:flex; gap:.5rem; align-items:flex-start; margin-top:.7rem; font-size:.9rem; width:auto; max-width:none; }
+  .carta-form .casilla span { flex:1; font-weight:400; }
+  .carta-vista { position:sticky; top:1rem; }
+  .carta-papel { position:relative; width:100%; aspect-ratio:816/1056; background:#fff; border-radius:6px; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,.35); }
+  .carta-papel iframe { position:absolute; left:0; top:0; width:816px; height:1056px; border:0; transform-origin:0 0; }
+  .carta-papel.cargando-word::after { content:"Llenando tu plantilla de Word…"; position:absolute; inset:auto 0 0 0; padding:.5rem; text-align:center;
+                                       background:rgba(0,0,0,.65); color:#fff; font-weight:600; }
+  .carta-cobro { display:flex; justify-content:space-between; align-items:center; gap:.6rem; flex-wrap:wrap; padding:.55rem .8rem; margin-bottom:.8rem;
+                 border-radius:var(--radio-control); border:1px solid color-mix(in srgb, var(--amarillo, #f2c14e) 70%, transparent);
+                 background:color-mix(in srgb, var(--amarillo, #f2c14e) 14%, transparent); }
+  .carta-cobro.al-dia { border-color:color-mix(in srgb, #3ccf8e 60%, transparent); background:color-mix(in srgb, #3ccf8e 12%, transparent); }
+  .carta-acciones { display:flex; flex-wrap:wrap; gap:.6rem; margin-top:1rem; }
+  .carta-acciones .boton-imprimir { width:100%; margin:0; flex:1 1 100%; order:-1; }
+  .carta-acciones .secundario { flex:1; }
+  @media (max-width: 1100px) { .carta-editor { grid-template-columns:1fr; } .carta-vista { position:static; } }
+</style>
+{% endblock %}
+{% block contenido %}
+<a class="volver" href="{% url 'cartas:lista' %}">← Cartas</a>
+<h1 style="margin-top:.3rem">{{ tipo_info.nombre }}{% if carta.persona %} — {{ carta.persona }}{% endif %}</h1>
+
+<form method="post" class="carta-editor" id="carta-form" action="{% if carta %}{% url 'cartas:editar' carta.pk %}{% else %}{% url 'cartas:nueva' %}{% endif %}">{% csrf_token %}
+<input type="hidden" name="tipo" value="{{ tipo }}">
+<div class="carta-form">
+  {% for grupo, campos in grupos.items %}
+  <fieldset><legend>{{ grupo }}</legend>
+    {% for c, valor in campos %}
+      {% if c.tipo == "genero" %}
+      <span class="campo" style="display:block;font-size:.85rem;color:var(--texto-suave);margin:.45rem 0 .25rem">{{ c.etiqueta }}</span>
+      <div class="segmentos" role="radiogroup" aria-label="{{ c.etiqueta }}">
+        <label><input type="radio" name="{{ c.nombre }}" value="M"{% if valor != "F" %} checked{% endif %}><span>Hombre</span></label>
+        <label><input type="radio" name="{{ c.nombre }}" value="F"{% if valor == "F" %} checked{% endif %}><span>Mujer</span></label>
+      </div>
+      {% elif c.tipo == "casilla" %}
+      <label class="casilla"><input type="checkbox" name="{{ c.nombre }}" value="on"{% if valor %} checked{% endif %}><span>{{ c.etiqueta }}</span></label>
+      {% else %}
+      <label class="campo" for="f-{{ c.nombre }}">{{ c.etiqueta }}{% if c.requerido %} *{% endif %}</label>
+      {% if c.tipo == "largo" %}<textarea id="f-{{ c.nombre }}" name="{{ c.nombre }}" maxlength="{{ c.largo }}">{{ valor }}</textarea>
+      {% elif c.tipo == "mes" %}<input type="month" id="f-{{ c.nombre }}" name="{{ c.nombre }}" value="{{ valor }}">
+      {% elif c.tipo == "fecha" %}<input type="date" id="f-{{ c.nombre }}" name="{{ c.nombre }}" value="{{ valor }}">
+      {% elif c.tipo == "monto" %}<input id="f-{{ c.nombre }}" name="{{ c.nombre }}" value="{{ valor }}" inputmode="decimal" placeholder="50,000" autocomplete="off">
+      {% elif c.tipo == "numero" %}<input type="number" min="1" max="365" id="f-{{ c.nombre }}" name="{{ c.nombre }}" value="{{ valor }}">
+      {% else %}<input id="f-{{ c.nombre }}" name="{{ c.nombre }}" value="{{ valor }}" maxlength="{{ c.largo }}" autocomplete="off"{% if c.nombre == "empresa" %} list="empresas-guardadas"{% endif %}>
+      {% endif %}
+      {% if c.ayuda %}<small class="ayuda">{{ c.ayuda }}</small>{% endif %}
+      {% endif %}
+    {% endfor %}
+  </fieldset>
+  {% endfor %}
+  <datalist id="empresas-guardadas">{% for e in empresas %}<option value="{{ e }}">{% endfor %}</datalist>
+</div>
+
+<div class="carta-vista">
+  {% if plantillas|length > 1 %}
+  <div class="segmentos" role="radiogroup" aria-label="Plantilla" style="margin-bottom:.8rem">
+    {% for clave, nombre in plantillas.items %}<label><input type="radio" name="plantilla" value="{{ clave }}"{% if plantilla == clave %} checked{% endif %}><span>{{ nombre }}</span></label>{% endfor %}
+  </div>
+  {% else %}<input type="hidden" name="plantilla" value="fabrica">{% endif %}
+  {% if cobro and cobro.al_dia %}
+  <div class="carta-cobro al-dia"><span>✓ Cobrada · RD$ {{ cobro.ultimo.total|floatformat:2 }} · {{ cobro.ultimo.fecha|date:"d/m/Y" }}</span>
+    {% if user.is_superuser %}<button class="peligro" formaction="{% url 'cartas:anular' cobro.ultimo.pk %}" formnovalidate onclick="return confirm('¿Anular este cobro?')" style="padding:.15rem .6rem">Anular</button>{% endif %}</div>
+  {% else %}
+  <div class="carta-cobro"><span>Falta cobrar la carta — <b>RD$ {{ precio|floatformat:2 }}</b></span>
+    <button name="accion" value="cobrar" style="font-weight:700" {% if carta %}formaction="{% url 'cartas:cobrar' carta.pk %}"{% endif %}>Cobrar carta</button></div>
+  {% endif %}
+  <div class="carta-papel"><iframe id="vista-previa" title="Vista previa de la carta" sandbox="allow-same-origin"></iframe></div>
+  <div class="carta-acciones">
+    <button class="secundario" name="accion" value="guardar">Guardar</button>
+    <button class="secundario" name="accion" value="word" {% if carta %}formaction="{% url 'cartas:word' carta.pk %}"{% endif %}>Descargar Word</button>
+    <button class="boton-imprimir" name="accion" value="enviar" data-cargando="Preparando el PDF…" {% if carta %}formaction="{% url 'cartas:enviar' carta.pk %}"{% endif %}>Enviar a Imprimir</button>
+  </div>
+</div>
+</form>
+
+<script>
+(function () {
+  const form = document.getElementById("carta-form"), iframe = document.getElementById("vista-previa");
+  const papel = iframe.parentElement, csrf = form.querySelector("[name=csrfmiddlewaretoken]").value;
+  let espera = null, ronda = 0, cambiado = false;
+  const esWord = () => (form.querySelector("[name=plantilla]:checked") || {}).value?.startsWith("word-");
+  function escalar() { iframe.style.transform = `scale(${papel.clientWidth / 816})`; }
+  async function actualizar() {
+    const mia = ++ronda;
+    if (esWord()) papel.classList.add("cargando-word");
+    try {
+      const r = await fetch("{% url 'cartas:vista' %}", {method: "POST", body: new FormData(form), headers: {"X-CSRFToken": csrf}});
+      if (r.ok && mia === ronda) { iframe.srcdoc = await r.text(); papel.classList.remove("cargando-word"); }
+    } catch (e) { /* Printable no respondió: se intenta en el próximo cambio */ }
+  }
+  const pronto = () => { clearTimeout(espera); espera = setTimeout(actualizar, esWord() ? 1500 : 250); };
+  form.addEventListener("input", () => { cambiado = true; pronto(); });
+  form.addEventListener("change", pronto);
+
+  // la empresa ya usada trae quién firma, su cargo y la ciudad (solo llena lo que está vacío)
+  const empresa = form.querySelector("[name=empresa]");
+  if (empresa && form.querySelector("[name=firmante]")) {
+    empresa.addEventListener("change", async () => {
+      const r = await fetch("{% url 'cartas:empresa' %}?nombre=" + encodeURIComponent(empresa.value.trim()));
+      if (!r.ok) return;
+      const datos = await r.json();
+      for (const [campo, valor] of Object.entries(datos)) {
+        const el = form.querySelector(`[name=${campo}]`);
+        if (el && !el.value.trim() && valor) el.value = valor;
+      }
+      pronto();
+    });
+  }
+  form.addEventListener("submit", () => { cambiado = false; });
+  window.addEventListener("beforeunload", e => { if (cambiado) { e.preventDefault(); e.returnValue = ""; } });
+  window.addEventListener("resize", escalar);
+  escalar();
+  actualizar();
+})();
+</script>
+{% endblock %}

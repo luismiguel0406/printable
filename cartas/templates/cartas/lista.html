@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titulo %}Cartas{% endblock %}
+{% block contenido %}
+<div class="cabecera-pantalla">
+  <h1>Cartas</h1>
+  {% if user.is_superuser %}<a class="boton secundario" href="{% url 'cartas:precio' %}">Precio</a>
+  <a class="boton secundario" href="{% url 'cartas:plantillas' %}">Mis plantillas de Word</a>{% endif %}
+  <a class="boton" href="{% url 'cartas:nueva' %}">+ Nueva carta</a>
+</div>
+<form method="get" class="fila" style="gap:.6rem;align-items:center;margin:1rem 0">
+  <input type="search" name="q" value="{{ q }}" placeholder="Buscar por persona o empresa" aria-label="Buscar" style="flex:1;max-width:28rem">
+  <button class="secundario">Buscar</button>
+</form>
+<div class="tabla-scroll"><table>
+  <tr><th>Persona</th><th>Carta</th><th>Empresa</th><th>Cobro</th><th>Actualizada</th></tr>
+  {% for c in cartas %}
+  <tr><td><a href="{% url 'cartas:editar' c.pk %}">{{ c.persona|default:"Sin nombre" }}</a></td><td>{{ c.get_tipo_display }}</td>
+    <td>{{ c.empresa|default:"—" }}</td>
+    <td>{% if c.estado_cobro.al_dia %}✓ Cobrada{% else %}<b>Falta cobrar</b>{% endif %}</td><td>{{ c.actualizado|date:"d/m/Y g:i A" }}</td></tr>
+  {% empty %}
+  <tr><td colspan="5">{% if q %}Ninguna carta coincide con «{{ q }}».{% else %}Todavía no hay cartas. Pulsa «Nueva carta» para hacer la primera.{% endif %}</td></tr>
+  {% endfor %}
+</table></div>
+{% endblock %}

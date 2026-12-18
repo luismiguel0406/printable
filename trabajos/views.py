@@ -251,8 +251,17 @@ def historial(request):
         request,
         "trabajos/historial.html",
         {"trabajos": Trabajo.objects.all()[:200], "bloqueos": Bloqueo.objects.filter(tipo="bloqueo")[:100],
-         "resumen": resumen_del_dia(), **_auditoria(), **_monedas(request), "alquileres": _alquileres()},
+         "resumen": resumen_del_dia(), **_auditoria(), **_monedas(request), "alquileres": _alquileres(),
+         "cobros_cartas": _cobros_cartas(request)},
     )
+
+
+def _cobros_cartas(request):
+    if not request.user.is_superuser:
+        return []
+    from cartas.models import CobroCarta
+
+    return CobroCarta.objects.select_related("carta", "usuario")[:100]
 
 
 def bandeja(request):
@@ -308,7 +317,7 @@ def por_dia(request):
         desde, hasta, titulo, mes = hoy - timedelta(days=30), hoy, None, ""
     dias = resumen_por_dia(desde, hasta)
     suma = Resumen(*(sum((getattr(r, k) for _, r in dias), Decimal("0"))
-                     for k in ("impresiones", "copias", "papeleria", "consolas", "monedas", "curriculos")))
+                     for k in ("impresiones", "copias", "papeleria", "consolas", "monedas", "curriculos", "cartas")))
     meses = []
     d = hoy.replace(day=1)
     for _ in range(12):

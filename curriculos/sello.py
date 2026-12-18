@@ -11,15 +11,15 @@ from django.conf import settings
 PATRON = re.compile(r"ref-(\d+)-([0-9a-f]{16})")
 
 
-def ficha(pk: int) -> str:
-    firma = hmac.new(settings.SECRET_KEY.encode(), f"cv:{pk}".encode(), hashlib.sha256).hexdigest()[:16]
+def ficha(pk: int, espacio: str = "cv") -> str:
+    firma = hmac.new(settings.SECRET_KEY.encode(), f"{espacio}:{pk}".encode(), hashlib.sha256).hexdigest()[:16]
     return f"ref-{pk}-{firma}"
 
 
-def leer(texto: str) -> int | None:
-    """El número de currículum de la primera referencia auténtica del texto."""
+def leer(texto: str, espacio: str = "cv") -> int | None:
+    """El número (de currículum, o de carta con espacio="carta") de la primera referencia auténtica del texto."""
     for m in PATRON.finditer(texto or ""):
-        if hmac.compare_digest(ficha(int(m.group(1))), m.group(0)):
+        if hmac.compare_digest(ficha(int(m.group(1)), espacio), m.group(0)):
             return int(m.group(1))
     return None
 
@@ -43,9 +43,9 @@ def leer_archivo(ruta: Path) -> int | None:
         return None
 
 
-def sellar(ruta: Path, pk: int) -> None:
+def sellar(ruta: Path, pk: int, espacio: str = "cv") -> None:
     ruta = Path(ruta)
-    marca = ficha(pk)
+    marca = ficha(pk, espacio)
     with fitz.open(ruta) as doc:
         meta = dict(doc.metadata or {})
         meta["keywords"] = marca

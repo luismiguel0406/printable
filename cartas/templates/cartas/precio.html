@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block titulo %}Precio de las cartas{% endblock %}
+{% block contenido %}
+<a class="volver" href="{% url 'cartas:lista' %}">← Cartas</a>
+<h1 style="margin-top:.3rem">Precio de las cartas</h1>
+<form method="post" class="tarjeta" style="max-width:26rem">{% csrf_token %}
+  <p><label for="p-precio">Precio por carta (RD$)</label><input type="number" step="0.01" min="0" id="p-precio" name="precio" value="{{ cfg.precio|stringformat:'s' }}" style="width:100%"></p>
+  <button>Guardar precio</button>
+  <p><small>Se cobra una vez por carta. Reimprimirla sin cambios no se vuelve a cobrar; si se cambia otro día, se cobra de nuevo. La impresión se cobra aparte, como siempre.</small></p>
+</form>
+{% endblock %}

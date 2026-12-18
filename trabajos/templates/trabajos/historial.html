@@ -56,6 +56,16 @@
 <h2 style="margin-top:2rem">Monedas de juegos <small>últimas {{ recargas|length }}: RD$ {{ recargas_total|floatformat:2 }} · ganancia RD$ {{ recargas_ganancia|floatformat:2 }}</small></h2>
 <p><small>Costo habitual de cada paquete. Si un día pagaste menos en PagoStore o PayPal, la ganancia real fue mayor.</small></p>
 {% include "monedas/_tabla.html" with ventas=recargas vacio="Todavía no hay recargas." con_fecha=True con_costos=True sin_anular=True corta=True %}
+<h2 style="margin-top:2rem">Cartas cobradas</h2>
+<div class="tabla-scroll"><table>
+  <tr><th>Fecha</th><th>Persona</th><th>Carta</th><th>Empresa</th><th class="numero">Total</th><th>Cobró</th></tr>
+  {% for c in cobros_cartas %}
+  <tr{% if c.anulada %} style="opacity:.55"{% endif %}><td>{{ c.fecha|date:"d/m/Y g:i A" }}</td><td><a href="{% url 'cartas:editar' c.carta_id %}">{{ c.carta.persona|default:"Sin nombre" }}</a></td>
+    <td>{{ c.carta.get_tipo_display }}</td><td>{{ c.carta.empresa|default:"—" }}</td>
+    <td class="numero">{% if c.anulada %}<s>{{ c.total|floatformat:2 }}</s> anulado{% else %}{{ c.total|floatformat:2 }}{% endif %}</td><td>{{ c.usuario.username|default:"—" }}</td></tr>
+  {% empty %}<tr><td colspan="6">Todavía no hay cartas cobradas.</td></tr>
+  {% endfor %}
+</table></div>
 {% endif %}
 <h2 style="margin-top:2rem">Impresiones bloqueadas</h2>
 <p>Trabajos enviados directo a una impresora sin pasar por el sistema. Se cancelaron.</p>
