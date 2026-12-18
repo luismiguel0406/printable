@@ -1,4 +1,3 @@
-import tempfile
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
@@ -227,7 +226,7 @@ def descargar_word(request, pk, ya_guardado=False):
     c, error = _preparar(request, pk, ya_guardado)
     if error or (error := _falta_cobro(request, c)):
         return error
-    destino = Path(tempfile.mkdtemp()) / "carta.docx"
+    destino = Path(settings.MEDIA_ROOT) / "cartas" / "word" / f"carta-{c.pk}.docx"  # se reemplaza en cada descarga
     try:
         _word(c, destino)
     except word.ErrorPlantilla as e:

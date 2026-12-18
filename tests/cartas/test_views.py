@@ -160,3 +160,15 @@ def test_la_fecha_vacia_queda_fija_al_guardar(cliente_empleado):
     # otro día, con la fecha de hoy: es otra carta y se cobra
     r = cliente_empleado.post(reverse("cartas:enviar", args=[c.pk]), {**POST, "fecha": (timezone.localdate() + timedelta(days=1)).isoformat()}, follow=True)
     assert "Cobra la carta antes" in r.content.decode()
+
+
+def test_el_word_descargado_no_queda_regado_en_temporales(cliente_empleado, settings, tmp_path):
+    import tempfile
+    from pathlib import Path
+    antes = set(Path(tempfile.gettempdir()).iterdir())
+    c = crear(cliente_empleado)
+    cliente_empleado.post(reverse("cartas:cobrar", args=[c.pk]), POST)
+    r = cliente_empleado.post(reverse("cartas:word", args=[c.pk]), POST)
+    b"".join(r.streaming_content)
+    assert set(Path(tempfile.gettempdir()).iterdir()) - antes == set()
+    assert (Path(settings.MEDIA_ROOT) / "cartas" / "word" / f"carta-{c.pk}.docx").exists()
