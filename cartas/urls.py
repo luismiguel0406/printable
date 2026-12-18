@@ -14,6 +14,7 @@ urlpatterns = [
     path("<int:pk>/word/", views.descargar_word, name="word"),
     path("cobros/<int:pk>/anular/", views.anular, name="anular"),
     path("precio/", views.precio, name="precio"),
+    path("trabajo/<int:pk>/decidir/", views.decidir, name="decidir"),
     path("plantillas/", views.plantillas, name="plantillas"),
     path("plantillas/<int:pk>/borrar/", views.plantilla_borrar, name="plantilla_borrar"),
 ]

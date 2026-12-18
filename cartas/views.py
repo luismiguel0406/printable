@@ -18,6 +18,7 @@ from trabajos import servicios
 from trabajos.conversion import ArchivoNoValido
 
 from . import cobro as C
+from . import identificar as id_cartas
 from . import render as R
 from . import tipos as T
 from .models import Carta, CobroCarta, ConfigCartas, Empresa, PlantillaCarta
@@ -189,6 +190,7 @@ def _pdf(c: Carta) -> Path:
     else:
         pdf.html_a_pdf(R.html(T.bloques(c.tipo, c.datos), para_pdf=True), destino)
     sello.sellar(destino, c.pk, ESPACIO)
+    id_cartas.registrar(destino, carta=c)
     return destino
 
 
@@ -223,6 +225,39 @@ def descargar_word(request, pk, ya_guardado=False):
 ACCIONES = {"cobrar": cobrar, "enviar": enviar, "word": descargar_word}
 
 
+@require_POST
+def decidir(request, pk):
+    """Carta hecha fuera de Printable que llegó a Imprimir: se cobra (o el dueño la deja pasar)."""
+    from trabajos.models import Trabajo
+
+    trabajo = get_object_or_404(Trabajo, pk=pk)
+    url = f"{reverse('trabajos:imprimir')}?trabajo={trabajo.pk}"
+    opcion = request.POST.get("opcion")
+    if trabajo.carta_estado != "pendiente" or opcion not in ("cobrar", "solo_imprimir"):
+        return redirect(url)
+    original = Path(trabajo.archivo.path) if trabajo.archivo else None
+    if id_cartas.pagada(Path(trabajo.ruta_normalizada), original):
+        Trabajo.objects.filter(pk=trabajo.pk).update(carta_estado="pagada")
+        messages.info(request, "Esta carta ya está pagada. Ya puedes imprimirla.")
+        return redirect(url)
+    if opcion == "solo_imprimir":
+        if not request.user.is_superuser:
+            return redirect(url)
+        Trabajo.objects.filter(pk=trabajo.pk).update(carta_estado="sin_cobro")
+        messages.info(request, "Listo: se imprime sin cobrar la carta.")
+        return redirect(url)
+    precio = ConfigCartas.cargar().precio
+    if precio <= 0:
+        messages.error(request, "Falta poner el precio de las cartas. Pídele al dueño que lo ponga en Cartas → Precio.")
+        return redirect(url)
+    cobro_ = CobroCarta.objects.create(documento=trabajo.nombre_original[:255], total=precio,
+                                       usuario=request.user if request.user.is_authenticated else None)
+    id_cartas.registrar(Path(trabajo.ruta_normalizada), cobro=cobro_)
+    Trabajo.objects.filter(pk=trabajo.pk).update(carta_estado="cobrada", carta_cobro=cobro_)
+    messages.success(request, f"Carta cobrada: RD$ {precio:,.2f}. Ya puedes imprimirla.")
+    return redirect(url)
+
+
 # --- solo el dueño --------------------------------------------------------------------------------------------------
 @solo_dueno
 @require_POST
@@ -230,7 +265,7 @@ def anular(request, pk):
     c = get_object_or_404(CobroCarta, pk=pk)
     CobroCarta.objects.filter(pk=c.pk).update(anulada=True)
     messages.info(request, f"Cobro de RD$ {c.total:,.2f} anulado.")
-    return redirect("cartas:editar", c.carta_id)
+    return redirect("cartas:editar", c.carta_id) if c.carta_id else redirect("trabajos:historial")
 
 
 @solo_dueno

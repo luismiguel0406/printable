@@ -61,7 +61,8 @@ class ConfigCartas(models.Model):
 
 
 class CobroCarta(models.Model):
-    carta = models.ForeignKey(Carta, on_delete=models.PROTECT, related_name="cobros")
+    carta = models.ForeignKey(Carta, on_delete=models.PROTECT, related_name="cobros", null=True, blank=True)
+    documento = models.CharField(max_length=255, blank=True)  # cartas hechas fuera de Printable, cobradas en Imprimir
     total = models.DecimalField(max_digits=10, decimal_places=2)
     huella = models.CharField(max_length=64, blank=True)
     fecha = models.DateTimeField(auto_now_add=True)
@@ -70,3 +71,12 @@ class CobroCarta(models.Model):
 
     class Meta:
         ordering = ["-fecha", "-pk"]
+
+
+class HuellaCarta(models.Model):
+    """Texto de una carta ya pagada: un PDF que hizo Printable o una carta de fuera que se cobró en Imprimir."""
+
+    huella = models.CharField(max_length=64, db_index=True)
+    carta = models.ForeignKey(Carta, null=True, blank=True, on_delete=models.CASCADE, related_name="+")
+    cobro = models.ForeignKey(CobroCarta, null=True, blank=True, on_delete=models.CASCADE, related_name="+")
+    fecha = models.DateTimeField(auto_now_add=True)

@@ -1,0 +1,52 @@
+"""¿Esta carta ya está pagada? Mismo texto ya cobrado, o una carta de Printable cobrada hoy."""
+
+from pathlib import Path
+
+from django.utils import timezone
+
+from curriculos import sello
+from curriculos.identificar import huella_de
+
+from .models import Carta, CobroCarta, HuellaCarta
+
+ESPACIO = "carta"
+
+
+def _vigente(c: Carta) -> CobroCarta | None:
+    return c.cobros.filter(anulada=False).order_by("-fecha", "-pk").first()
+
+
+def pagada(ruta_pdf: Path, ruta_original: Path | None = None) -> bool:
+    huella = huella_de(ruta_pdf)
+    for h in HuellaCarta.objects.filter(huella=huella).select_related("cobro", "carta"):
+        if (h.cobro_id and not h.cobro.anulada) or (h.carta_id and _vigente(h.carta)):
+            return True
+    pk = _referencia(ruta_pdf) or (_referencia(ruta_original) if ruta_original else None)
+    carta = Carta.objects.filter(pk=pk).first() if pk else None
+    ultimo = _vigente(carta) if carta else None
+    return bool(ultimo and timezone.localdate(ultimo.fecha) == timezone.localdate())  # cambios del mismo día
+
+
+def _referencia(ruta: Path) -> int | None:
+    import zipfile
+
+    import fitz
+
+    ruta = Path(ruta)
+    try:
+        if ruta.suffix.lower() in (".docx", ".docm", ".dotx"):
+            with zipfile.ZipFile(ruta) as z:
+                return sello.leer(z.read("docProps/core.xml").decode("utf-8", "replace"), ESPACIO)
+        with fitz.open(ruta) as doc:
+            return (sello.leer((doc.metadata or {}).get("keywords", ""), ESPACIO)
+                    or sello.leer(" ".join(p.get_text() for p in doc), ESPACIO))
+    except Exception:
+        return None
+
+
+def tiene_referencia(ruta_pdf: Path, ruta_original: Path | None = None) -> bool:
+    return bool(_referencia(ruta_pdf) or (_referencia(ruta_original) if ruta_original else None))
+
+
+def registrar(ruta: Path, carta: Carta | None = None, cobro: CobroCarta | None = None) -> None:
+    HuellaCarta.objects.create(huella=huella_de(ruta), carta=carta, cobro=cobro)

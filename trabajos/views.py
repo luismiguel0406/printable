@@ -173,6 +173,10 @@ def estimacion(request, pk):
         from curriculos.models import ConfigCurriculos
 
         ctx["config_cv"] = ConfigCurriculos.cargar()
+    if trabajo.carta_estado == "pendiente":
+        from cartas.models import ConfigCartas
+
+        ctx["precio_carta"] = ConfigCartas.cargar().precio
     return render(request, "trabajos/_estimacion.html", ctx)
 
 
@@ -191,6 +195,9 @@ def confirmar(request, pk):
         return redirect(url)
     if trabajo.curriculum_estado == "pendiente":
         messages.error(request, "Antes de imprimir, responde la pregunta del panel de la derecha.")
+        return redirect(url)
+    if trabajo.carta_estado == "pendiente":
+        messages.error(request, "Antes de imprimir, cobra el servicio en el panel de la derecha.")
         return redirect(url)
     try:
         resultado = servicios.imprimir_trabajo(trabajo)

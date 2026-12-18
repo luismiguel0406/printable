@@ -60,8 +60,8 @@
 <div class="tabla-scroll"><table>
   <tr><th>Fecha</th><th>Persona</th><th>Carta</th><th>Empresa</th><th class="numero">Total</th><th>Cobró</th></tr>
   {% for c in cobros_cartas %}
-  <tr{% if c.anulada %} style="opacity:.55"{% endif %}><td>{{ c.fecha|date:"d/m/Y g:i A" }}</td><td><a href="{% url 'cartas:editar' c.carta_id %}">{{ c.carta.persona|default:"Sin nombre" }}</a></td>
-    <td>{{ c.carta.get_tipo_display }}</td><td>{{ c.carta.empresa|default:"—" }}</td>
+  <tr{% if c.anulada %} style="opacity:.55"{% endif %}><td>{{ c.fecha|date:"d/m/Y g:i A" }}</td>{% if c.carta %}<td><a href="{% url 'cartas:editar' c.carta_id %}">{{ c.carta.persona|default:"Sin nombre" }}</a></td>
+    <td>{{ c.carta.get_tipo_display }}</td><td>{{ c.carta.empresa|default:"—" }}</td>{% else %}<td>{{ c.documento }}</td><td>Hecha fuera, cobrada en Imprimir</td><td>—</td>{% endif %}
     <td class="numero">{% if c.anulada %}<s>{{ c.total|floatformat:2 }}</s> anulado{% else %}{{ c.total|floatformat:2 }}{% endif %}</td><td>{{ c.usuario.username|default:"—" }}</td></tr>
   {% empty %}<tr><td colspan="6">Todavía no hay cartas cobradas.</td></tr>
   {% endfor %}

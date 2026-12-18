@@ -106,8 +106,15 @@ def crear_trabajo_desde(ruta: "Path", nombre: str, origen: str):
         r = identificar(doc.ruta, ruta)
         estado_cv = "pendiente" if r.tipo else "printable"
         tipo_servicio, reconocido, cv = r.tipo, r.reconocido, r.curriculum
+    carta_estado = ""
+    if not tipo_cv and doc.tipo == "pdf":
+        from cartas import detector as detector_cartas
+        from cartas import identificar as id_cartas
+
+        if id_cartas.tiene_referencia(doc.ruta, ruta) or detector_cartas.es_carta(doc.ruta):
+            carta_estado = "pagada" if id_cartas.pagada(doc.ruta, ruta) else "pendiente"
     trabajo = Trabajo(
-        nombre_original=nombre[:255], origen=origen, ruta_normalizada=str(doc.ruta),
+        nombre_original=nombre[:255], origen=origen, ruta_normalizada=str(doc.ruta), carta_estado=carta_estado,
         tipo_documento=doc.tipo, total_paginas=doc.paginas, paginas_color=colores,
         curriculum_estado=estado_cv, curriculum_tipo=tipo_servicio, curriculum_reconocido=reconocido, curriculum_cv=cv,
         curriculum_autor=autor_cv, curriculum_del_negocio=del_negocio,
