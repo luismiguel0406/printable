@@ -268,7 +268,7 @@ def _cobros_cartas(request):
         return []
     from cartas.models import CobroCarta
 
-    return CobroCarta.objects.select_related("carta", "usuario")[:100]
+    return CobroCarta.objects.select_related("usuario")[:100]
 
 
 def bandeja(request):

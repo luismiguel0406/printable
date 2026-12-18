@@ -12,7 +12,9 @@ from django.db.models import Q
 from django.utils import timezone
 
 from . import detector, sello
-from .models import CobroCurriculum, Curriculum, HuellaDocumento
+from . import almacen
+from .almacen import Curriculum
+from .models import CobroCurriculum, HuellaDocumento
 from .transcribir import detectar
 
 LINEAS_CABECERA = 4
@@ -43,7 +45,7 @@ def huella_de(ruta: Path) -> str:
 
 
 def registrar(ruta: Path, curriculum: Curriculum | None = None, cobro: CobroCurriculum | None = None) -> None:
-    HuellaDocumento.objects.create(huella=huella_de(ruta), curriculum=curriculum, cobro=cobro)
+    HuellaDocumento.objects.create(huella=huella_de(ruta), curriculum_codigo=curriculum.pk if curriculum else "", cobro=cobro)
 
 
 def _cobros_vigentes():
@@ -54,7 +56,7 @@ def _pagado(huella: str) -> bool:
     for h in HuellaDocumento.objects.filter(huella=huella).select_related("cobro"):
         if h.cobro_id and not h.cobro.anulada:
             return True
-        if h.curriculum_id and _cobros_vigentes().filter(curriculum_id=h.curriculum_id).exists():
+        if h.curriculum_codigo and _cobros_vigentes().filter(curriculum_codigo=h.curriculum_codigo).exists():
             return True
     return False
 
@@ -67,7 +69,7 @@ def _es_la_persona(datos: dict, plano: str, digitos: set[str], correos: set[str]
 
 
 def _buscar_curriculum(telefono: str, correo: str, cabecera: str) -> Curriculum | None:
-    for cv in Curriculum.objects.order_by("-pk")[:3000]:
+    for cv in almacen.todos()[:3000]:
         d = cv.datos or {}
         nombre = detector.plano(d.get("nombre", ""))
         if ((telefono and _digitos(d.get("telefono", "")) == telefono)
@@ -90,7 +92,7 @@ def identificar(ruta_pdf: Path, ruta_original: Path | None = None) -> Resultado:
     reconocido = ref is not None
     cv = None
     if ref is not None:
-        candidato = Curriculum.objects.filter(pk=ref).first()
+        candidato = almacen.obtener(ref)
         digitos = {_digitos(t) for t in hallado["telefonos"]} - {""}
         if candidato and _es_la_persona(candidato.datos or {}, plano, digitos, set(hallado["correos"])):
             cv = candidato
@@ -99,7 +101,7 @@ def identificar(ruta_pdf: Path, ruta_original: Path | None = None) -> Resultado:
 
     filtro = Q(pk__in=[])
     if cv:
-        filtro |= Q(curriculum=cv)
+        filtro |= Q(curriculum_codigo=cv.pk)
     if telefono:
         filtro |= Q(telefono=telefono)
     if correo:

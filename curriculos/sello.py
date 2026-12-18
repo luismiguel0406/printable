@@ -8,19 +8,19 @@ from pathlib import Path
 import fitz
 from django.conf import settings
 
-PATRON = re.compile(r"ref-(\d+)-([0-9a-f]{16})")
+PATRON = re.compile(r"ref-([0-9A-Z]{1,12})-([0-9a-f]{16})")
 
 
-def ficha(pk: int, espacio: str = "cv") -> str:
+def ficha(pk, espacio: str = "cv") -> str:
     firma = hmac.new(settings.SECRET_KEY.encode(), f"{espacio}:{pk}".encode(), hashlib.sha256).hexdigest()[:16]
     return f"ref-{pk}-{firma}"
 
 
-def leer(texto: str, espacio: str = "cv") -> int | None:
+def leer(texto: str, espacio: str = "cv") -> str | None:
     """El número (de currículum, o de carta con espacio="carta") de la primera referencia auténtica del texto."""
     for m in PATRON.finditer(texto or ""):
-        if hmac.compare_digest(ficha(int(m.group(1)), espacio), m.group(0)):
-            return int(m.group(1))
+        if hmac.compare_digest(ficha(m.group(1), espacio), m.group(0)):
+            return m.group(1)
     return None
 
 
@@ -28,7 +28,7 @@ def valida(texto: str) -> bool:
     return leer(texto) is not None
 
 
-def leer_archivo(ruta: Path) -> int | None:
+def leer_archivo(ruta: Path) -> str | None:
     """Referencia guardada en un PDF (palabras clave o texto) o en un Word (palabras clave del archivo)."""
     ruta = Path(ruta)
     try:
@@ -43,7 +43,7 @@ def leer_archivo(ruta: Path) -> int | None:
         return None
 
 
-def sellar(ruta: Path, pk: int, espacio: str = "cv") -> None:
+def sellar(ruta: Path, pk, espacio: str = "cv") -> None:
     ruta = Path(ruta)
     marca = ficha(pk, espacio)
     with fitz.open(ruta) as doc:

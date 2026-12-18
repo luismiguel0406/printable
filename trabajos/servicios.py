@@ -116,7 +116,7 @@ def crear_trabajo_desde(ruta: "Path", nombre: str, origen: str):
     trabajo = Trabajo(
         nombre_original=nombre[:255], origen=origen, ruta_normalizada=str(doc.ruta), carta_estado=carta_estado,
         tipo_documento=doc.tipo, total_paginas=doc.paginas, paginas_color=colores,
-        curriculum_estado=estado_cv, curriculum_tipo=tipo_servicio, curriculum_reconocido=reconocido, curriculum_cv=cv,
+        curriculum_estado=estado_cv, curriculum_tipo=tipo_servicio, curriculum_reconocido=reconocido, curriculum_codigo=cv.pk if cv else "",
         curriculum_autor=autor_cv, curriculum_del_negocio=del_negocio,
     )
     trabajo.archivo.name = str(ruta.relative_to(Path(settings.MEDIA_ROOT))).replace("\\", "/")

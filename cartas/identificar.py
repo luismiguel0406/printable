@@ -7,7 +7,9 @@ from django.utils import timezone
 from curriculos import sello
 from curriculos.identificar import huella_de
 
-from .models import Carta, CobroCarta, HuellaCarta
+from . import almacen
+from .almacen import Carta
+from .models import CobroCarta, HuellaCarta
 
 ESPACIO = "carta"
 
@@ -18,16 +20,17 @@ def _vigente(c: Carta) -> CobroCarta | None:
 
 def pagada(ruta_pdf: Path, ruta_original: Path | None = None) -> bool:
     huella = huella_de(ruta_pdf)
-    for h in HuellaCarta.objects.filter(huella=huella).select_related("cobro", "carta"):
-        if (h.cobro_id and not h.cobro.anulada) or (h.carta_id and _vigente(h.carta)):
+    for h in HuellaCarta.objects.filter(huella=huella).select_related("cobro"):
+        if (h.cobro_id and not h.cobro.anulada) or (h.carta_codigo and CobroCarta.objects.filter(
+                carta_codigo=h.carta_codigo, anulada=False).exists()):
             return True
     pk = _referencia(ruta_pdf) or (_referencia(ruta_original) if ruta_original else None)
-    carta = Carta.objects.filter(pk=pk).first() if pk else None
+    carta = almacen.obtener(pk) if pk else None
     ultimo = _vigente(carta) if carta else None
     return bool(ultimo and timezone.localdate(ultimo.fecha) == timezone.localdate())  # cambios del mismo día
 
 
-def _referencia(ruta: Path) -> int | None:
+def _referencia(ruta: Path) -> str | None:
     import zipfile
 
     import fitz
@@ -49,4 +52,4 @@ def tiene_referencia(ruta_pdf: Path, ruta_original: Path | None = None) -> bool:
 
 
 def registrar(ruta: Path, carta: Carta | None = None, cobro: CobroCarta | None = None) -> None:
-    HuellaCarta.objects.create(huella=huella_de(ruta), carta=carta, cobro=cobro)
+    HuellaCarta.objects.create(huella=huella_de(ruta), carta_codigo=carta.pk if carta else "", cobro=cobro)

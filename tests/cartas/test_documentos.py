@@ -1,8 +1,12 @@
 import pytest
+
+from cartas import almacen as almacen_cartas  # noqa: F401
+from curriculos import almacen as almacen_cv  # noqa: F401
+from tests.almacenes import transcripciones, ultima_carta, unica_carta, unico_cv  # noqa: F401
 from django.urls import reverse
 
-from cartas.models import Carta
-from curriculos.models import Curriculum
+
+
 
 pytestmark = pytest.mark.django_db
 
@@ -24,8 +28,8 @@ def test_documentos_queda_marcado(cliente_empleado, url):
 
 
 def test_pagina_documentos(cliente_empleado):
-    Curriculum.objects.create(cliente="Ana")
-    Carta.objects.create(tipo="trabajo", persona="Rafael")
+    almacen_cv.crear(cliente="Ana")
+    almacen_cartas.crear(tipo="trabajo", persona="Rafael")
     html = cliente_empleado.get(reverse("documentos")).content.decode()
     for enlace in (reverse("curriculos:lista"), reverse("curriculos:nuevo"), reverse("cartas:lista"), reverse("cartas:nueva")):
         assert f'href="{enlace}"' in html

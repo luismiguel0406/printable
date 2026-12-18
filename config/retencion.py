@@ -80,11 +80,15 @@ def limpiar(dias: int | None = None) -> int:
                 except OSError:
                     pass
     # Audios de clientes para currículums: el texto ya quedó guardado, el audio no hace falta.
-    from curriculos.models import Transcripcion
+    from curriculos import almacen
 
-    for t in Transcripcion.objects.filter(creado__lt=timezone.now() - timedelta(days=2)).exclude(archivo=""):
-        borrados += _borrar(t.archivo.path)
-        Transcripcion.objects.filter(pk=t.pk).update(archivo="")
+    corte_audios = (timezone.now() - timedelta(days=2)).isoformat()
+    for codigo, _d in almacen.CURRICULOS.listar():
+        for t in almacen.transcripciones(codigo):
+            if t.archivo and t.creado < corte_audios:
+                if (ruta := t.ruta(codigo)) and ruta.exists():
+                    borrados += _borrar(ruta)
+                almacen.actualizar_transcripcion(codigo, t.pk, archivo="")
     if borrados:
         log.info("Retención: %s archivos de más de %s días borrados", borrados, dias)
     return borrados

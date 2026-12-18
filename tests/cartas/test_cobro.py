@@ -2,10 +2,14 @@ from datetime import timedelta
 from decimal import Decimal
 
 import pytest
+
+from cartas import almacen as almacen_cartas  # noqa: F401
+from curriculos import almacen as almacen_cv  # noqa: F401
+from tests.almacenes import transcripciones, ultima_carta, unica_carta, unico_cv  # noqa: F401
 from django.utils import timezone
 
 from cartas import cobro
-from cartas.models import Carta, CobroCarta, ConfigCartas
+from cartas.models import CobroCarta, ConfigCartas
 
 pytestmark = pytest.mark.django_db
 
@@ -16,7 +20,7 @@ def precio():
 
 
 def carta(**datos):
-    return Carta.objects.create(tipo="trabajo", persona="Ana", datos={"nombre": "Ana", **datos})
+    return almacen_cartas.crear(tipo="trabajo", persona="Ana", datos={"nombre": "Ana", **datos})
 
 
 def test_primera_vez_se_cobra():
@@ -62,6 +66,6 @@ def test_sin_precio_no_cobra():
 
 def test_sello_de_cartas_no_vale_como_curriculum():
     from curriculos import sello
-    assert sello.leer(sello.ficha(5, "carta"), "carta") == 5
+    assert sello.leer(sello.ficha(5, "carta"), "carta") == "5"
     assert sello.leer(sello.ficha(5, "carta")) is None
-    assert sello.leer(sello.ficha(5)) == 5
+    assert sello.leer(sello.ficha(5)) == "5"

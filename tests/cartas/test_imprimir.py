@@ -4,11 +4,15 @@ from decimal import Decimal
 
 import fitz
 import pytest
+
+from cartas import almacen as almacen_cartas  # noqa: F401
+from curriculos import almacen as almacen_cv  # noqa: F401
+from tests.almacenes import transcripciones, ultima_carta, unica_carta, unico_cv  # noqa: F401
 from django.urls import reverse
 from django.utils import timezone
 
 from cartas import detector
-from cartas.models import Carta, CobroCarta, ConfigCartas
+from cartas.models import CobroCarta, ConfigCartas
 from trabajos.models import Trabajo
 
 pytestmark = pytest.mark.django_db
@@ -75,7 +79,7 @@ def test_carta_de_fuera_se_cobra_antes_de_imprimir(tmp_path, cliente_empleado, p
     r = cliente_empleado.post(reverse("cartas:decidir", args=[t.pk]), {"opcion": "cobrar"}, follow=True)
     t.refresh_from_db()
     c = CobroCarta.objects.get()
-    assert (t.carta_estado, t.carta_cobro, c.carta, c.documento, c.total) == ("cobrada", c, None, "carta.pdf", Decimal("200"))
+    assert (t.carta_estado, t.carta_cobro, c.carta_codigo, c.documento, c.total) == ("cobrada", c, "", "carta.pdf", Decimal("200"))
     assert "Carta cobrada: RD$ 200.00" in r.content.decode()
 
 
@@ -110,7 +114,7 @@ def test_solo_el_dueno_puede_imprimir_sin_cobrar(tmp_path, cliente_empleado, cli
 def _carta_de_printable(cliente):
     from .test_views import POST
     cliente.post(reverse("cartas:nueva"), {**POST, "accion": "guardar"})
-    c = Carta.objects.get()
+    c = unica_carta()
     cliente.post(reverse("cartas:cobrar", args=[c.pk]), POST)
     return c, POST
 

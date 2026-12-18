@@ -1,18 +1,22 @@
 from decimal import Decimal
 
 import pytest
+
+from cartas import almacen as almacen_cartas  # noqa: F401
+from curriculos import almacen as almacen_cv  # noqa: F401
+from tests.almacenes import transcripciones, ultima_carta, unica_carta, unico_cv  # noqa: F401
 from django.urls import reverse
 from django.utils import timezone
 
-from cartas.models import Carta, CobroCarta
+from cartas.models import CobroCarta
 
 pytestmark = pytest.mark.django_db
 
 
 @pytest.fixture
 def cobro():
-    c = Carta.objects.create(tipo="trabajo", persona="Rafael Lantigua", empresa="G Soto Inventory", datos={})
-    return CobroCarta.objects.create(carta=c, total=Decimal("200"))
+    c = almacen_cartas.crear(tipo="trabajo", persona="Rafael Lantigua", empresa="G Soto Inventory", datos={})
+    return CobroCarta.objects.create(carta_codigo=c.pk, tipo="trabajo", documento=c.persona, total=Decimal("200"))
 
 
 def test_caja_por_dia_y_grafico(cobro, client):

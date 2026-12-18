@@ -3,7 +3,6 @@ from pathlib import Path
 
 from django.conf import settings
 from django.contrib import messages
-from django.db.models import Q
 from django.http import FileResponse, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -20,7 +19,9 @@ from . import cobro as C
 from . import identificar as id_cartas
 from . import render as R
 from . import tipos as T
-from .models import Carta, CobroCarta, ConfigCartas, Empresa, PlantillaCarta
+from . import almacen
+from .almacen import Carta
+from .models import CobroCarta, ConfigCartas, PlantillaCarta
 
 ESPACIO = "carta"  # firma propia del sello: una carta nunca pasa por currículum
 
@@ -52,13 +53,13 @@ def _nombre_archivo(c: Carta, extension: str) -> str:
 
 def documentos(request):
     """Menú Documentos: currículums y cartas en un solo lugar."""
+    from curriculos import almacen as almacen_cv
     from curriculos import cobro as cobro_cv
-    from curriculos.models import Curriculum
+    from documentos.carpeta import raiz
 
-    cvs = list(Curriculum.objects.prefetch_related("cobros")[:200])
-    cartas = list(Carta.objects.prefetch_related("cobros")[:200])
+    cvs, cartas = almacen_cv.todos(), almacen.todas()
     return render(request, "cartas/documentos.html", {
-        "cvs_total": Curriculum.objects.count(), "cartas_total": Carta.objects.count(),
+        "cvs_total": len(cvs), "cartas_total": len(cartas), "carpeta": raiz(),
         "cvs_falta": sum(1 for cv in cvs if not cobro_cv.estado(cv).al_dia),
         "cartas_falta": sum(1 for c in cartas if not C.estado(c).al_dia),
     })
@@ -67,10 +68,10 @@ def documentos(request):
 # --- lista ---------------------------------------------------------------------------------------------------------
 def lista(request):
     q = request.GET.get("q", "").strip()[:60]
-    cartas = Carta.objects.all()
+    cartas = almacen.todas()
     if q:
-        cartas = cartas.filter(Q(persona__icontains=q) | Q(empresa__icontains=q))
-    cartas = list(cartas.prefetch_related("cobros")[:200])
+        cartas = [c for c in cartas if q.lower() in c.persona.lower() or q.lower() in c.empresa.lower()]
+    cartas = cartas[:200]
     for c in cartas:
         c.estado_cobro = C.estado(c)
     return render(request, "cartas/lista.html", {"cartas": cartas, "q": q})
@@ -88,9 +89,7 @@ def _guardar(request, c: Carta | None) -> Carta:
     c.empresa = datos.get("empresa", "")[:120]
     c.save()
     if datos.get("empresa") and "firmante" in datos:
-        e = Empresa.objects.filter(nombre__iexact=datos["empresa"]).first() or Empresa(nombre=datos["empresa"][:120])
-        e.firmante, e.cargo_firmante, e.ciudad = datos["firmante"], datos.get("cargo_firmante", ""), datos.get("ciudad", "")
-        e.save()
+        almacen.recordar_empresa(datos["empresa"], datos["firmante"], datos.get("cargo_firmante", ""), datos.get("ciudad", ""))
     return c
 
 
@@ -102,7 +101,7 @@ def _editor(request, c: Carta | None, tipo: str):
     return render(request, "cartas/editor.html", {
         "carta": c, "tipo": tipo, "tipo_info": T.TIPOS[tipo], "grupos": grupos, "plantillas": _plantillas(tipo),
         "plantilla": c.plantilla if c else "fabrica", "cobro": C.estado(c) if c else None,
-        "precio": ConfigCartas.cargar().precio, "empresas": Empresa.objects.values_list("nombre", flat=True)[:300],
+        "precio": ConfigCartas.cargar().precio, "empresas": almacen.nombres_empresas(),
     })
 
 
@@ -121,7 +120,7 @@ def nueva(request):
 
 
 def editar(request, pk):
-    c = get_object_or_404(Carta, pk=pk)
+    c = almacen.obtener_o_404(pk)
     if request.method != "POST":
         return _editor(request, c, c.tipo)
     _guardar(request, c)
@@ -143,13 +142,13 @@ def vista(request):
 
 
 def empresa(request):
-    e = Empresa.objects.filter(nombre__iexact=(request.GET.get("nombre") or "").strip()).first()
-    return JsonResponse({"firmante": e.firmante, "cargo_firmante": e.cargo_firmante, "ciudad": e.ciudad} if e else {})
+    e = almacen.empresa(request.GET.get("nombre") or "")
+    return JsonResponse({k: e.get(k, "") for k in ("firmante", "cargo_firmante", "ciudad")} if e else {})
 
 
 # --- cobro, impresión y Word ----------------------------------------------------------------------------------------
 def _preparar(request, pk, ya_guardado):
-    c = get_object_or_404(Carta, pk=pk)
+    c = almacen.obtener_o_404(pk)
     if not ya_guardado and request.method == "POST" and request.POST.get("nombre") is not None:
         c = _guardar(request, c)
     if faltan := T.faltan(c.tipo, c.datos):
@@ -204,7 +203,18 @@ def _pdf(c: Carta) -> Path:
         pdf.html_a_pdf(R.html(T.bloques(c.tipo, c.datos), para_pdf=True), destino)
     sello.sellar(destino, c.pk, ESPACIO)
     id_cartas.registrar(destino, carta=c)
+    _copia_en_carpeta(c, destino, ".pdf")
     return destino
+
+
+def _copia_en_carpeta(c: Carta, archivo: Path, extension: str) -> None:
+    import shutil
+
+    if c.carpeta:
+        try:
+            shutil.copyfile(archivo, c.carpeta / f"{almacen.nombre_valido(c.titulo)}{extension}")
+        except OSError:  # abierto en Word o en el visor de PDF: se queda la copia anterior
+            pass
 
 
 @require_POST
@@ -226,7 +236,7 @@ def descargar_word(request, pk, ya_guardado=False):
     c, error = _preparar(request, pk, ya_guardado)
     if error or (error := _falta_cobro(request, c)):
         return error
-    destino = Path(settings.MEDIA_ROOT) / "cartas" / "word" / f"carta-{c.pk}.docx"  # se reemplaza en cada descarga
+    destino = c.carpeta / f"{almacen.nombre_valido(c.titulo)}.docx"  # en la carpeta de la carta; se reemplaza
     try:
         _word(c, destino)
     except word.ErrorPlantilla as e:
@@ -278,7 +288,7 @@ def anular(request, pk):
     c = get_object_or_404(CobroCarta, pk=pk)
     CobroCarta.objects.filter(pk=c.pk).update(anulada=True)
     messages.info(request, f"Cobro de RD$ {c.total:,.2f} anulado.")
-    return redirect("cartas:editar", c.carta_id) if c.carta_id else redirect("trabajos:historial")
+    return redirect("cartas:editar", c.carta_codigo) if c.carta_codigo else redirect("trabajos:historial")
 
 
 @solo_dueno
@@ -349,7 +359,10 @@ def plantillas(request):
 @require_POST
 def plantilla_borrar(request, pk):
     p = get_object_or_404(PlantillaCarta, pk=pk)
-    Carta.objects.filter(plantilla=p.clave).update(plantilla="fabrica")
+    for c in almacen.todas():
+        if c.plantilla == p.clave:
+            c.plantilla = "fabrica"
+            c.save(tocar=False)
     p.archivo.delete(save=False)
     p.delete()
     messages.info(request, f"Plantilla «{p.nombre}» borrada.")

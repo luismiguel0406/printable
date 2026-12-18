@@ -3,6 +3,10 @@ from decimal import Decimal
 
 import fitz
 import pytest
+
+from cartas import almacen as almacen_cartas  # noqa: F401
+from curriculos import almacen as almacen_cv  # noqa: F401
+from tests.almacenes import transcripciones, ultima_carta, unica_carta, unico_cv  # noqa: F401
 from django.urls import reverse
 from django.utils import timezone
 
@@ -107,19 +111,19 @@ def test_cobrar_el_servicio(tmp_path, cliente_empleado):
     t.refresh_from_db()
     c = CobroCurriculum.objects.get()
     assert t.curriculum_estado == "cobrado" and t.curriculum_cobro == c
-    assert (c.tipo, c.total, c.curriculum, c.documento) == ("hacer", Decimal("300"), None, "cv.pdf")
+    assert (c.tipo, c.total, c.curriculum_codigo, c.documento) == ("hacer", Decimal("300"), "", "cv.pdf")
 
 
 def test_los_de_printable_no_preguntan(tmp_path, cliente_empleado, monkeypatch):
     from curriculos import pdf as cvpdf
-    from curriculos.models import Curriculum
+    
     from .test_curriculos import POST
     def hacer(html, destino):
         pdf(destino.parent, TEXTO_CV, destino.name)
         return 1
     monkeypatch.setattr(cvpdf, "html_a_pdf", hacer)
     cliente_empleado.post(reverse("curriculos:nuevo"), {**POST, "accion": "cobrar"})
-    cv = Curriculum.objects.get()
+    cv = unico_cv()
     cliente_empleado.post(reverse("curriculos:enviar", args=[cv.pk]), POST)
     t = Trabajo.objects.get()
     assert t.curriculum_estado == "printable"

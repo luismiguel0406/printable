@@ -140,3 +140,15 @@ def test_registro_pide_a_windows_anotar_el_nombre_del_documento():
     assert ["wevtutil", "sl", "Microsoft-Windows-PrintService/Operational", "/e:true"] in cmds
     assert ["reg", "add", r"HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Printers", "/v", "ShowJobTitleInEventLogs",
             "/t", "REG_DWORD", "/d", "1", "/f"] in cmds
+
+
+def test_permisos_tambien_en_la_carpeta_de_documentos(monkeypatch, tmp_path):
+    from instalador import configurar
+    monkeypatch.setenv("PUBLIC", str(tmp_path / "Public"))
+    monkeypatch.setenv("PRINTABLE_DATOS", str(tmp_path / "datos"))
+    hechos = []
+    monkeypatch.setattr(configurar, "_ejecutar", lambda c, **k: hechos.append(c))
+    configurar.permisos()
+    documentos = tmp_path / "Public" / "Documents" / "Printable"
+    assert documentos.is_dir()
+    assert configurar.comando_permisos(documentos) in hechos and configurar.comando_permisos(tmp_path / "datos") in hechos

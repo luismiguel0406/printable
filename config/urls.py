@@ -6,6 +6,7 @@ from config.entrar import FormularioEntrar
 from django.contrib.auth.decorators import login_not_required
 from django.views.generic import RedirectView
 from cartas import views as cartas_views
+from documentos import views as documentos_views
 from django.urls import include, path, re_path
 from django.views.static import serve
 
@@ -28,6 +29,7 @@ urlpatterns = [
     path("curriculos/", include("curriculos.urls")),
     path("cartas/", include("cartas.urls")),
     path("documentos/", cartas_views.documentos, name="documentos"),
+    path("documentos/carpeta/", documentos_views.cambiar_carpeta, name="documentos_carpeta"),
     path("consolas/", include("consolas.urls")),
     path("auditoria/", include("auditoria.urls")),
     path("escanear/", include("escaner.urls")),

@@ -8,7 +8,8 @@ from decimal import Decimal
 
 from django.utils import timezone
 
-from .models import Carta, CobroCarta, ConfigCartas
+from .almacen import Carta
+from .models import CobroCarta, ConfigCartas
 
 
 def huella(c: Carta) -> str:
@@ -40,5 +41,6 @@ def cobrar(c: Carta, usuario) -> CobroCarta | None:
         return None
     if e.precio <= 0:
         raise SinPrecio("Falta poner el precio de las cartas. Pídele al dueño que lo ponga en Cartas → Precio.")
-    return CobroCarta.objects.create(carta=c, total=e.precio, huella=huella(c),
+    return CobroCarta.objects.create(carta_codigo=c.pk, tipo=c.tipo, documento=(c.persona or "Sin nombre")[:255],
+                                     total=e.precio, huella=huella(c),
                                      usuario=usuario if getattr(usuario, "is_authenticated", False) else None)

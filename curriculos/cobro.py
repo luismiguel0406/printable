@@ -8,7 +8,8 @@ from decimal import Decimal
 
 from django.utils import timezone
 
-from .models import CobroCurriculum, ConfigCurriculos, Curriculum
+from .almacen import Curriculum
+from .models import CobroCurriculum, ConfigCurriculos
 
 
 def huella(cv: Curriculum) -> str:
@@ -28,7 +29,7 @@ class Estado:
 
 
 def estado(cv: Curriculum) -> Estado:
-    ultimo = cv.cobros.filter(anulada=False).order_by("-fecha", "-pk").first()
+    ultimo = cv.cobros.filter(anulada=False).order_by("-fecha", "-pk").first() if cv.pk else None
     cfg = ConfigCurriculos.cargar()
     tipo = "actualizar" if ultimo else "hacer"
     precio = cfg.precio_actualizar if ultimo else cfg.precio_hacer
@@ -49,5 +50,5 @@ def cobrar(cv: Curriculum, usuario) -> CobroCurriculum | None:
         return None
     if e.precio <= 0:
         raise SinPrecio("Falta poner el precio del servicio. Pídele al dueño que lo ponga en Currículums → Precios.")
-    return CobroCurriculum.objects.create(curriculum=cv, tipo=e.tipo, total=e.precio, huella=huella(cv),
+    return CobroCurriculum.objects.create(curriculum_codigo=cv.pk, documento=f"Currículum de {cv.cliente}"[:255], tipo=e.tipo, total=e.precio, huella=huella(cv),
                                           usuario=usuario if getattr(usuario, "is_authenticated", False) else None)

@@ -10,6 +10,11 @@ def pytest_configure(config):
 
 
 @pytest.fixture(autouse=True)
+def _carpeta_documentos(settings, tmp_path):
+    settings.CARPETA_DOCUMENTOS = tmp_path / "Documentos"
+
+
+@pytest.fixture(autouse=True)
 def _transcripcion_de_prueba(settings):
     settings.TRANSCRIPTOR_BACKEND = "falso"  # nunca el reconocedor de voz real (lento)
     settings.TRANSCRIBIR_EN_SEGUNDO_PLANO = False

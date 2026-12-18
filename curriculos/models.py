@@ -1,59 +1,12 @@
 from django.conf import settings
 from django.db import models
 
-from .datos import vacio
 
 
-def _vacio():
+def _vacio():  # lo usan las migraciones viejas
+    from .datos import vacio
+
     return vacio()
-
-
-class Curriculum(models.Model):
-    cliente = models.CharField(max_length=80)
-    telefono = models.CharField(max_length=40, blank=True)
-    datos = models.JSONField(default=_vacio)
-    plantilla = models.CharField(max_length=30, default="clasica")
-    foto = models.ImageField(upload_to="curriculos/fotos/", blank=True)
-    creado = models.DateTimeField(auto_now_add=True)
-    actualizado = models.DateTimeField(auto_now=True)
-    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
-
-    class Meta:
-        ordering = ["-actualizado"]
-
-    def get_plantilla_display(self):
-        from .plantillas import PLANTILLAS
-
-        from .views import WORD_FABRICA
-
-        if self.plantilla in WORD_FABRICA:
-            return WORD_FABRICA[self.plantilla][0]
-        if self.plantilla.startswith("word-"):
-            p = PlantillaWord.objects.filter(pk=self.plantilla[5:]).first() if self.plantilla[5:].isdigit() else None
-            return f"{p.nombre} (Word)" if p else "Clásica"
-        return PLANTILLAS.get(self.plantilla, self.plantilla)
-
-    def __str__(self):
-        return self.cliente
-
-
-class Transcripcion(models.Model):
-    """Un audio (o texto pegado) del cliente convertido en texto para llenar el currículum."""
-
-    curriculum = models.ForeignKey(Curriculum, on_delete=models.CASCADE, related_name="transcripciones")
-    tipo = models.CharField(max_length=10, choices=[("audio", "Audio"), ("texto", "Texto")], default="audio")
-    nombre = models.CharField(max_length=120)
-    archivo = models.FileField(upload_to="curriculos/audios/", blank=True)
-    orden = models.PositiveIntegerField(default=0)
-    estado = models.CharField(max_length=12, default="pendiente",
-                              choices=[("pendiente", "Pendiente"), ("procesando", "Transcribiendo"),
-                                       ("listo", "Listo"), ("error", "Error")])
-    texto = models.TextField(blank=True)
-    error = models.CharField(max_length=300, blank=True)
-    creado = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        ordering = ["orden", "pk"]
 
 
 class PlantillaWord(models.Model):
@@ -96,8 +49,8 @@ class ConfigCurriculos(models.Model):
 
 
 class CobroCurriculum(models.Model):
-    curriculum = models.ForeignKey(Curriculum, on_delete=models.PROTECT, related_name="cobros", null=True, blank=True)
-    documento = models.CharField(max_length=255, blank=True)  # cobros de currículums hechos fuera de la pantalla
+    curriculum_codigo = models.CharField(max_length=12, blank=True, db_index=True)  # currículum de la carpeta de documentos
+    documento = models.CharField(max_length=255, blank=True)  # a quién / qué archivo (Historial y cuadre)
     tipo = models.CharField(max_length=12, choices=[("hacer", "Hacer currículum"), ("actualizar", "Actualizar currículum")])
     total = models.DecimalField(max_digits=10, decimal_places=2)
     huella = models.CharField(max_length=64, blank=True)  # los datos que quedaron pagados
@@ -114,6 +67,6 @@ class CobroCurriculum(models.Model):
 class HuellaDocumento(models.Model):
     """Texto de un documento ya pagado: un PDF que hizo Printable o un documento de fuera que se cobró."""
     huella = models.CharField(max_length=64, db_index=True)
-    curriculum = models.ForeignKey(Curriculum, null=True, blank=True, on_delete=models.CASCADE, related_name="+")
+    curriculum_codigo = models.CharField(max_length=12, blank=True)
     cobro = models.ForeignKey(CobroCurriculum, null=True, blank=True, on_delete=models.CASCADE, related_name="+")
     fecha = models.DateTimeField(auto_now_add=True)

@@ -4,10 +4,14 @@ from decimal import Decimal
 import docx
 import fitz
 import pytest
+
+from cartas import almacen as almacen_cartas  # noqa: F401
+from curriculos import almacen as almacen_cv  # noqa: F401
+from tests.almacenes import transcripciones, ultima_carta, unica_carta, unico_cv  # noqa: F401
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 
-from cartas.models import Carta, CobroCarta, ConfigCartas, Empresa, PlantillaCarta
+from cartas.models import CobroCarta, ConfigCartas, PlantillaCarta
 from curriculos import sello
 from trabajos.models import Trabajo
 
@@ -33,7 +37,7 @@ def entorno(settings, tmp_path, monkeypatch):
 
 def crear(cliente, **cambios):
     cliente.post(reverse("cartas:nueva"), {**POST, "accion": "guardar", **cambios})
-    return Carta.objects.order_by("-pk").first()
+    return ultima_carta()
 
 
 def test_lista_y_elegir_tipo(cliente_empleado):
@@ -54,9 +58,10 @@ def test_editor_del_tipo_muestra_sus_campos(cliente_empleado):
 def test_guardar_crea_la_carta_y_recuerda_la_empresa(cliente_empleado):
     c = crear(cliente_empleado)
     assert (c.tipo, c.persona, c.empresa) == ("trabajo", "Rafael Rey Lantigua Jorge", "G Soto Inventory")
-    assert c.datos["cedula"] == "223-0093740-0" and c.usuario.username == "caja"
-    e = Empresa.objects.get()
-    assert (e.nombre, e.firmante) == ("G Soto Inventory", "G. Soto")
+    assert c.datos["cedula"] == "223-0093740-0" and c.usuario == "caja"
+    e = almacen_cartas.empresa("G Soto Inventory")
+    assert (e["nombre"], e["firmante"]) == ("G Soto Inventory", "G. Soto")
+    assert (almacen_cartas.CARTAS.base / "empresas.json").exists()
     r = cliente_empleado.get(reverse("cartas:empresa"), {"nombre": "g soto inventory"})
     assert r.json() == {"firmante": "G. Soto", "cargo_firmante": "", "ciudad": "Santo Domingo, República Dominicana"}
     assert cliente_empleado.get(reverse("cartas:empresa"), {"nombre": "otra"}).json() == {}
@@ -171,4 +176,4 @@ def test_el_word_descargado_no_queda_regado_en_temporales(cliente_empleado, sett
     r = cliente_empleado.post(reverse("cartas:word", args=[c.pk]), POST)
     b"".join(r.streaming_content)
     assert set(Path(tempfile.gettempdir()).iterdir()) - antes == set()
-    assert (Path(settings.MEDIA_ROOT) / "cartas" / "word" / f"carta-{c.pk}.docx").exists()
+    assert (c.carpeta / "Carta de trabajo - Rafael Rey Lantigua Jorge.docx").exists()
