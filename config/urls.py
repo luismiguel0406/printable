@@ -5,6 +5,7 @@ from django.contrib.auth import views as auth_views
 from config.entrar import FormularioEntrar
 from django.contrib.auth.decorators import login_not_required
 from django.views.generic import RedirectView
+from cartas import views as cartas_views
 from django.urls import include, path, re_path
 from django.views.static import serve
 
@@ -26,6 +27,7 @@ urlpatterns = [
     path("paypal/", include("paypal.urls")),
     path("curriculos/", include("curriculos.urls")),
     path("cartas/", include("cartas.urls")),
+    path("documentos/", cartas_views.documentos, name="documentos"),
     path("consolas/", include("consolas.urls")),
     path("auditoria/", include("auditoria.urls")),
     path("escanear/", include("escaner.urls")),

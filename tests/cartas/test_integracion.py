@@ -40,4 +40,4 @@ def test_historial_solo_el_dueno(cobro, client, cliente_empleado):
 
 
 def test_menu(cliente_empleado):
-    assert 'href="/cartas/"' in cliente_empleado.get(reverse("cartas:lista")).content.decode()
+    assert 'href="/documentos/" aria-current="page"' in cliente_empleado.get(reverse("cartas:lista")).content.decode()

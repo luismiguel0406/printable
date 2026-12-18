@@ -51,6 +51,20 @@ def _nombre_archivo(c: Carta, extension: str) -> str:
     return "".join(ch for ch in nombre if ch not in '\\/:*?"<>|') + extension
 
 
+def documentos(request):
+    """Menú Documentos: currículums y cartas en un solo lugar."""
+    from curriculos import cobro as cobro_cv
+    from curriculos.models import Curriculum
+
+    cvs = list(Curriculum.objects.prefetch_related("cobros")[:200])
+    cartas = list(Carta.objects.prefetch_related("cobros")[:200])
+    return render(request, "cartas/documentos.html", {
+        "cvs_total": Curriculum.objects.count(), "cartas_total": Carta.objects.count(),
+        "cvs_falta": sum(1 for cv in cvs if not cobro_cv.estado(cv).al_dia),
+        "cartas_falta": sum(1 for c in cartas if not C.estado(c).al_dia),
+    })
+
+
 # --- lista ---------------------------------------------------------------------------------------------------------
 def lista(request):
     q = request.GET.get("q", "").strip()[:60]

@@ -115,7 +115,7 @@ def test_foto_se_guarda_y_una_no_imagen_se_rechaza(cliente_empleado, tmp_path):
 
 
 def test_menu_tiene_curriculums(cliente_empleado):
-    assert 'href="/curriculos/"' in cliente_empleado.get(reverse("curriculos:lista")).content.decode()
+    assert 'href="/documentos/" aria-current="page"' in cliente_empleado.get(reverse("curriculos:lista")).content.decode()
 
 
 # --- Task 3 -------------------------------------------------------------------
