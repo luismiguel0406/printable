@@ -34,3 +34,14 @@ Detector de cartas en Imprimir, firma digital, membrete con logo, notarización 
 Texto de cada carta generado en Python como bloques (párrafos con alineación y negritas) → un renderizador HTML
 (vista y PDF por Edge/Chrome, ya existe) y uno Word (python-docx). Plantillas del dueño con docxtpl reutilizando
 `curriculos.word`. Descartado: plantillas de fábrica en Word con vista previa por conversión (lento en cada tecla).
+
+## Anexo (2026-12-18): los documentos se guardan en una carpeta de la PC, no en la base de datos
+
+Aprobado por Luis. Raíz por defecto `Documentos públicos\Printable` (`%PUBLIC%\Documents\Printable`; fuera de
+Windows `DATOS_DIR/documentos`), cambiable por el dueño. Dentro: `Currículums\<Nombre> (<CÓDIGO>)\` y
+`Cartas\<Tipo> - <Persona> (<CÓDIGO>)\`, cada una con `datos.json`, y en currículums `foto.jpg` y `audios\` +
+`audios.json`; además el último Word/PDF generado. Empresas para autocompletar: `Cartas\empresas.json`.
+En la base de datos quedan solo cobros (con el código del documento y un texto para Historial/cuadre), huellas de
+texto y precios/plantillas. Código: 6 caracteres A-Z2-9; los documentos que ya existían conservan su número como
+código, así sus sellos viejos siguen valiendo. Una migración pasa a la carpeta lo que ya existe y lo borra de la
+base de datos.
