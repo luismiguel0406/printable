@@ -4,9 +4,11 @@
 <a class="volver" href="/documentos/">← Documentos</a>
 <div class="cabecera-pantalla">
   <h1>Currículums</h1>
-  {% if user.is_superuser %}<a class="boton secundario" href="{% url 'curriculos:precios' %}">Precios</a>
+  <div class="fila" style="gap:.6rem;flex-wrap:wrap">
+    {% if user.is_superuser %}<a class="boton secundario" href="{% url 'curriculos:precios' %}">Precios</a>
   <a class="boton secundario" href="{% url 'curriculos:plantillas' %}">Mis plantillas de Word</a>{% endif %}
   <a class="boton" href="{% url 'curriculos:nuevo' %}">+ Nuevo currículum</a>
+  </div>
 </div>
 <form method="get" class="fila" style="gap:.6rem;align-items:center;margin:1rem 0">
   <input type="search" name="q" value="{{ q }}" placeholder="Buscar por nombre o teléfono" aria-label="Buscar" style="flex:1;max-width:28rem">
@@ -17,7 +19,7 @@
   {% for cv in cvs %}
   <tr><td><a href="{% url 'curriculos:editar' cv.pk %}">{{ cv.cliente }}</a>{% if cv.importado %} <small class="etiqueta-importado" style="padding:.05rem .4rem;border:1px solid var(--borde);border-radius:999px;color:var(--texto-suave);font-size:.72rem">Importado</small>{% endif %}</td>
     <td>{{ cv.get_plantilla_display|default:cv.plantilla }}</td>
-    <td>{% if cv.estado_cobro.al_dia %}✓ Cobrado{% else %}<b>Falta cobrar</b> <small>({% if user.is_superuser %}{{ cv.estado_cobro.nombre }}{% else %}Servicio de currículum{% endif %})</small>{% endif %}</td><td>{{ cv.actualizado|date:"d/m/Y g:i A" }}</td></tr>
+    <td>{% if cv.estado_cobro.al_dia %}✓ Cobrado{% elif cv.importado and not cv.estado_cobro.ultimo %}<small>Sin cobrar todavía</small>{% else %}<b>Falta cobrar</b> <small>({% if user.is_superuser %}{{ cv.estado_cobro.nombre }}{% else %}Servicio de currículum{% endif %})</small>{% endif %}</td><td>{{ cv.actualizado|date:"d/m/Y g:i A" }}</td></tr>
   {% empty %}
   <tr><td colspan="4">{% if q %}Ningún currículum coincide con «{{ q }}».{% else %}Todavía no hay currículums. Pulsa «Nuevo currículum» para hacer el primero.{% endif %}</td></tr>
   {% endfor %}

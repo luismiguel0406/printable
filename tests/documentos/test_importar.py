@@ -166,3 +166,18 @@ def test_un_archivo_danado_no_detiene_la_importacion(vieja):
 ])
 def test_nombre_del_cv(lineas, nombre, tmp_path):
     assert importar.nombre_de_cv("\n".join(lineas), tmp_path / "CV_Ana_Perez_2021.docx") == nombre
+
+
+def test_importados_sin_cambios_no_cuentan_como_falta_cobrar(vieja, cliente_empleado):
+    importar.importar(vieja)
+    html = cliente_empleado.get(reverse("curriculos:lista")).content.decode()
+    tabla = html[html.index("<table"):html.index("</table>")]
+    assert "Falta cobrar" not in tabla and "Sin cobrar todavía" in tabla
+    assert "Falta cobrar" not in cliente_empleado.get(reverse("documentos")).content.decode()
+    assert "Falta cobrar" not in cliente_empleado.get(reverse("cartas:lista")).content.decode()
+
+
+def test_carta_importada_toma_la_empresa_del_membrete(vieja):
+    importar.importar(vieja)
+    [carta] = almacen_cartas.todas()
+    assert carta.empresa == "G Soto Inventory"

@@ -120,6 +120,14 @@ def persona_de_carta(texto: str, archivo: Path) -> str:
     return _propio(_nombre_de_archivo(archivo)) or "Sin nombre"
 
 
+def empresa_de_carta(texto: str) -> str:
+    """El membrete: la primera línea, si está en mayúsculas y no es el título de la carta."""
+    for linea in [l.strip() for l in texto.splitlines() if l.strip()][:3]:
+        if linea.isupper() and not re.search(r"\bCARTA\b|\bPODER\b|SOLICITUD|A QUIEN", linea) and len(linea) <= 80:
+            return _propio(linea)
+    return ""
+
+
 def tipo_de_carta(plano: str) -> str:
     return next((tipo for patron, tipo in TIPOS_CARTA if re.search(patron, plano)), "trabajo")
 
@@ -191,7 +199,9 @@ def _importar_carta(archivo: Path, pdf: Path, texto: str, plano: str) -> None:
     from cartas.identificar import registrar
 
     persona = persona_de_carta(texto, archivo)
-    carta = almacen.Carta(tipo=tipo_de_carta(plano), persona=persona, datos={"nombre": persona}, importado=True,
+    empresa = empresa_de_carta(texto)
+    carta = almacen.Carta(tipo=tipo_de_carta(plano), persona=persona, empresa=empresa,
+                          datos={"nombre": persona, "empresa": empresa}, importado=True,
                           origen=str(archivo), usuario="importado")
     carta.save()
     _copiar_marcado(archivo, carta.carpeta, carta.pk, "carta")

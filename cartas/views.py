@@ -60,8 +60,9 @@ def documentos(request):
     cvs, cartas = almacen_cv.todos(), almacen.todas()
     return render(request, "cartas/documentos.html", {
         "cvs_total": len(cvs), "cartas_total": len(cartas), "carpeta": raiz(),
-        "cvs_falta": sum(1 for cv in cvs if not cobro_cv.estado(cv).al_dia),
-        "cartas_falta": sum(1 for c in cartas if not C.estado(c).al_dia),
+        # los importados de antes de Printable no deben nada hasta que se cambien
+        "cvs_falta": sum(1 for cv in cvs if not cv.importado and not cobro_cv.estado(cv).al_dia),
+        "cartas_falta": sum(1 for c in cartas if not c.importado and not C.estado(c).al_dia),
     })
 
 
