@@ -13,7 +13,9 @@ from .models import CobroCarta, ConfigCartas
 
 
 def huella(c: Carta) -> str:
-    return hashlib.sha256(json.dumps([c.tipo, c.plantilla, c.datos], sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    logo = hashlib.sha256(c.logo.read_bytes()).hexdigest() if c.logo else ""
+    partes = [c.tipo, c.plantilla, c.datos] + ([logo] if logo else [])  # sin logo: igual que antes (cobros viejos)
+    return hashlib.sha256(json.dumps(partes, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
 @dataclass

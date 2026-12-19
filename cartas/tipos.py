@@ -34,6 +34,7 @@ class Bloque:
     negrita: bool = False
     tam: int = 12
     despues: int = 12           # puntos de espacio después
+    imagen: str = ""            # logo: ruta del archivo (PDF y Word) o dirección (vista previa)
 
     @property
     def plano(self) -> str:
@@ -56,7 +57,8 @@ def _carta(): return [Campo("ciudad", "Ciudad", defecto=CIUDAD, grupo="Carta"),
 def _empresa(): return [Campo("empresa", "Empresa", requerido=True, grupo="Empresa"),
                         Campo("firmante", "Quién firma", requerido=True, ayuda="Ej.: Lic. Gabriel Soto", grupo="Empresa"),
                         Campo("cargo_firmante", "Cargo de quien firma", ayuda="Opcional. Ej.: Gerente General", grupo="Empresa"),
-                        Campo("dirigida", "Dirigida a", defecto="A quien pueda interesar", grupo="Empresa")]
+                        Campo("dirigida", "Dirigida a", defecto="A quien pueda interesar", grupo="Empresa"),
+                        Campo("logo_posicion", "Logo de la empresa", "logo", defecto="encima", grupo="Empresa")]
 
 
 def _persona(): return [Campo("genero", "Es", "genero", defecto="M", grupo="Empleado"),
@@ -153,6 +155,8 @@ def limpiar(tipo: str, post) -> dict:
             else str(bruto or "").strip()[:c.largo]
         if c.tipo == "genero":
             valor = valor if valor in ("M", "F") else c.defecto
+        elif c.tipo == "logo":
+            valor = valor if valor in ("encima", "debajo") else c.defecto
         elif c.tipo == "fecha":
             valor = _fecha(valor)
         elif c.tipo == "mes":
@@ -190,9 +194,15 @@ def _b(texto: str) -> str:
     return f"**{texto}**" if texto else "…"
 
 
-def _encabezado(tipo: str, d: dict, membrete: bool) -> list[Bloque]:
+def _encabezado(tipo: str, d: dict, membrete: bool, logo=None) -> list[Bloque]:
     hoy = _hoy(d)
     bloques = [Bloque(_b(d.get("empresa", "").upper()) if d.get("empresa") else "", "centro", True, 14, 30)] if membrete else []
+    if membrete and logo:
+        if d.get("logo_posicion") == "debajo":
+            bloques[0].despues = 6
+            bloques.append(Bloque("", "centro", despues=24, imagen=str(logo)))
+        else:
+            bloques.insert(0, Bloque("", "centro", despues=8, imagen=str(logo)))
     bloques += [Bloque(d.get("ciudad") or CIUDAD, "der", despues=0), Bloque(letras.fecha_larga(hoy), "der", despues=30),
                 Bloque(_b(TIPOS[tipo].titulo), "centro", True, 13, 24)]
     return bloques
@@ -250,7 +260,7 @@ def _laboral(d: dict, verbo="labora", hasta="") -> str:
             f"{_b(d.get('empresa', ''))} {tramo}, desempeñando el cargo de {_b(d.get('cargo', ''))}")
 
 
-def bloques(tipo: str, d: dict) -> list[Bloque]:
+def bloques(tipo: str, d: dict, logo=None) -> list[Bloque]:
     g = d.get("genero", "M")
     saludo = Bloque(_b(f"{d.get('dirigida') or 'A quien pueda interesar'}:"), "just", True, despues=18)
     if tipo == "trabajo":
@@ -263,7 +273,7 @@ def bloques(tipo: str, d: dict) -> list[Bloque]:
             cuerpo.append("Durante el tiempo que ha laborado con nosotros, ha demostrado responsabilidad, honestidad y "
                           "compromiso en el desempeño de sus funciones.")
         cuerpo.append(_expide(d))
-        return _encabezado(tipo, d, True) + [saludo] + _parrafos(cuerpo) + _firma_empresa(d)
+        return _encabezado(tipo, d, True, logo) + [saludo] + _parrafos(cuerpo) + _firma_empresa(d)
     if tipo == "recomendacion":
         hasta = d.get("hasta", "")
         cuerpo = [_laboral(d, "laboró" if hasta else "labora", hasta) + ".",
@@ -271,14 +281,14 @@ def bloques(tipo: str, d: dict) -> list[Bloque]:
                   f"su trabajo, por lo que {_g(g, 'lo', 'la')} recomendamos ampliamente para cualquier posición o "
                   f"actividad que desee realizar.",
                   _expide(d)]
-        return _encabezado(tipo, d, True) + [saludo] + _parrafos(cuerpo) + _firma_empresa(d)
+        return _encabezado(tipo, d, True, logo) + [saludo] + _parrafos(cuerpo) + _firma_empresa(d)
     if tipo == "no_objecion":
         permiso = (f"Nuestra empresa no tiene objeción alguna en que {_g(g, 'el señor', 'la señora')} "
                    f"{_b(d.get('nombre', ''))} pueda {d.get('motivo', '').rstrip('.') or '…'}")
         if d.get("regreso"):
             permiso += f", reintegrándose a sus labores el {_b(letras.fecha_larga(date.fromisoformat(d['regreso'])))}"
         cuerpo = [_laboral(d) + ".", permiso + ".", _expide(d)]
-        return _encabezado(tipo, d, True) + [saludo] + _parrafos(cuerpo) + _firma_empresa(d)
+        return _encabezado(tipo, d, True, logo) + [saludo] + _parrafos(cuerpo) + _firma_empresa(d)
     if tipo == "renuncia":
         ultimo = letras.fecha_larga(date.fromisoformat(d["ultimo_dia"])) if d.get("ultimo_dia") else "…"
         cuerpo = [f"Por medio de la presente les comunico mi decisión de renunciar de manera voluntaria al cargo de "

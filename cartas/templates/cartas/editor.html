@@ -11,6 +11,8 @@
   .carta-form small.ayuda { display:block; color:var(--texto-suave); font-size:.78rem; margin-top:.15rem; }
   .carta-form .casilla { display:flex; gap:.5rem; align-items:flex-start; margin-top:.7rem; font-size:.9rem; width:auto; max-width:none; }
   .carta-form .casilla span { flex:1; font-weight:400; }
+  .carta-logo { display:flex; gap:.7rem; align-items:center; flex-wrap:wrap; }
+  .carta-logo img { max-height:3.2rem; max-width:9rem; background:#fff; padding:.2rem; border-radius:4px; }
   .carta-vista { position:sticky; top:1rem; }
   .carta-papel { position:relative; width:100%; aspect-ratio:816/1056; background:#fff; border-radius:6px; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,.35); }
   .carta-papel iframe { position:absolute; left:0; top:0; width:816px; height:1056px; border:0; transform-origin:0 0; }
@@ -31,7 +33,7 @@
 <h1 style="margin-top:.3rem">{{ tipo_info.nombre }}{% if carta.persona %} — {{ carta.persona }}{% endif %}</h1>
 {% if carta.original %}<p class="aviso" style="margin:.2rem 0 1rem">Importada de antes de Printable. <a href="{% url 'cartas:original' carta.pk %}">Abrir el original</a> para copiar los datos.</p>{% endif %}
 
-<form method="post" class="carta-editor" id="carta-form" action="{% if carta %}{% url 'cartas:editar' carta.pk %}{% else %}{% url 'cartas:nueva' %}{% endif %}">{% csrf_token %}
+<form method="post" class="carta-editor" id="carta-form" enctype="multipart/form-data" action="{% if carta %}{% url 'cartas:editar' carta.pk %}{% else %}{% url 'cartas:nueva' %}{% endif %}">{% csrf_token %}
 <input type="hidden" name="tipo" value="{{ tipo }}">
 <div class="carta-form">
   {% for grupo, campos in grupos.items %}
@@ -43,6 +45,19 @@
         <label><input type="radio" name="{{ c.nombre }}" value="M"{% if valor != "F" %} checked{% endif %}><span>Hombre</span></label>
         <label><input type="radio" name="{{ c.nombre }}" value="F"{% if valor == "F" %} checked{% endif %}><span>Mujer</span></label>
       </div>
+      {% elif c.tipo == "logo" %}
+      <span class="campo" style="display:block;font-size:.85rem;color:var(--texto-suave);margin:.7rem 0 .25rem">{{ c.etiqueta }} <small>(opcional)</small></span>
+      <div class="carta-logo">
+        <img id="logo-muestra" alt="" src="{{ logo_url }}"{% if not logo_url %} hidden{% endif %}>
+        <input type="file" name="logo" id="f-logo" accept="image/png,image/jpeg,image/webp" aria-label="Logo de la empresa">
+      </div>
+      <input type="hidden" name="logo_url" id="logo-url" value="{{ logo_url }}">
+      <input type="hidden" name="logo_empresa" id="logo-empresa" value="">
+      <div class="segmentos" role="radiogroup" aria-label="Dónde va el logo" style="margin-top:.4rem">
+        <label><input type="radio" name="{{ c.nombre }}" value="encima"{% if valor != "debajo" %} checked{% endif %}><span>Encima del nombre</span></label>
+        <label><input type="radio" name="{{ c.nombre }}" value="debajo"{% if valor == "debajo" %} checked{% endif %}><span>Debajo del nombre</span></label>
+      </div>
+      <label class="casilla" id="quitar-logo-fila"{% if not logo_url %} hidden{% endif %}><input type="checkbox" name="quitar_logo" value="on" id="quitar-logo"><span>Quitar logo</span></label>
       {% elif c.tipo == "casilla" %}
       <label class="casilla"><input type="checkbox" name="{{ c.nombre }}" value="on"{% if valor %} checked{% endif %}><span>{{ c.etiqueta }}</span></label>
       {% else %}
@@ -95,7 +110,10 @@
     const mia = ++ronda;
     if (esWord()) papel.classList.add("cargando-word");
     try {
-      const r = await fetch("{% url 'cartas:vista' %}", {method: "POST", body: new FormData(form), headers: {"X-CSRFToken": csrf}});
+      const datos = new FormData(form);
+      datos.delete("logo");  // la imagen elegida se muestra con su dirección local; no se sube en cada tecla
+      if (form.querySelector("#quitar-logo")?.checked) datos.set("logo_url", "");
+      const r = await fetch("{% url 'cartas:vista' %}", {method: "POST", body: datos, headers: {"X-CSRFToken": csrf}});
       if (r.ok && mia === ronda) { iframe.srcdoc = await r.text(); papel.classList.remove("cargando-word"); }
     } catch (e) { /* Printable no respondió: se intenta en el próximo cambio */ }
   }
@@ -111,12 +129,30 @@
       if (!r.ok) return;
       const datos = await r.json();
       for (const [campo, valor] of Object.entries(datos)) {
+        if (campo === "logo") continue;
         const el = form.querySelector(`[name=${campo}]`);
         if (el && !el.value.trim() && valor) el.value = valor;
       }
+      // la empresa ya tiene logo y esta carta todavía no: se pone el de la empresa
+      const url = form.querySelector("#logo-url");
+      if (url && datos.logo && !url.value) { url.value = datos.logo; form.querySelector("#logo-empresa").value = "on"; mostrarLogo(datos.logo); }
       pronto();
     });
   }
+  function mostrarLogo(src) {
+    const img = form.querySelector("#logo-muestra"), fila = form.querySelector("#quitar-logo-fila");
+    if (!img) return;
+    img.src = src || ""; img.hidden = !src; fila.hidden = !src;
+  }
+  form.querySelector("#f-logo")?.addEventListener("change", e => {
+    const archivo = e.target.files[0];
+    if (!archivo) return;
+    const url = URL.createObjectURL(archivo);
+    form.querySelector("#logo-url").value = url;
+    form.querySelector("#quitar-logo").checked = false;
+    mostrarLogo(url);
+    pronto();
+  });
   form.addEventListener("submit", () => { cambiado = false; });
   window.addEventListener("beforeunload", e => { if (cambiado) { e.preventDefault(); e.returnValue = ""; } });
   window.addEventListener("resize", escalar);
