@@ -1,0 +1,20 @@
+<section class="tarjeta" id="estado-importacion" {% if en_curso %}hx-get="{% url 'documentos_importar' %}" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+  {% if not estado %}
+  <p>Todavía no has importado documentos.</p>
+  {% else %}
+  <h2 style="margin-top:0">{% if estado.estado == "listo" %}Importación terminada{% elif estado.estado == "error" %}La importación se detuvo{% else %}Importando…{% endif %}</h2>
+  <p>{{ estado.hechos }} de {{ estado.total }} archivo{{ estado.total|pluralize }} revisado{{ estado.total|pluralize }}.</p>
+  {% if estado.total %}<progress value="{{ estado.hechos }}" max="{{ estado.total }}" style="width:100%"></progress>{% endif %}
+  <ul>
+    <li><b>{{ estado.curriculos }} currículum{{ estado.curriculos|pluralize:"s" }}</b> importado{{ estado.curriculos|pluralize }}</li>
+    <li><b>{{ estado.cartas }} carta{{ estado.cartas|pluralize }}</b> importada{{ estado.cartas|pluralize }}</li>
+    {% if estado.repetidos %}<li>{{ estado.repetidos }} ya estaba{{ estado.repetidos|pluralize:"n" }} importado{{ estado.repetidos|pluralize }} de antes</li>{% endif %}
+  </ul>
+  {% if estado.mensaje %}<p class="aviso aviso-bloqueo">{{ estado.mensaje }}</p>{% endif %}
+  {% if estado.saltados %}<details><summary>{{ estado.saltados|length }} archivo{{ estado.saltados|length|pluralize }} no parece{{ estado.saltados|length|pluralize:"n" }} currículum ni carta</summary>
+    <ul style="max-height:14rem;overflow:auto">{% for a in estado.saltados %}<li><small>{{ a }}</small></li>{% endfor %}</ul></details>{% endif %}
+  {% if estado.errores %}<details open><summary>{{ estado.errores|length }} no se pudo{{ estado.errores|length|pluralize:"ieron" }} leer</summary>
+    <ul style="max-height:14rem;overflow:auto">{% for a in estado.errores %}<li><small>{{ a }}</small></li>{% endfor %}</ul>
+    <p><small>Puede estar dañado, protegido con contraseña, o ser un .doc sin Word ni LibreOffice en la PC.</small></p></details>{% endif %}
+  {% endif %}
+</section>

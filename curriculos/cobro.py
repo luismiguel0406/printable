@@ -8,7 +8,8 @@ from decimal import Decimal
 
 from django.utils import timezone
 
-from .models import CobroCurriculum, ConfigCurriculos, Curriculum
+from .almacen import Curriculum
+from .models import CobroCurriculum, ConfigCurriculos
 
 
 def huella(cv: Curriculum) -> str:
@@ -27,13 +28,23 @@ class Estado:
         return "Hacer currículum" if self.tipo == "hacer" else "Actualizar currículum"
 
 
-def estado(cv: Curriculum) -> Estado:
-    ultimo = cv.cobros.filter(anulada=False).order_by("-fecha", "-pk").first()
-    cfg = ConfigCurriculos.cargar()
-    tipo = "actualizar" if ultimo else "hacer"
-    precio = cfg.precio_actualizar if ultimo else cfg.precio_hacer
+def estado(cv: Curriculum, ultimo=..., cfg=None) -> Estado:
+    if ultimo is ...:
+        ultimo = cv.cobros.filter(anulada=False).order_by("-fecha", "-pk").first() if cv.pk else None
+    cfg = cfg or ConfigCurriculos.cargar()
+    tipo = "actualizar" if ultimo or cv.importado else "hacer"
+    precio = cfg.precio_actualizar if tipo == "actualizar" else cfg.precio_hacer
     al_dia = bool(ultimo) and (timezone.localdate(ultimo.fecha) == timezone.localdate() or ultimo.huella == huella(cv))
     return Estado(al_dia, tipo, precio, ultimo)
+
+
+def estados(cvs: list[Curriculum]) -> dict[str, Estado]:
+    """El estado de muchos currículums con una sola consulta (para las listas)."""
+    cfg = ConfigCurriculos.cargar()
+    ultimos = {}
+    for c in CobroCurriculum.objects.filter(anulada=False, curriculum_codigo__in=[cv.pk for cv in cvs]).order_by("-fecha", "-pk"):
+        ultimos.setdefault(c.curriculum_codigo, c)
+    return {cv.pk: estado(cv, ultimos.get(cv.pk), cfg) for cv in cvs}
 
 
 class SinPrecio(Exception):
@@ -49,5 +60,5 @@ def cobrar(cv: Curriculum, usuario) -> CobroCurriculum | None:
         return None
     if e.precio <= 0:
         raise SinPrecio("Falta poner el precio del servicio. Pídele al dueño que lo ponga en Currículums → Precios.")
-    return CobroCurriculum.objects.create(curriculum=cv, tipo=e.tipo, total=e.precio, huella=huella(cv),
+    return CobroCurriculum.objects.create(curriculum_codigo=cv.pk, documento=f"Currículum de {cv.cliente}"[:255], tipo=e.tipo, total=e.precio, huella=huella(cv),
                                           usuario=usuario if getattr(usuario, "is_authenticated", False) else None)

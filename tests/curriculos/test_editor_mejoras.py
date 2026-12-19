@@ -1,10 +1,14 @@
 import json
 
 import pytest
+
+from cartas import almacen as almacen_cartas  # noqa: F401
+from curriculos import almacen as almacen_cv  # noqa: F401
+from tests.almacenes import transcripciones, ultima_carta, unica_carta, unico_cv  # noqa: F401
 from django.urls import reverse
 
 from curriculos import datos as D
-from curriculos.models import Curriculum
+
 
 from .test_curriculos import POST
 
@@ -42,17 +46,17 @@ def test_limpiar_corrige_nombres_y_primera_letra():
 def test_autoguardar_crea_y_luego_actualiza(cliente_empleado):
     r = cliente_empleado.post(reverse("curriculos:autoguardar"), {**POST, "plantilla": "moderna"})
     datos = json.loads(r.content)
-    cv = Curriculum.objects.get()
+    cv = unico_cv()
     assert datos["pk"] == cv.pk and datos["urls"]["editar"] == reverse("curriculos:editar", args=[cv.pk])
     assert set(datos["urls"]) >= {"editar", "enviar", "descargar", "descargar_word", "audios", "cobrar"}
     r = cliente_empleado.post(reverse("curriculos:autoguardar"), {**POST, "cv": cv.pk, "puesto": "Contable"})
     cv.refresh_from_db()
-    assert Curriculum.objects.count() == 1 and cv.datos["puesto"] == "Contable"
+    assert len(almacen_cv.todos()) == 1 and cv.datos["puesto"] == "Contable"
 
 
 def test_autoguardar_sin_nombre_no_crea_nada(cliente_empleado):
     r = cliente_empleado.post(reverse("curriculos:autoguardar"), {"nombre": "  ", "puesto": "x"})
-    assert json.loads(r.content) == {"pk": None} and not Curriculum.objects.exists()
+    assert json.loads(r.content) == {"pk": None} and not almacen_cv.todos()
 
 
 def test_autoguardar_no_toca_la_foto(cliente_empleado, tmp_path):
@@ -61,7 +65,7 @@ def test_autoguardar_no_toca_la_foto(cliente_empleado, tmp_path):
     import io
     b = io.BytesIO(); Image.new("RGB", (20, 20)).save(b, "JPEG")
     cliente_empleado.post(reverse("curriculos:nuevo"), {**POST, "foto": SimpleUploadedFile("f.jpg", b.getvalue(), "image/jpeg")})
-    cv = Curriculum.objects.get()
+    cv = unico_cv()
     cliente_empleado.post(reverse("curriculos:autoguardar"), {**POST, "cv": cv.pk, "quitar_foto": "1"})
     cv.refresh_from_db()
     assert cv.foto

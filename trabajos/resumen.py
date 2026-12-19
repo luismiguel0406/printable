@@ -15,10 +15,11 @@ class Resumen:
     consolas: Decimal
     monedas: Decimal = Decimal("0")
     curriculos: Decimal = Decimal("0")
+    cartas: Decimal = Decimal("0")
 
     @property
     def total(self) -> Decimal:
-        return self.impresiones + self.copias + self.papeleria + self.consolas + self.monedas + self.curriculos
+        return self.impresiones + self.copias + self.papeleria + self.consolas + self.monedas + self.curriculos + self.cartas
 
 
 def inicio_de_hoy():
@@ -27,6 +28,7 @@ def inicio_de_hoy():
 
 def resumen_del_dia() -> Resumen:
     from consolas.models import Alquiler
+    from cartas.models import CobroCarta
     from curriculos.models import CobroCurriculum
     from monedas.models import VentaMoneda
     from papeleria.models import Venta
@@ -42,6 +44,7 @@ def resumen_del_dia() -> Resumen:
         consolas=suma(Alquiler.objects.exclude(estado="cancelado").filter(inicio__gte=hoy)),
         monedas=suma(VentaMoneda.objects.filter(anulada=False, fecha__gte=hoy)),
         curriculos=suma(CobroCurriculum.objects.filter(anulada=False, fecha__gte=hoy)),
+        cartas=suma(CobroCarta.objects.filter(anulada=False, fecha__gte=hoy)),
     )
 
 
@@ -55,6 +58,7 @@ def resumen_por_dia(desde, hasta) -> list[tuple]:
 
     from django.db.models.functions import TruncDate
 
+    from cartas.models import CobroCarta
     from consolas.models import Alquiler
     from curriculos.models import CobroCurriculum
     from monedas.models import VentaMoneda
@@ -72,6 +76,7 @@ def resumen_por_dia(desde, hasta) -> list[tuple]:
         "consolas": (Alquiler.objects.exclude(estado="cancelado"), "inicio"),
         "monedas": (VentaMoneda.objects.filter(anulada=False), "fecha"),
         "curriculos": (CobroCurriculum.objects.filter(anulada=False), "fecha"),
+        "cartas": (CobroCarta.objects.filter(anulada=False), "fecha"),
     }
     dias = defaultdict(lambda: {k: Decimal("0") for k in fuentes})
     for clave, (qs, campo) in fuentes.items():

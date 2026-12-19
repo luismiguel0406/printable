@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block titulo %}Carpeta de documentos{% endblock %}
+{% block contenido %}
+<a class="volver" href="{% url 'documentos' %}">← Documentos</a>
+<h1 style="margin-top:.3rem">Carpeta de documentos</h1>
+<form method="post" class="tarjeta" style="max-width:38rem">{% csrf_token %}
+  <p>Los currículums y las cartas se guardan en esta carpeta de la PC, uno por subcarpeta, con sus datos, foto, audios y el último Word y PDF.</p>
+  <p><label for="c-ruta">Carpeta</label><input id="c-ruta" name="ruta" value="{{ actual }}" style="width:100%" spellcheck="false"></p>
+  <button>Guardar carpeta</button>
+  <p><small>Al cambiarla, Printable mueve ahí los documentos que ya hay. La carpeta nueva debe estar vacía o no existir todavía.</small></p>
+</form>
+{% endblock %}

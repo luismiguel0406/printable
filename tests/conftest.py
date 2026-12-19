@@ -10,6 +10,16 @@ def pytest_configure(config):
 
 
 @pytest.fixture(autouse=True)
+def _carpeta_documentos(settings, tmp_path):
+    from documentos.carpeta import olvidar_raiz
+
+    settings.CARPETA_DOCUMENTOS = tmp_path / "Documentos"
+    olvidar_raiz()  # la base vuelve atrás entre pruebas; la ruta guardada en memoria también
+    yield
+    olvidar_raiz()
+
+
+@pytest.fixture(autouse=True)
 def _transcripcion_de_prueba(settings):
     settings.TRANSCRIPTOR_BACKEND = "falso"  # nunca el reconocedor de voz real (lento)
     settings.TRANSCRIBIR_EN_SEGUNDO_PLANO = False

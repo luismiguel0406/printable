@@ -34,7 +34,7 @@ V1 = [("impresora", None), ("perfiles", "0001_initial"), ("tarifas", "0003_recar
       ("trabajos", "0002_trabajo_ruta_normalizada_trabajo_tipo_documento")]
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db(transaction=True, serialized_rollback=True)  # necesita los papeles que siembran las migraciones
 def test_migracion_v1_con_nombre_distinto_conserva_tarifas_y_perfiles():
     ex = MigrationExecutor(connection)
     ex.migrate(V1)

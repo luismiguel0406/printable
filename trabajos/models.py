@@ -49,8 +49,12 @@ class Trabajo(models.Model):
     curriculum_del_negocio = models.BooleanField(default=False)  # el archivo se hizo o editó en la PC del negocio
     curriculum_tipo = models.CharField(max_length=12, blank=True)  # lo que Printable decidió cobrar: hacer|actualizar
     curriculum_reconocido = models.BooleanField(default=False)  # trae referencia o la persona ya está en el historial
-    curriculum_cv = models.ForeignKey("curriculos.Curriculum", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    curriculum_codigo = models.CharField(max_length=12, blank=True)  # el currículum de la carpeta de documentos
     curriculum_cobro = models.ForeignKey("curriculos.CobroCurriculum", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    # Cartas: «pendiente» = hay que cobrar el servicio antes de imprimir; «pagada» = ya estaba pagada
+    carta_estado = models.CharField(max_length=10, blank=True, choices=[
+        ("pendiente", "Falta cobrar"), ("pagada", "Ya pagada"), ("cobrada", "Cobrada aquí"), ("sin_cobro", "El dueño la dejó imprimir")])
+    carta_cobro = models.ForeignKey("cartas.CobroCarta", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     impresora_cola = models.CharField(max_length=200, blank=True)
     creado = models.DateTimeField(auto_now_add=True)
 

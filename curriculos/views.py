@@ -1,10 +1,10 @@
+import re
 from pathlib import Path
 
 from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_image_file_extension
-from django.db.models import Q
 from django.http import FileResponse, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -23,7 +23,9 @@ from config.permisos import solo_dueno
 from . import cobro as C
 from . import sello, transcribir, word
 from .identificar import registrar
-from .models import ConfigCurriculos, CobroCurriculum, Curriculum, HuellaDocumento, PlantillaWord, Transcripcion
+from . import almacen
+from .almacen import Curriculum
+from .models import ConfigCurriculos, CobroCurriculum, HuellaDocumento, PlantillaWord
 from .plantillas import PLANTILLAS, render as render_hoja
 
 HABILIDADES_COMUNES = ["Servicio al cliente", "Trabajo en equipo", "Responsable", "Puntual", "Excel", "Word",
@@ -34,12 +36,14 @@ FILAS_MINIMAS = {"experiencia": 2, "estudios": 2, "idiomas": 2, "referencias": 2
 
 def lista(request):
     q = request.GET.get("q", "").strip()[:60]
-    cvs = Curriculum.objects.all()
+    cvs = almacen.todos()
     if q:
-        cvs = cvs.filter(Q(cliente__icontains=q) | Q(telefono__icontains=q))
-    cvs = list(cvs.prefetch_related("cobros")[:200])
+        cvs = [cv for cv in cvs if q.lower() in cv.cliente.lower() or q in cv.telefono]
+    cvs = cvs[:200]
+    lote, nombres = C.estados(cvs), opciones_plantilla()
     for cv in cvs:
-        cv.estado_cobro = C.estado(cv)
+        cv.estado_cobro = lote[cv.pk]
+        cv.nombre_plantilla = nombres.get(cv.plantilla, cv.plantilla)
     return render(request, "curriculos/lista.html", {"cvs": cvs, "q": q})
 
 
@@ -92,15 +96,13 @@ def _guardar(request, cv: Curriculum | None) -> tuple[Curriculum, str | None]:
     cv.cliente = datos["nombre"] or cv.cliente or "Sin nombre"
     cv.telefono = datos["telefono"]
     error = None
+    cv.save()
     if request.POST.get("quitar_foto") and cv.foto:
-        cv.foto.delete(save=False)
+        cv.quitar_foto()
     if archivo := request.FILES.get("foto"):
         error = _foto_valida(archivo)
         if not error:
-            if cv.foto:
-                cv.foto.delete(save=False)
-            cv.foto = archivo
-    cv.save()
+            cv.poner_foto(archivo)
     return cv, error
 
 
@@ -147,7 +149,7 @@ def nuevo(request):
 
 
 def editar(request, pk):
-    cv = get_object_or_404(Curriculum, pk=pk)
+    cv = almacen.obtener_o_404(pk)
     if request.method != "POST":
         return _editor(request, cv)
     cv, error = _guardar(request, cv)
@@ -160,11 +162,11 @@ def editar(request, pk):
 @require_POST
 def vista(request):
     foto = request.POST.get("foto_url", "")
-    if not (foto.startswith("blob:") or foto.startswith("/media/curriculos/fotos/")):
+    if not (foto.startswith("blob:") or re.match(r"^/curriculos/[0-9A-Z]{1,12}/foto/", foto)):
         foto = ""
     clave = _plantilla(request.POST)
     if plantilla_word := ruta_word(clave):
-        cv = Curriculum.objects.filter(pk=request.POST.get("cv") or 0).first()
+        cv = almacen.obtener(request.POST.get("cv"))
         try:
             html = word.vista_png(plantilla_word, D.limpiar(request.POST),
                                   Path(cv.foto.path) if cv and cv.foto else None)
@@ -190,13 +192,26 @@ def _pdf(cv: Curriculum) -> tuple[Path, int]:
 
         sello.sellar(destino, cv.pk)
         registrar(destino, curriculum=cv)
+        _copia_en_carpeta(cv, destino, ".pdf")
         with fitz.open(destino) as doc:
             return destino, doc.page_count
     foto = Path(cv.foto.path).as_uri() if cv.foto else ""
     paginas = pdf.html_a_pdf(render_hoja(cv.datos, cv.plantilla, foto_url=foto, para_pdf=True), destino)
     sello.sellar(destino, cv.pk)
     registrar(destino, curriculum=cv)
+    _copia_en_carpeta(cv, destino, ".pdf")
     return destino, paginas
+
+
+def _copia_en_carpeta(cv: Curriculum, archivo: Path, extension: str) -> None:
+    """El último PDF o Word queda también en la carpeta del cliente, para abrirlo desde Windows."""
+    import shutil
+
+    if cv.carpeta:
+        try:
+            shutil.copyfile(archivo, cv.carpeta / f"Currículum - {almacen.nombre_valido(cv.cliente)}{extension}")
+        except OSError:  # abierto en Word o en el visor de PDF: se queda la copia anterior
+            pass
 
 
 def _aviso_paginas(request, paginas):
@@ -206,7 +221,7 @@ def _aviso_paginas(request, paginas):
 
 @require_POST
 def enviar(request, pk, ya_guardado=False):
-    cv = get_object_or_404(Curriculum, pk=pk)
+    cv = almacen.obtener_o_404(pk)
     if not ya_guardado:
         cv, error = _guardar(request, cv)
         if error:
@@ -225,7 +240,7 @@ def enviar(request, pk, ya_guardado=False):
 
 @require_POST
 def descargar(request, pk, ya_guardado=False):
-    cv = get_object_or_404(Curriculum, pk=pk)
+    cv = almacen.obtener_o_404(pk)
     if not ya_guardado:
         cv, error = _guardar(request, cv)
         if error:
@@ -243,7 +258,7 @@ def descargar(request, pk, ya_guardado=False):
 
 # --- Audios y texto de WhatsApp ----------------------------------------------
 def _panel_contexto(cv) -> dict:
-    items = list(cv.transcripciones.all())
+    items = almacen.transcripciones(cv.pk)
     pendientes = [t for t in items if t.estado in ("pendiente", "procesando")]
     audios_ = [t for t in items if t.tipo == "audio"]
     for t in items:
@@ -258,9 +273,7 @@ def _panel(request, cv, errores=None):
 
 
 def _recibir(request, cv) -> list[str]:
-    import uuid
-
-    errores, orden = [], (cv.transcripciones.order_by("-orden").values_list("orden", flat=True).first() or 0) + 1
+    errores = []
     archivos = request.FILES.getlist("audios")[:10]
     for f in archivos:
         ext = Path(f.name).suffix.lower()
@@ -270,22 +283,19 @@ def _recibir(request, cv) -> list[str]:
         if f.size > transcribir.MAX_MB * 1024 * 1024:
             errores.append(f"«{f.name}» pesa más de {transcribir.MAX_MB} MB.")
             continue
-        nombre = Path(f.name).name[:100]
-        t = Transcripcion(curriculum=cv, nombre=nombre, orden=orden)
-        t.archivo.save(f"{uuid.uuid4().hex}_{''.join(c for c in nombre if c.isalnum() or c in '.-') or 'audio'}", f, save=True)
-        orden += 1
+        almacen.agregar_audio(cv, f, Path(f.name).name[:100])
     texto = (request.POST.get("texto") or "").strip()[:20000]
     if texto:
-        Transcripcion.objects.create(curriculum=cv, tipo="texto", nombre="Texto pegado", orden=orden, estado="listo", texto=texto)
+        almacen.agregar_texto(cv, texto)
     if archivos and len(errores) < len(archivos):
         transcribir.encolar()
     return errores
 
 
 def audios(request, pk):
-    cv = get_object_or_404(Curriculum, pk=pk)
+    cv = almacen.obtener_o_404(pk)
     errores = _recibir(request, cv) if request.method == "POST" else []
-    if request.method == "GET" and cv.transcripciones.filter(estado__in=["pendiente", "procesando"]).exists():
+    if request.method == "GET" and any(t.estado in ("pendiente", "procesando") for t in almacen.transcripciones(cv.pk)):
         transcribir.encolar()  # por si Printable se reinició a mitad
     return _panel(request, cv, errores)
 
@@ -301,11 +311,31 @@ def audios_nuevo(request):
 
 @require_POST
 def audio_quitar(request, pk, t):
-    item = get_object_or_404(Transcripcion, pk=t, curriculum_id=pk)
-    if item.archivo:
-        item.archivo.delete(save=False)
-    item.delete()
-    return _panel(request, item.curriculum)
+    cv = almacen.obtener_o_404(pk)
+    if not almacen.quitar_transcripcion(cv, t):
+        from django.http import Http404
+
+        raise Http404("Ese audio ya no está.")
+    return _panel(request, cv)
+
+
+def foto(request, pk):
+    cv = almacen.obtener_o_404(pk)
+    if not cv.foto:
+        from django.http import Http404
+
+        raise Http404("Sin foto.")
+    return FileResponse(open(cv.foto.path, "rb"))
+
+
+def original(request, pk):
+    """El archivo de antes de Printable (la copia marcada que quedó en su carpeta)."""
+    doc = almacen.obtener_o_404(pk)
+    if not doc.original:
+        from django.http import Http404
+
+        raise Http404("Este documento no tiene archivo original.")
+    return FileResponse(open(doc.original, "rb"), as_attachment=True, filename=doc.original.name)
 
 
 # --- Plantillas propias en Word -------------------------------------------------
@@ -314,14 +344,14 @@ DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 @require_POST
 def descargar_word(request, pk):
-    cv, error = _guardar(request, get_object_or_404(Curriculum, pk=pk))
+    cv, error = _guardar(request, almacen.obtener_o_404(pk))
     plantilla_word = ruta_word(cv.plantilla)
     if error or not plantilla_word:
         messages.error(request, error or "Elige una plantilla de Word para descargar el Word lleno.")
         return redirect("curriculos:editar", cv.pk)
     if bloqueo := _falta_cobro(request, cv):
         return bloqueo
-    destino = Path(settings.MEDIA_ROOT) / "curriculos" / "word" / f"curriculum-{cv.pk}.docx"
+    destino = cv.carpeta / f"Currículum - {almacen.nombre_valido(cv.cliente)}.docx"
     try:
         word.llenar(plantilla_word, cv.datos, Path(cv.foto.path) if cv.foto else None, destino, ref=sello.ficha(cv.pk))
     except word.ErrorPlantilla as e:
@@ -424,7 +454,10 @@ def plantilla_ejemplo(request):
 @require_POST
 def plantilla_borrar(request, pk):
     p = get_object_or_404(PlantillaWord, pk=pk)
-    Curriculum.objects.filter(plantilla=p.clave).update(plantilla="clasica")
+    for cv in almacen.todos():
+        if cv.plantilla == p.clave:
+            cv.plantilla = "clasica"
+            cv.save(tocar=False)
     p.archivo.delete(save=False)
     p.delete()
     messages.info(request, f"Plantilla «{p.nombre}» borrada.")
@@ -444,7 +477,7 @@ def _falta_cobro(request, cv):
 
 @require_POST
 def cobrar(request, pk, ya_guardado=False):
-    cv = get_object_or_404(Curriculum, pk=pk)
+    cv = almacen.obtener_o_404(pk)
     if not ya_guardado:
         cv, error = _guardar(request, cv)
         if error:
@@ -467,7 +500,7 @@ def anular_cobro(request, pk):
     c = get_object_or_404(CobroCurriculum, pk=pk)
     CobroCurriculum.objects.filter(pk=c.pk).update(anulada=True)
     messages.info(request, f"Cobro de RD$ {c.total:,.2f} anulado.")
-    return redirect("curriculos:editar", c.curriculum_id)
+    return redirect("curriculos:editar", c.curriculum_codigo) if c.curriculum_codigo else redirect("trabajos:historial")
 
 
 @solo_dueno
@@ -506,7 +539,7 @@ def urls_de(cv: Curriculum) -> dict:
 def autoguardar(request):
     """Guardado automático del editor (sin la foto: esa se guarda con el botón)."""
     datos = D.limpiar(request.POST)
-    cv = Curriculum.objects.filter(pk=request.POST.get("cv") or 0).first()
+    cv = almacen.obtener(request.POST.get("cv"))
     if cv is None:
         if not datos["nombre"]:
             return JsonResponse({"pk": None})
@@ -533,14 +566,14 @@ def decidir(request, pk):
     r = identificar(Path(trabajo.ruta_normalizada), Path(trabajo.archivo.path) if trabajo.archivo else None)
     usuario = request.user if request.user.is_authenticated else None
     cambios = {"curriculum_por": usuario, "curriculum_cuando": timezone.now(), "curriculum_tipo": r.tipo,
-               "curriculum_reconocido": r.reconocido, "curriculum_cv": r.curriculum}
+               "curriculum_reconocido": r.reconocido, "curriculum_codigo": r.curriculum.pk if r.curriculum else ""}
     if not r.tipo:
         cambios["curriculum_estado"] = "printable"
         messages.info(request, "Este currículum ya está pagado. Ya puedes imprimirlo.")
     elif opcion == "trajo":
         if (r.reconocido or trabajo.curriculum_del_negocio) and not request.user.is_superuser:
             Trabajo.objects.filter(pk=trabajo.pk).update(curriculum_tipo=r.tipo, curriculum_reconocido=r.reconocido,
-                                                         curriculum_cv=r.curriculum)
+                                                         curriculum_codigo=r.curriculum.pk if r.curriculum else "")
             messages.error(request, "Esa opción no está disponible para este documento.")
             return redirect(url)
         cambios["curriculum_estado"] = "trajo"
@@ -551,7 +584,8 @@ def decidir(request, pk):
         if precio <= 0:
             messages.error(request, "Falta poner el precio del servicio. Pídele al dueño que lo ponga en Currículums → Precios.")
             return redirect(url)
-        cobro_ = CobroCurriculum.objects.create(curriculum=r.curriculum, documento=trabajo.nombre_original[:255], tipo=r.tipo,
+        cobro_ = CobroCurriculum.objects.create(curriculum_codigo=r.curriculum.pk if r.curriculum else "",
+                                                documento=trabajo.nombre_original[:255], tipo=r.tipo,
                                                 total=precio, usuario=usuario, telefono=r.telefono, correo=r.correo)
         HuellaDocumento.objects.create(huella=r.huella, cobro=cobro_)
         cambios.update(curriculum_estado="cobrado", curriculum_cobro=cobro_)

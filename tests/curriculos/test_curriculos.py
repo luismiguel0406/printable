@@ -3,11 +3,15 @@ from pathlib import Path
 
 import fitz
 import pytest
+
+from cartas import almacen as almacen_cartas  # noqa: F401
+from curriculos import almacen as almacen_cv  # noqa: F401
+from tests.almacenes import transcripciones, ultima_carta, unica_carta, unico_cv  # noqa: F401
 from django.urls import reverse
 
 from curriculos import datos as D
 from curriculos import pdf
-from curriculos.models import Curriculum
+
 from curriculos.plantillas import PLANTILLAS, render
 
 pytestmark = pytest.mark.django_db
@@ -70,7 +74,7 @@ def test_iniciales_sin_foto_y_clasica_sin_foto():
 # --- Task 2 -------------------------------------------------------------------
 def test_crear_editar_y_buscar(cliente_empleado):
     r = cliente_empleado.post(reverse("curriculos:nuevo"), {**POST, "plantilla": "moderna"})
-    cv = Curriculum.objects.get()
+    cv = unico_cv()
     assert r.status_code == 302 and r["Location"] == reverse("curriculos:editar", args=[cv.pk])
     assert cv.cliente == "María Fernanda Reyes" and cv.telefono == "809-555-0142" and cv.plantilla == "moderna"
     cliente_empleado.post(reverse("curriculos:editar", args=[cv.pk]), {**POST, "puesto": "Contable", "plantilla": "destacada"})
@@ -83,7 +87,7 @@ def test_crear_editar_y_buscar(cliente_empleado):
 
 def test_editor_muestra_formulario_y_botones_de_plantilla(cliente_empleado):
     cliente_empleado.post(reverse("curriculos:nuevo"), POST)
-    cv = Curriculum.objects.get()
+    cv = unico_cv()
     html = cliente_empleado.get(reverse("curriculos:editar", args=[cv.pk])).content.decode()
     assert 'name="exp-0-puesto"' in html and 'value="Cajera"' in html
     for nombre in ("Clásica", "Moderna", "Destacada"):
@@ -99,7 +103,7 @@ def test_vista_previa_post_devuelve_la_hoja(cliente_empleado):
 
 def test_plantilla_desconocida_usa_clasica(cliente_empleado):
     cliente_empleado.post(reverse("curriculos:nuevo"), {**POST, "plantilla": "rara"})
-    assert Curriculum.objects.get().plantilla == "clasica"
+    assert unico_cv().plantilla == "clasica"
 
 
 def test_foto_se_guarda_y_una_no_imagen_se_rechaza(cliente_empleado, tmp_path):
@@ -108,14 +112,14 @@ def test_foto_se_guarda_y_una_no_imagen_se_rechaza(cliente_empleado, tmp_path):
     import io
     b = io.BytesIO(); Image.new("RGB", (40, 40), "red").save(b, "JPEG")
     cliente_empleado.post(reverse("curriculos:nuevo"), {**POST, "foto": SimpleUploadedFile("f.jpg", b.getvalue(), "image/jpeg")})
-    cv = Curriculum.objects.get()
+    cv = unico_cv()
     assert cv.foto and Path(cv.foto.path).exists()
     r = cliente_empleado.post(reverse("curriculos:editar", args=[cv.pk]), {**POST, "foto": SimpleUploadedFile("x.jpg", b"no", "image/jpeg")})
     assert r.status_code == 200 and "foto" in r.content.decode().lower()
 
 
 def test_menu_tiene_curriculums(cliente_empleado):
-    assert 'href="/curriculos/"' in cliente_empleado.get(reverse("curriculos:lista")).content.decode()
+    assert 'href="/documentos/" aria-current="page"' in cliente_empleado.get(reverse("curriculos:lista")).content.decode()
 
 
 # --- Task 3 -------------------------------------------------------------------
@@ -133,7 +137,7 @@ def test_enviar_a_imprimir_crea_el_trabajo(cliente_empleado, monkeypatch):
     from trabajos.models import Trabajo
     monkeypatch.setattr(pdf, "html_a_pdf", pdf_falso())
     cliente_empleado.post(reverse("curriculos:nuevo"), POST)
-    cv = Curriculum.objects.get()
+    cv = unico_cv()
     r = cliente_empleado.post(reverse("curriculos:enviar", args=[cv.pk]), {**POST, "plantilla": "moderna"})
     t = Trabajo.objects.get()
     assert r["Location"] == f"{reverse('trabajos:imprimir')}?trabajo={t.pk}"
@@ -143,14 +147,14 @@ def test_enviar_a_imprimir_crea_el_trabajo(cliente_empleado, monkeypatch):
 def test_mas_de_una_hoja_avisa(cliente_empleado, monkeypatch):
     monkeypatch.setattr(pdf, "html_a_pdf", pdf_falso(2))
     cliente_empleado.post(reverse("curriculos:nuevo"), POST)
-    r = cliente_empleado.post(reverse("curriculos:enviar", args=[Curriculum.objects.get().pk]), POST, follow=True)
+    r = cliente_empleado.post(reverse("curriculos:enviar", args=[unico_cv().pk]), POST, follow=True)
     assert "2 hojas" in r.content.decode()
 
 
 def test_descargar_pdf(cliente_empleado, monkeypatch):
     monkeypatch.setattr(pdf, "html_a_pdf", pdf_falso())
     cliente_empleado.post(reverse("curriculos:nuevo"), POST)
-    r = cliente_empleado.post(reverse("curriculos:descargar", args=[Curriculum.objects.get().pk]), POST)
+    r = cliente_empleado.post(reverse("curriculos:descargar", args=[unico_cv().pk]), POST)
     assert r["Content-Type"] == "application/pdf" and b"".join(r.streaming_content).startswith(b"%PDF")
     assert "Curr" in r["Content-Disposition"]
 
@@ -160,7 +164,7 @@ def test_sin_navegador_avisa_y_guarda(cliente_empleado, monkeypatch):
         raise pdf.ErrorPDF("No encontré Edge ni Chrome para crear el PDF.")
     monkeypatch.setattr(pdf, "html_a_pdf", falla)
     cliente_empleado.post(reverse("curriculos:nuevo"), POST)
-    cv = Curriculum.objects.get()
+    cv = unico_cv()
     r = cliente_empleado.post(reverse("curriculos:enviar", args=[cv.pk]), {**POST, "puesto": "Nuevo"}, follow=True)
     assert "No encontré Edge ni Chrome" in r.content.decode()
     cv.refresh_from_db()
@@ -180,7 +184,7 @@ def test_pdf_real_una_hoja_carta(tmp_path, plantilla):
 
 def test_editor_rellena_logros_y_habilidades_sin_restos_de_plantilla(cliente_empleado):
     cliente_empleado.post(reverse("curriculos:nuevo"), POST)
-    cv = Curriculum.objects.get()
+    cv = unico_cv()
     html = cliente_empleado.get(reverse("curriculos:editar", args=[cv.pk])).content.decode()
     assert "{{" not in html and "{%" not in html and "logros|join" not in html
     assert ">Cuadre diario\nEntrené cajeras</textarea>" in html
@@ -202,3 +206,13 @@ def test_botones_para_agregar_mas_entradas_con_su_limite(cliente_empleado):
 def test_hasta_8_entradas_por_seccion():
     post = {**{f"exp-{i}-puesto": f"T{i}" for i in range(12)}, "nombre": "X"}
     assert len(D.limpiar(post)["experiencia"]) == 8
+
+
+def test_lista_sin_columnas_de_telefono_ni_puesto(cliente_empleado):
+    from curriculos import almacen
+    almacen.crear(cliente="Ana Pérez", telefono="809-555-0101", datos={"nombre": "Ana Pérez", "puesto": "Cajera"})
+    html = cliente_empleado.get(reverse("curriculos:lista")).content.decode()
+    tabla = html[html.index("<table"):html.index("</table>")]
+    assert "Ana Pérez" in tabla and "<th>Teléfono</th>" not in tabla and "<th>Puesto</th>" not in tabla
+    assert "809-555-0101" not in tabla and "Cajera" not in tabla
+    assert "Ana Pérez" in cliente_empleado.get(reverse("curriculos:lista"), {"q": "809-555"}).content.decode()  # se sigue buscando por teléfono

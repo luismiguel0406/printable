@@ -22,7 +22,7 @@ MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto
          "noviembre", "diciembre"]
 NOMBRES = {"impresiones": "Impresiones", "copias": "Copias", "papeleria": "Papelería", "consolas": "Consolas",
            "monedas": "Monedas de juegos",
-           "curriculos": "Currículums"}
+           "curriculos": "Currículums", "cartas": "Cartas"}
 
 
 def fecha_larga(d) -> str:

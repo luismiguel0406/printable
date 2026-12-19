@@ -23,7 +23,7 @@ def _abrir(ruta: Path):
         raise ErrorPlantilla("El archivo no es un documento de Word (.docx) válido.") from e
 
 
-def validar(ruta: Path) -> list[str]:
+def validar(ruta: Path, permitidas: set[str] = PERMITIDAS) -> list[str]:
     """Marcas desconocidas (lista vacía = todo bien). Lanza ErrorPlantilla si la plantilla no se puede leer."""
     tpl = _abrir(ruta)
     try:
@@ -32,7 +32,7 @@ def validar(ruta: Path) -> list[str]:
         raise
     except Exception as e:
         raise ErrorPlantilla(f"Hay una marca mal cerrada o escrita en la plantilla ({str(e)[:120]}).") from e
-    return sorted(set(usadas) - PERMITIDAS)
+    return sorted(set(usadas) - permitidas)
 
 
 def llenar(ruta: Path, datos: dict, foto: Path | None, destino: Path, ref: str = "") -> Path:

@@ -3,11 +3,15 @@ from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
 import pytest
+
+from cartas import almacen as almacen_cartas  # noqa: F401
+from curriculos import almacen as almacen_cv  # noqa: F401
+from tests.almacenes import transcripciones, ultima_carta, unica_carta, unico_cv  # noqa: F401
 from django.urls import reverse
 from django.utils import timezone
 
 from curriculos import pdf
-from curriculos.models import CobroCurriculum, ConfigCurriculos, Curriculum
+from curriculos.models import CobroCurriculum, ConfigCurriculos
 
 from .test_curriculos import POST, pdf_falso
 
@@ -24,7 +28,7 @@ def entorno(settings, tmp_path, monkeypatch):
 @pytest.fixture
 def cv(cliente_empleado):
     cliente_empleado.post(reverse("curriculos:nuevo"), POST)
-    return Curriculum.objects.get()
+    return unico_cv()
 
 
 def test_sin_cobrar_no_se_imprime_ni_descarga(cliente_empleado, cv):
@@ -93,7 +97,7 @@ def test_precio_mandado_se_ignora(cliente_empleado, cv):
 
 def test_cobrar_en_curriculum_nuevo(cliente_empleado):
     r = cliente_empleado.post(reverse("curriculos:nuevo"), {**POST, "accion": "cobrar"})
-    cv = Curriculum.objects.get()
+    cv = unico_cv()
     assert r["Location"] == reverse("curriculos:editar", args=[cv.pk]) and cv.cobros.count() == 1
 
 

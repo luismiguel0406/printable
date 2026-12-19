@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block titulo %}Plantillas de cartas{% endblock %}
+{% block contenido %}
+<a class="volver" href="{% url 'cartas:lista' %}">← Cartas</a>
+<h1 style="margin-top:.3rem">Mis plantillas de Word</h1>
+<p>Diseña la carta en Word con tu membrete y escribe las marcas donde va cada dato. Printable la llena con los datos de cada pedido.</p>
+{% if error %}<div class="aviso aviso-bloqueo">{{ error }}</div>{% endif %}
+
+<div class="fila" style="gap:1.5rem;align-items:flex-start;flex-wrap:wrap">
+<form method="post" enctype="multipart/form-data" class="tarjeta" style="flex:1;min-width:20rem;max-width:30rem">{% csrf_token %}
+  <h2 style="margin-top:0">Subir plantilla</h2>
+  <p><label for="p-tipo">Para</label><select id="p-tipo" name="tipo" style="width:100%">{% for clave, t in tipos.items %}<option value="{{ clave }}">{{ t.nombre }}</option>{% endfor %}</select></p>
+  <p><label for="p-nombre">Nombre</label><input id="p-nombre" name="nombre" maxlength="60" placeholder="Con mi membrete" style="width:100%" required></p>
+  <p><label for="p-archivo">Archivo de Word (.docx)</label><input type="file" id="p-archivo" name="archivo" accept=".docx" required></p>
+  <button>Subir plantilla</button>
+</form>
+
+<section class="tarjeta" style="flex:1.4;min-width:22rem">
+  <h2 style="margin-top:0">Marcas que puedes usar</h2>
+  <p><small>Textos que arma Printable:</small></p>
+  <div class="tabla-scroll"><table>
+    <tr><th>Escribe en Word</th><th>Qué pone</th></tr>
+    {% for m, que in calculadas %}<tr><td><code>{{ m }}</code></td><td>{{ que }}</td></tr>{% endfor %}
+  </table></div>
+  {% for nombre, lista in marcas %}
+  <details style="margin-top:.6rem"><summary>Datos de «{{ nombre }}»</summary>
+    <div class="tabla-scroll"><table>{% for m, que in lista %}<tr><td><code>{{ m }}</code></td><td>{{ que }}</td></tr>{% endfor %}</table></div>
+  </details>
+  {% endfor %}
+</section>
+</div>
+
+<h2 style="margin-top:1.5rem">Plantillas guardadas</h2>
+<p><small>Siempre disponible: la carta de fábrica de cada tipo (Arial 12, como la carta de trabajo de ejemplo).</small></p>
+<div class="tabla-scroll"><table>
+  <tr><th>Nombre</th><th>Para</th><th>Subida</th><th></th></tr>
+  {% for p in plantillas %}
+  <tr><td>{{ p.nombre }}</td><td>{{ p.get_tipo_display }}</td><td>{{ p.creado|date:"d/m/Y" }}</td>
+    <td><form method="post" action="{% url 'cartas:plantilla_borrar' p.pk %}" onsubmit="return confirm('¿Borrar la plantilla «{{ p.nombre|escapejs }}»? Las cartas que la usaban pasan a la de fábrica.')">{% csrf_token %}<button class="peligro" style="padding:.2rem .7rem">Borrar</button></form></td></tr>
+  {% empty %}<tr><td colspan="4">Todavía no has subido plantillas.</td></tr>
+  {% endfor %}
+</table></div>
+{% endblock %}

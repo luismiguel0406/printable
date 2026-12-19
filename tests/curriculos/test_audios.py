@@ -2,12 +2,16 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
+
+from cartas import almacen as almacen_cartas  # noqa: F401
+from curriculos import almacen as almacen_cv  # noqa: F401
+from tests.almacenes import transcripciones, ultima_carta, unica_carta, unico_cv  # noqa: F401
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from django.utils import timezone
 
 from curriculos import transcribir
-from curriculos.models import Curriculum, Transcripcion
+
 
 from .test_curriculos import POST
 
@@ -26,7 +30,7 @@ def audio(nombre="nota1.opus", datos=b"OggS\x00audio"):
 @pytest.fixture
 def cv(cliente_empleado):
     cliente_empleado.post(reverse("curriculos:nuevo"), POST)
-    return Curriculum.objects.get()
+    return unico_cv()
 
 
 def test_detectar_correo_telefono_y_fechas():
@@ -42,7 +46,7 @@ def test_subir_varios_audios_los_transcribe_en_orden(cliente_empleado, cv):
     r = cliente_empleado.post(reverse("curriculos:audios", args=[cv.pk]),
                               {"audios": [audio("nota1.opus"), audio("nota2.ogg")]}, HTTP_HX_REQUEST="true")
     assert r.status_code == 200
-    ts = list(Transcripcion.objects.order_by("orden"))
+    ts = transcripciones(cv)
     assert [t.nombre for t in ts] == ["nota1.opus", "nota2.ogg"] and all(t.estado == "listo" for t in ts)
     html = r.content.decode()
     assert "nota1.opus" in html and "Texto de prueba de nota2.ogg" in html
@@ -51,13 +55,13 @@ def test_subir_varios_audios_los_transcribe_en_orden(cliente_empleado, cv):
 def test_extension_no_permitida(cliente_empleado, cv):
     r = cliente_empleado.post(reverse("curriculos:audios", args=[cv.pk]), {"audios": [audio("virus.exe")]}, HTTP_HX_REQUEST="true")
     assert "virus.exe" in r.content.decode() and "no es un audio" in r.content.decode()
-    assert not Transcripcion.objects.exists()
+    assert not transcripciones(cv)
 
 
 def test_texto_pegado_de_whatsapp(cliente_empleado, cv):
     r = cliente_empleado.post(reverse("curriculos:audios", args=[cv.pk]),
                               {"texto": "Hola, soy <b>Ana</b>, mi correo ana@x.com"}, HTTP_HX_REQUEST="true")
-    t = Transcripcion.objects.get()
+    [t] = transcripciones(cv)
     assert t.tipo == "texto" and t.estado == "listo" and t.nombre == "Texto pegado"
     html = r.content.decode()
     assert "&lt;b&gt;Ana&lt;/b&gt;" in html and 'data-valor="ana@x.com"' in html and 'data-campo="correo"' in html
@@ -65,9 +69,10 @@ def test_texto_pegado_de_whatsapp(cliente_empleado, cv):
 
 def test_audio_en_curriculum_nuevo_lo_crea_y_redirige(cliente_empleado):
     r = cliente_empleado.post(reverse("curriculos:audios_nuevo"), {**POST, "audios": [audio()]}, HTTP_HX_REQUEST="true")
-    cv = Curriculum.objects.get()
+    cv = unico_cv()
     assert r["HX-Redirect"] == reverse("curriculos:editar", args=[cv.pk])
-    assert cv.cliente == "María Fernanda Reyes" and cv.transcripciones.count() == 1
+    assert cv.cliente == "María Fernanda Reyes" and len(transcripciones(cv)) == 1
+    assert (cv.carpeta / "audios").is_dir() and len(list((cv.carpeta / "audios").iterdir())) == 1
 
 
 def test_error_del_reconocedor_queda_marcado(cliente_empleado, cv, monkeypatch):
@@ -75,7 +80,7 @@ def test_error_del_reconocedor_queda_marcado(cliente_empleado, cv, monkeypatch):
         raise transcribir.ErrorTranscripcion("El audio está dañado.")
     monkeypatch.setattr(transcribir, "transcriptor", lambda: falla)
     r = cliente_empleado.post(reverse("curriculos:audios", args=[cv.pk]), {"audios": [audio()]}, HTTP_HX_REQUEST="true")
-    t = Transcripcion.objects.get()
+    [t] = transcripciones(cv)
     assert t.estado == "error" and "dañado" in t.error and "dañado" in r.content.decode()
 
 
@@ -89,30 +94,33 @@ def test_sin_modelo_avisa_que_reinstale(settings, tmp_path):
 
 def test_panel_se_refresca_mientras_hay_pendientes(cliente_empleado, cv, monkeypatch):
     monkeypatch.setattr(transcribir, "encolar", lambda: None)  # sigue «en cola» mientras se mira
-    Transcripcion.objects.create(curriculum=cv, nombre="a.opus", orden=0, estado="pendiente")
-    Transcripcion.objects.create(curriculum=cv, nombre="b.opus", orden=1, estado="listo", texto="hola")
+    from curriculos.almacen import Transcripcion
+    almacen_cv.cambiar_transcripciones(cv.pk, lambda lista: lista.extend([
+        Transcripcion(pk=1, nombre="a.opus", orden=0, estado="pendiente"),
+        Transcripcion(pk=2, nombre="b.opus", orden=1, estado="listo", texto="hola")]))
     html = cliente_empleado.get(reverse("curriculos:audios", args=[cv.pk])).content.decode()
     assert 'hx-trigger="every 2s"' in html and "Transcribiendo 2 de 2" in html
-    Transcripcion.objects.update(estado="listo")
+    almacen_cv.actualizar_transcripcion(cv.pk, 1, estado="listo")
     assert "every 2s" not in cliente_empleado.get(reverse("curriculos:audios", args=[cv.pk])).content.decode()
 
 
 def test_quitar_transcripcion(cliente_empleado, cv):
     cliente_empleado.post(reverse("curriculos:audios", args=[cv.pk]), {"audios": [audio()]}, HTTP_HX_REQUEST="true")
-    t = Transcripcion.objects.get()
-    ruta = Path(t.archivo.path)
+    [t] = transcripciones(cv)
+    ruta = t.ruta(cv.pk)
+    assert ruta.exists() and ruta.parent.parent == cv.carpeta
     cliente_empleado.post(reverse("curriculos:audio_quitar", args=[cv.pk, t.pk]), HTTP_HX_REQUEST="true")
-    assert not Transcripcion.objects.exists() and not ruta.exists()
+    assert not transcripciones(cv) and not ruta.exists()
 
 
 def test_retencion_borra_audios_viejos_pero_guarda_el_texto(cliente_empleado, cv):
     from config.retencion import limpiar
     cliente_empleado.post(reverse("curriculos:audios", args=[cv.pk]), {"audios": [audio()]}, HTTP_HX_REQUEST="true")
-    t = Transcripcion.objects.get()
-    ruta = Path(t.archivo.path)
-    Transcripcion.objects.update(creado=timezone.now() - timedelta(days=3))
+    [t] = transcripciones(cv)
+    ruta = t.ruta(cv.pk)
+    almacen_cv.actualizar_transcripcion(cv.pk, t.pk, creado=(timezone.now() - timedelta(days=3)).isoformat())
     limpiar()
-    t.refresh_from_db()
+    [t] = transcripciones(cv)
     assert not ruta.exists() and not t.archivo and t.texto.startswith("Texto de prueba")
 
 

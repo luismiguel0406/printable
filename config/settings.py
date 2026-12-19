@@ -64,6 +64,8 @@ INSTALLED_APPS = [
     "monedas",
     "paypal",
     "curriculos",
+    "cartas",
+    "documentos",
     "consolas",
     "auditoria",
     "escaner",
@@ -161,6 +163,9 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "media/"
 MEDIA_ROOT = DATOS_DIR / "media"
+# Currículums y cartas: una carpeta de la PC que el dueño puede abrir (Documentos públicos\Printable en Windows).
+CARPETA_DOCUMENTOS = (Path(os.environ.get("PUBLIC", r"C:\Users\Public")) / "Documents" / "Printable"
+                      if os.name == "nt" else DATOS_DIR / "documentos")
 
 DATA_UPLOAD_MAX_MEMORY_SIZE = 50 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024

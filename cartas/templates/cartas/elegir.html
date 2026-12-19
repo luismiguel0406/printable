@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block titulo %}Nueva carta{% endblock %}
+{% block estilos %}
+<style>
+  .tipos-carta { display:grid; grid-template-columns:repeat(auto-fill, minmax(15rem, 1fr)); gap:.8rem; max-width:52rem; }
+  .tipos-carta a { display:block; padding:1rem 1.1rem; border:1px solid var(--borde); border-radius:var(--radio-control);
+                   background:var(--superficie); color:inherit; text-decoration:none; }
+  .tipos-carta a:hover, .tipos-carta a:focus-visible { border-color:var(--cian); }
+  .tipos-carta b { display:block; font-size:1.05rem; margin-bottom:.2rem; }
+  .tipos-carta small { color:var(--texto-suave); }
+</style>
+{% endblock %}
+{% block contenido %}
+<a class="volver" href="{% url 'cartas:lista' %}">← Cartas</a>
+<h1 style="margin-top:.3rem">¿Qué carta vas a hacer?</h1>
+<div class="tipos-carta">
+  {% for clave, t in tipos.items %}<a href="?tipo={{ clave }}"><b>{{ t.nombre }}</b><small>{{ t.descripcion }}</small></a>{% endfor %}
+</div>
+{% endblock %}

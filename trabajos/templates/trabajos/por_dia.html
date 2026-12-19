@@ -31,21 +31,21 @@
   </select>
 </form>
 <table>
-  <tr><th>Día</th><th class="numero">Impresiones</th><th class="numero">Copias</th><th class="numero">Papelería</th><th class="numero">Consolas</th><th class="numero">Monedas</th><th class="numero">Currículums</th><th class="numero">Total</th></tr>
+  <tr><th>Día</th><th class="numero">Impresiones</th><th class="numero">Copias</th><th class="numero">Papelería</th><th class="numero">Consolas</th><th class="numero">Monedas</th><th class="numero">Currículums</th><th class="numero">Cartas</th><th class="numero">Total</th></tr>
   {% for dia, r in dias %}
   <tr>
     <td>{{ dia|date:"l"|capfirst }} {{ dia|date:"d/m/Y" }}</td>
     <td class="numero">{{ r.impresiones|floatformat:2 }}</td><td class="numero">{{ r.copias|floatformat:2 }}</td>
-    <td class="numero">{{ r.papeleria|floatformat:2 }}</td><td class="numero">{{ r.consolas|floatformat:2 }}</td><td class="numero">{{ r.monedas|floatformat:2 }}</td><td class="numero">{{ r.curriculos|floatformat:2 }}</td>
+    <td class="numero">{{ r.papeleria|floatformat:2 }}</td><td class="numero">{{ r.consolas|floatformat:2 }}</td><td class="numero">{{ r.monedas|floatformat:2 }}</td><td class="numero">{{ r.curriculos|floatformat:2 }}</td><td class="numero">{{ r.cartas|floatformat:2 }}</td>
     <td class="numero"><b>RD$ {{ r.total|floatformat:2 }}</b></td>
   </tr>
-  {% empty %}<tr><td colspan="8">No hubo ventas en este periodo.</td></tr>
+  {% empty %}<tr><td colspan="9">No hubo ventas en este periodo.</td></tr>
   {% endfor %}
   {% if dias %}
   <tr class="fila-total">
     <th>Total{% if titulo %} de {{ titulo|date:"F"|lower }}{% endif %}</th>
     <th class="numero">{{ suma.impresiones|floatformat:2 }}</th><th class="numero">{{ suma.copias|floatformat:2 }}</th>
-    <th class="numero">{{ suma.papeleria|floatformat:2 }}</th><th class="numero">{{ suma.consolas|floatformat:2 }}</th><th class="numero">{{ suma.monedas|floatformat:2 }}</th><th class="numero">{{ suma.curriculos|floatformat:2 }}</th>
+    <th class="numero">{{ suma.papeleria|floatformat:2 }}</th><th class="numero">{{ suma.consolas|floatformat:2 }}</th><th class="numero">{{ suma.monedas|floatformat:2 }}</th><th class="numero">{{ suma.curriculos|floatformat:2 }}</th><th class="numero">{{ suma.cartas|floatformat:2 }}</th>
     <th class="numero">RD$ {{ suma.total|floatformat:2 }}</th>
   </tr>
   {% endif %}

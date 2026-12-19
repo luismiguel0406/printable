@@ -254,8 +254,16 @@ def _ejecutar(comando: list[str], obligatorio: bool = True) -> int:
     return r.returncode
 
 
+def carpeta_documentos() -> Path:
+    """Currículums y cartas (la carpeta por defecto de Printable: Documentos públicos\\Printable)."""
+    return Path(os.environ.get("PUBLIC", r"C:\Users\Public")) / "Documents" / "Printable"
+
+
 def permisos() -> None:
     _ejecutar(comando_permisos(carpeta_datos()))
+    documentos = carpeta_documentos()
+    documentos.mkdir(parents=True, exist_ok=True)
+    _ejecutar(comando_permisos(documentos))
 
 
 def registro() -> None:

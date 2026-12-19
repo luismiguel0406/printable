@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block titulo %}Importar documentos viejos{% endblock %}
+{% block contenido %}
+<a class="volver" href="{% url 'documentos' %}">← Documentos</a>
+<h1 style="margin-top:.3rem">Importar documentos viejos</h1>
+<div class="fila" style="gap:1.5rem;align-items:flex-start;flex-wrap:wrap">
+<form method="post" class="tarjeta" style="flex:1;min-width:20rem;max-width:34rem">{% csrf_token %}
+  <p>Printable recorre la carpeta (y sus subcarpetas), separa los currículums y las cartas, y copia cada uno a la carpeta de documentos con la marca de Printable. <b>Tu carpeta no se toca.</b></p>
+  <p><label for="i-ruta">Carpeta con los documentos de antes</label><input id="i-ruta" name="ruta" value="{{ estado.origen|default:'' }}" placeholder="C:\Users\Luis\Documents\Currículums" style="width:100%" spellcheck="false" required></p>
+  <button {% if en_curso %}disabled{% endif %}>Importar</button>
+  <p><small>Lee Word (.docx y .doc) y PDF. Los .doc viejos necesitan Word o LibreOffice en esta PC. Si la importas otra vez, solo se agregan los archivos nuevos.</small></p>
+  <p><small>Después, cuando vuelva un cliente de esos: si reimprime su documento sin cambios solo se cobran las hojas; si hay que cambiarle algo, el currículum se cobra como «Actualizar» y la carta como carta nueva.</small></p>
+</form>
+<div style="flex:1;min-width:20rem">{% include "documentos/_importar_estado.html" %}</div>
+</div>
+{% endblock %}

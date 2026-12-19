@@ -3,13 +3,17 @@ import io
 
 import fitz
 import pytest
+
+from cartas import almacen as almacen_cartas  # noqa: F401
+from curriculos import almacen as almacen_cv  # noqa: F401
+from tests.almacenes import transcripciones, ultima_carta, unica_carta, unico_cv  # noqa: F401
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from docx import Document
 
 from curriculos import word
 from curriculos.datos import limpiar
-from curriculos.models import Curriculum, PlantillaWord
+from curriculos.models import PlantillaWord
 
 from .test_curriculos import POST
 
@@ -91,7 +95,7 @@ def test_editor_ofrece_las_plantillas_word(client):
     subir(client)
     p = PlantillaWord.objects.get()
     client.post(reverse("curriculos:nuevo"), {**POST, "plantilla": f"word-{p.pk}"})
-    cv = Curriculum.objects.get()
+    cv = unico_cv()
     assert cv.plantilla == f"word-{p.pk}"
     html = client.get(reverse("curriculos:editar", args=[cv.pk])).content.decode()
     assert "7 · Azul" in html
@@ -121,7 +125,7 @@ def test_enviar_con_plantilla_word_crea_el_trabajo(client):
     subir(client)
     p = PlantillaWord.objects.get()
     client.post(reverse("curriculos:nuevo"), {**POST, "plantilla": f"word-{p.pk}"})
-    cv = Curriculum.objects.get()
+    cv = unico_cv()
     r = client.post(reverse("curriculos:enviar", args=[cv.pk]), {**POST, "plantilla": f"word-{p.pk}"})
     t = Trabajo.objects.get()
     assert r["Location"].endswith(f"?trabajo={t.pk}")
@@ -140,7 +144,7 @@ def test_descargar_word_lleno(client):
     subir(client)
     p = PlantillaWord.objects.get()
     client.post(reverse("curriculos:nuevo"), {**POST, "plantilla": f"word-{p.pk}"})
-    cv = Curriculum.objects.get()
+    cv = unico_cv()
     r = client.post(reverse("curriculos:descargar_word", args=[cv.pk]), {**POST, "plantilla": f"word-{p.pk}"})
     assert r["Content-Type"] == DOCX
     d = Document(io.BytesIO(b"".join(r.streaming_content)))
@@ -152,7 +156,7 @@ def test_borrar_plantilla_y_cvs_que_la_usaban_vuelven_a_clasica(client):
     p = PlantillaWord.objects.get()
     client.post(reverse("curriculos:nuevo"), {**POST, "plantilla": f"word-{p.pk}"})
     client.post(reverse("curriculos:plantilla_borrar", args=[p.pk]))
-    assert not PlantillaWord.objects.exists() and Curriculum.objects.get().plantilla == "clasica"
+    assert not PlantillaWord.objects.exists() and unico_cv().plantilla == "clasica"
 
 
 def _docx_con_imagen(tmp_path, descr):

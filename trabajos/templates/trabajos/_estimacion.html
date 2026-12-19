@@ -38,6 +38,15 @@
       {% if user.is_superuser or not trabajo.curriculum_reconocido and not trabajo.curriculum_del_negocio %}<button name="opcion" value="trajo" class="secundario">Lo trajo hecho (solo imprimir)</button>{% endif %}
     </div>
   </form>
+  {% elif trabajo.carta_estado == "pendiente" %}
+  <form method="post" action="{% url 'cartas:decidir' trabajo.pk %}" class="aviso-cv">{% csrf_token %}
+    <b>Antes de imprimir</b>
+    <p>Servicio de carta: <b>RD$ {{ precio_carta|floatformat:2 }}</b></p>
+    <div class="aviso-cv-botones">
+      <button name="opcion" value="cobrar">Cobrar carta</button>
+      {% if user.is_superuser %}<button name="opcion" value="solo_imprimir" class="secundario">Solo imprimir (sin cobrar)</button>{% endif %}
+    </div>
+  </form>
   {% else %}
   <form method="post" action="{% url 'trabajos:confirmar' trabajo.pk %}"
         onsubmit="this.querySelectorAll('button').forEach(b => b.disabled = true)">{% csrf_token %}

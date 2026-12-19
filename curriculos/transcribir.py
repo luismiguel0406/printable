@@ -71,22 +71,24 @@ def transcriptor():
 
 # --- cola ---------------------------------------------------------------------
 def procesar_pendientes() -> int:
-    from .models import Transcripcion
+    from . import almacen
 
     hechos = 0
     with _candado:
-        while (t := Transcripcion.objects.filter(estado__in=["pendiente", "procesando"], tipo="audio").order_by("creado", "orden").first()):
-            Transcripcion.objects.filter(pk=t.pk).update(estado="procesando")
+        while (pendientes := almacen.audios_pendientes()):
+            codigo, t = pendientes[0]
+            almacen.actualizar_transcripcion(codigo, t.pk, estado="procesando")
             try:
-                if not t.archivo:
+                ruta = t.ruta(codigo)
+                if not ruta or not ruta.exists():
                     raise ErrorTranscripcion("El audio ya no está en la PC.")
-                texto = transcriptor()(Path(t.archivo.path))
-                Transcripcion.objects.filter(pk=t.pk).update(estado="listo", texto=texto or "(no se escuchó nada)", error="")
+                texto = transcriptor()(ruta)
+                almacen.actualizar_transcripcion(codigo, t.pk, estado="listo", texto=texto or "(no se escuchó nada)", error="")
             except ErrorTranscripcion as e:
-                Transcripcion.objects.filter(pk=t.pk).update(estado="error", error=str(e)[:300])
+                almacen.actualizar_transcripcion(codigo, t.pk, estado="error", error=str(e)[:300])
             except Exception as e:
-                log.exception("Error transcribiendo %s", t.pk)
-                Transcripcion.objects.filter(pk=t.pk).update(estado="error", error=f"Error inesperado ({type(e).__name__}).")
+                log.exception("Error transcribiendo %s/%s", codigo, t.pk)
+                almacen.actualizar_transcripcion(codigo, t.pk, estado="error", error=f"Error inesperado ({type(e).__name__}).")
             hechos += 1
     return hechos
 

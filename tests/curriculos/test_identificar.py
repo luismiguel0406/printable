@@ -3,11 +3,15 @@ from datetime import timedelta
 from decimal import Decimal
 
 import pytest
+
+from cartas import almacen as almacen_cartas  # noqa: F401
+from curriculos import almacen as almacen_cv  # noqa: F401
+from tests.almacenes import transcripciones, ultima_carta, unica_carta, unico_cv  # noqa: F401
 from django.urls import reverse
 from django.utils import timezone
 
 from curriculos import sello
-from curriculos.models import CobroCurriculum, ConfigCurriculos, Curriculum
+from curriculos.models import CobroCurriculum, ConfigCurriculos
 from trabajos.models import Trabajo
 
 from .test_control import TEXTO_CV, crear, pdf
@@ -94,8 +98,8 @@ def test_un_cobro_anulado_no_cuenta(tmp_path, cliente_empleado):
 
 
 def _cv_de_ana(dias=10):
-    cv = Curriculum.objects.create(cliente="Ana", datos={"nombre": "Ana Pérez", "telefono": "809-555-0101", "correo": ""})
-    c = CobroCurriculum.objects.create(curriculum=cv, tipo="hacer", total=300)
+    cv = almacen_cv.crear(cliente="Ana", datos={"nombre": "Ana Pérez", "telefono": "809-555-0101", "correo": ""})
+    c = CobroCurriculum.objects.create(curriculum_codigo=cv.pk, tipo="hacer", total=300)
     CobroCurriculum.objects.filter(pk=c.pk).update(fecha=timezone.now() - timedelta(days=dias))
     return cv
 
@@ -106,9 +110,9 @@ def test_referencia_y_datos_de_la_misma_persona(tmp_path, cliente_empleado):
     sello.sellar(ruta, cv.pk)
     from trabajos.servicios import crear_trabajo_desde
     t = crear_trabajo_desde(ruta, "editado.pdf", "subido")
-    assert (t.curriculum_estado, t.curriculum_tipo, t.curriculum_cv) == ("pendiente", "actualizar", cv)
+    assert (t.curriculum_estado, t.curriculum_tipo, t.curriculum_codigo) == ("pendiente", "actualizar", cv.pk)
     cobrar(cliente_empleado, t)
-    assert CobroCurriculum.objects.order_by("-pk").first().curriculum == cv
+    assert CobroCurriculum.objects.order_by("-pk").first().curriculum_codigo == cv.pk
 
 
 def test_referencia_con_datos_de_otra_persona_es_hacer(tmp_path, cliente_empleado, perfil):
@@ -129,7 +133,7 @@ def test_por_el_nombre_de_un_curriculum_de_printable(tmp_path):
 
 
 def test_curriculum_de_printable_nunca_cobrado_es_hacer_y_reconocido(tmp_path):
-    Curriculum.objects.create(cliente="Ana", datos={"nombre": "Ana Pérez", "telefono": "809-555-0101"})
+    almacen_cv.crear(cliente="Ana", datos={"nombre": "Ana Pérez", "telefono": "809-555-0101"})
     t = crear(tmp_path, TEXTO_CV)
     assert (t.curriculum_tipo, t.curriculum_reconocido) == ("hacer", True)
 
@@ -157,7 +161,7 @@ def test_pdf_de_printable_de_otro_dia_sin_cambios_no_cobra(tmp_path, cliente_emp
     from .test_curriculos import POST
     monkeypatch.setattr(cvpdf, "html_a_pdf", lambda html, destino: (pdf(destino.parent, TEXTO_CV, destino.name), 1)[1])
     cliente_empleado.post(reverse("curriculos:nuevo"), {**POST, "accion": "cobrar"})
-    cv = Curriculum.objects.get()
+    cv = unico_cv()
     cliente_empleado.post(reverse("curriculos:enviar", args=[cv.pk]), POST)
     atrasar(30)
     from trabajos.servicios import crear_trabajo_desde
@@ -170,12 +174,12 @@ def test_el_word_descargado_lleva_la_referencia(tmp_path):
     from curriculos import word
     from curriculos.views import ruta_word
     destino = word.llenar(ruta_word("word-sencilla"), {**__import__("curriculos.datos", fromlist=["vacio"]).vacio(), "nombre": "Ana Pérez"}, None, tmp_path / "a.docx", ref=sello.ficha(7))
-    assert sello.leer_archivo(destino) == 7
+    assert sello.leer_archivo(destino) == "7"
     assert sello.leer_archivo(pdf(tmp_path, TEXTO_CV)) is None
 
 
 def test_el_empleado_no_ve_el_tipo_en_curriculums(client, cliente_empleado):
-    cv = Curriculum.objects.create(cliente="Ana", datos={"nombre": "Ana Pérez"})
+    cv = almacen_cv.crear(cliente="Ana", datos={"nombre": "Ana Pérez"})
     for url in (reverse("curriculos:lista"), reverse("curriculos:editar", args=[cv.pk])):
         html = cliente_empleado.get(url).content.decode()
         assert "Hacer currículum" not in html and "Servicio de currículum" in html
@@ -193,4 +197,4 @@ def test_word_de_printable_editado_otro_dia_es_actualizar(tmp_path, cliente_empl
     destino = tmp_path / "trabajos" / "ana.docx"
     word.llenar(ruta_word("word-sencilla"), datos, None, destino, ref=sello.ficha(cv.pk))
     t = crear_trabajo_desde(destino, "ana.docx", "subido")
-    assert (t.curriculum_estado, t.curriculum_tipo, t.curriculum_cv) == ("pendiente", "actualizar", cv)
+    assert (t.curriculum_estado, t.curriculum_tipo, t.curriculum_codigo) == ("pendiente", "actualizar", cv.pk)
