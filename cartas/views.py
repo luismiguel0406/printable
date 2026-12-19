@@ -58,11 +58,12 @@ def documentos(request):
     from documentos.carpeta import raiz
 
     cvs, cartas = almacen_cv.todos(), almacen.todas()
+    estados_cv, estados_cartas = cobro_cv.estados(cvs), C.estados(cartas)
     return render(request, "cartas/documentos.html", {
         "cvs_total": len(cvs), "cartas_total": len(cartas), "carpeta": raiz(),
         # los importados de antes de Printable no deben nada hasta que se cambien
-        "cvs_falta": sum(1 for cv in cvs if not cv.importado and not cobro_cv.estado(cv).al_dia),
-        "cartas_falta": sum(1 for c in cartas if not c.importado and not C.estado(c).al_dia),
+        "cvs_falta": sum(1 for cv in cvs if not cv.importado and not estados_cv[cv.pk].al_dia),
+        "cartas_falta": sum(1 for c in cartas if not c.importado and not estados_cartas[c.pk].al_dia),
     })
 
 
@@ -73,8 +74,9 @@ def lista(request):
     if q:
         cartas = [c for c in cartas if q.lower() in c.persona.lower() or q.lower() in c.empresa.lower()]
     cartas = cartas[:200]
+    lote = C.estados(cartas)
     for c in cartas:
-        c.estado_cobro = C.estado(c)
+        c.estado_cobro = lote[c.pk]
     return render(request, "cartas/lista.html", {"cartas": cartas, "q": q})
 
 

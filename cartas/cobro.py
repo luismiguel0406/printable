@@ -23,10 +23,20 @@ class Estado:
     ultimo: CobroCarta | None
 
 
-def estado(c: Carta) -> Estado:
-    ultimo = c.cobros.filter(anulada=False).order_by("-fecha", "-pk").first() if c.pk else None
+def estado(c: Carta, ultimo=..., precio=None) -> Estado:
+    if ultimo is ...:
+        ultimo = c.cobros.filter(anulada=False).order_by("-fecha", "-pk").first() if c.pk else None
     al_dia = bool(ultimo) and (timezone.localdate(ultimo.fecha) == timezone.localdate() or ultimo.huella == huella(c))
-    return Estado(al_dia, ConfigCartas.cargar().precio, ultimo)
+    return Estado(al_dia, ConfigCartas.cargar().precio if precio is None else precio, ultimo)
+
+
+def estados(cartas: list[Carta]) -> dict[str, Estado]:
+    """El estado de muchas cartas con una sola consulta (para las listas)."""
+    precio = ConfigCartas.cargar().precio
+    ultimos = {}
+    for cobro_ in CobroCarta.objects.filter(anulada=False, carta_codigo__in=[c.pk for c in cartas]).order_by("-fecha", "-pk"):
+        ultimos.setdefault(cobro_.carta_codigo, cobro_)
+    return {c.pk: estado(c, ultimos.get(c.pk), precio) for c in cartas}
 
 
 class SinPrecio(Exception):

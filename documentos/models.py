@@ -9,3 +9,9 @@ class ConfigDocumentos(models.Model):
     @classmethod
     def cargar(cls) -> "ConfigDocumentos":
         return cls.objects.get_or_create(pk=1)[0]
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        from .carpeta import olvidar_raiz
+
+        olvidar_raiz()

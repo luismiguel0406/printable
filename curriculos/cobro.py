@@ -28,13 +28,23 @@ class Estado:
         return "Hacer currículum" if self.tipo == "hacer" else "Actualizar currículum"
 
 
-def estado(cv: Curriculum) -> Estado:
-    ultimo = cv.cobros.filter(anulada=False).order_by("-fecha", "-pk").first() if cv.pk else None
-    cfg = ConfigCurriculos.cargar()
+def estado(cv: Curriculum, ultimo=..., cfg=None) -> Estado:
+    if ultimo is ...:
+        ultimo = cv.cobros.filter(anulada=False).order_by("-fecha", "-pk").first() if cv.pk else None
+    cfg = cfg or ConfigCurriculos.cargar()
     tipo = "actualizar" if ultimo or cv.importado else "hacer"
     precio = cfg.precio_actualizar if tipo == "actualizar" else cfg.precio_hacer
     al_dia = bool(ultimo) and (timezone.localdate(ultimo.fecha) == timezone.localdate() or ultimo.huella == huella(cv))
     return Estado(al_dia, tipo, precio, ultimo)
+
+
+def estados(cvs: list[Curriculum]) -> dict[str, Estado]:
+    """El estado de muchos currículums con una sola consulta (para las listas)."""
+    cfg = ConfigCurriculos.cargar()
+    ultimos = {}
+    for c in CobroCurriculum.objects.filter(anulada=False, curriculum_codigo__in=[cv.pk for cv in cvs]).order_by("-fecha", "-pk"):
+        ultimos.setdefault(c.curriculum_codigo, c)
+    return {cv.pk: estado(cv, ultimos.get(cv.pk), cfg) for cv in cvs}
 
 
 class SinPrecio(Exception):

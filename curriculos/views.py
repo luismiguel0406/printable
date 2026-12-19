@@ -40,8 +40,10 @@ def lista(request):
     if q:
         cvs = [cv for cv in cvs if q.lower() in cv.cliente.lower() or q in cv.telefono]
     cvs = cvs[:200]
+    lote, nombres = C.estados(cvs), opciones_plantilla()
     for cv in cvs:
-        cv.estado_cobro = C.estado(cv)
+        cv.estado_cobro = lote[cv.pk]
+        cv.nombre_plantilla = nombres.get(cv.plantilla, cv.plantilla)
     return render(request, "curriculos/lista.html", {"cvs": cvs, "q": q})
 
 
