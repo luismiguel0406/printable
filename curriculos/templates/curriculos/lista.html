@@ -13,13 +13,13 @@
   <button class="secundario">Buscar</button>
 </form>
 <div class="tabla-scroll"><table>
-  <tr><th>Cliente</th><th>Teléfono</th><th>Puesto</th><th>Plantilla</th><th>Servicio</th><th>Actualizado</th></tr>
+  <tr><th>Cliente</th><th>Plantilla</th><th>Servicio</th><th>Actualizado</th></tr>
   {% for cv in cvs %}
-  <tr><td><a href="{% url 'curriculos:editar' cv.pk %}">{{ cv.cliente }}</a>{% if cv.importado %} <small class="etiqueta-importado" style="padding:.05rem .4rem;border:1px solid var(--borde);border-radius:999px;color:var(--texto-suave);font-size:.72rem">Importado</small>{% endif %}</td><td>{{ cv.telefono|default:"—" }}</td>
-    <td>{{ cv.datos.puesto|default:"—" }}</td><td>{{ cv.get_plantilla_display|default:cv.plantilla }}</td>
+  <tr><td><a href="{% url 'curriculos:editar' cv.pk %}">{{ cv.cliente }}</a>{% if cv.importado %} <small class="etiqueta-importado" style="padding:.05rem .4rem;border:1px solid var(--borde);border-radius:999px;color:var(--texto-suave);font-size:.72rem">Importado</small>{% endif %}</td>
+    <td>{{ cv.get_plantilla_display|default:cv.plantilla }}</td>
     <td>{% if cv.estado_cobro.al_dia %}✓ Cobrado{% else %}<b>Falta cobrar</b> <small>({% if user.is_superuser %}{{ cv.estado_cobro.nombre }}{% else %}Servicio de currículum{% endif %})</small>{% endif %}</td><td>{{ cv.actualizado|date:"d/m/Y g:i A" }}</td></tr>
   {% empty %}
-  <tr><td colspan="6">{% if q %}Ningún currículum coincide con «{{ q }}».{% else %}Todavía no hay currículums. Pulsa «Nuevo currículum» para hacer el primero.{% endif %}</td></tr>
+  <tr><td colspan="4">{% if q %}Ningún currículum coincide con «{{ q }}».{% else %}Todavía no hay currículums. Pulsa «Nuevo currículum» para hacer el primero.{% endif %}</td></tr>
   {% endfor %}
 </table></div>
 {% endblock %}

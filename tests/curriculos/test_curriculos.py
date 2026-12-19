@@ -206,3 +206,13 @@ def test_botones_para_agregar_mas_entradas_con_su_limite(cliente_empleado):
 def test_hasta_8_entradas_por_seccion():
     post = {**{f"exp-{i}-puesto": f"T{i}" for i in range(12)}, "nombre": "X"}
     assert len(D.limpiar(post)["experiencia"]) == 8
+
+
+def test_lista_sin_columnas_de_telefono_ni_puesto(cliente_empleado):
+    from curriculos import almacen
+    almacen.crear(cliente="Ana Pérez", telefono="809-555-0101", datos={"nombre": "Ana Pérez", "puesto": "Cajera"})
+    html = cliente_empleado.get(reverse("curriculos:lista")).content.decode()
+    tabla = html[html.index("<table"):html.index("</table>")]
+    assert "Ana Pérez" in tabla and "<th>Teléfono</th>" not in tabla and "<th>Puesto</th>" not in tabla
+    assert "809-555-0101" not in tabla and "Cajera" not in tabla
+    assert "Ana Pérez" in cliente_empleado.get(reverse("curriculos:lista"), {"q": "809-555"}).content.decode()  # se sigue buscando por teléfono
