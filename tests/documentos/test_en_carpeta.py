@@ -30,7 +30,9 @@ def test_curriculum_en_su_carpeta_con_foto(cliente_empleado):
     guardado = json.loads((cv.carpeta / "datos.json").read_text("utf-8"))
     assert guardado["datos"]["nombre"] == "María Fernanda Reyes" and guardado["usuario"] == "caja"
     assert (cv.carpeta / "foto.jpg").exists()
-    assert cliente_empleado.get(cv.foto.url)["Content-Type"].startswith("image/")
+    r = cliente_empleado.get(cv.foto.url)
+    assert r["Content-Type"].startswith("image/")
+    r.close()  # el servidor lo cierra al terminar de enviarla; en Windows una foto abierta impide renombrar la carpeta
     cliente_empleado.post(reverse("curriculos:editar", args=[cv.pk]), {**POST_CV, "nombre": "María Fernanda Reyes Gil"})
     cv.refresh_from_db()
     assert cv.carpeta.name == f"María Fernanda Reyes Gil ({cv.pk})" and (cv.carpeta / "foto.jpg").exists()
