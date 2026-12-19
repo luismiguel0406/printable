@@ -15,7 +15,7 @@
 <div class="tabla-scroll"><table>
   <tr><th>Persona</th><th>Carta</th><th>Empresa</th><th>Cobro</th><th>Actualizada</th></tr>
   {% for c in cartas %}
-  <tr><td><a href="{% url 'cartas:editar' c.pk %}">{{ c.persona|default:"Sin nombre" }}</a></td><td>{{ c.get_tipo_display }}</td>
+  <tr><td><a href="{% url 'cartas:editar' c.pk %}">{{ c.persona|default:"Sin nombre" }}</a>{% if c.importado %} <small class="etiqueta-importado" style="padding:.05rem .4rem;border:1px solid var(--borde);border-radius:999px;color:var(--texto-suave);font-size:.72rem">Importado</small>{% endif %}</td><td>{{ c.get_tipo_display }}</td>
     <td>{{ c.empresa|default:"—" }}</td>
     <td>{% if c.estado_cobro.al_dia %}✓ Cobrada{% else %}<b>Falta cobrar</b>{% endif %}</td><td>{{ c.actualizado|date:"d/m/Y g:i A" }}</td></tr>
   {% empty %}

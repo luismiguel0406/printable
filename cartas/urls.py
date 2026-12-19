@@ -15,6 +15,7 @@ urlpatterns = [
     path("<cod:pk>/cobrar/", views.cobrar, name="cobrar"),
     path("<cod:pk>/enviar/", views.enviar, name="enviar"),
     path("<cod:pk>/word/", views.descargar_word, name="word"),
+    path("<cod:pk>/original/", views.original, name="original"),
     path("cobros/<int:pk>/anular/", views.anular, name="anular"),
     path("precio/", views.precio, name="precio"),
     path("trabajo/<int:pk>/decidir/", views.decidir, name="decidir"),

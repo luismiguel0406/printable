@@ -26,5 +26,6 @@ urlpatterns = [
     path("plantillas/<int:pk>/borrar/", views.plantilla_borrar, name="plantilla_borrar"),
     path("<cod:pk>/audios/", views.audios, name="audios"),
     path("<cod:pk>/foto/", views.foto, name="foto"),
+    path("<cod:pk>/original/", views.original, name="original"),
     path("<cod:pk>/audios/<int:t>/quitar/", views.audio_quitar, name="audio_quitar"),
 ]

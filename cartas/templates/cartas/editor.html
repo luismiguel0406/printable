@@ -29,6 +29,7 @@
 {% block contenido %}
 <a class="volver" href="{% url 'cartas:lista' %}">← Cartas</a>
 <h1 style="margin-top:.3rem">{{ tipo_info.nombre }}{% if carta.persona %} — {{ carta.persona }}{% endif %}</h1>
+{% if carta.original %}<p class="aviso" style="margin:.2rem 0 1rem">Importada de antes de Printable. <a href="{% url 'cartas:original' carta.pk %}">Abrir el original</a> para copiar los datos.</p>{% endif %}
 
 <form method="post" class="carta-editor" id="carta-form" action="{% if carta %}{% url 'cartas:editar' carta.pk %}{% else %}{% url 'cartas:nueva' %}{% endif %}">{% csrf_token %}
 <input type="hidden" name="tipo" value="{{ tipo }}">

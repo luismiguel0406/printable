@@ -40,24 +40,38 @@ def huella_texto(texto: str) -> str:
     return hashlib.sha256(limpio.encode()).hexdigest()
 
 
+def huella_palabras(texto: str) -> str:
+    """Las mismas palabras en cualquier orden: Ctrl+P a veces saca el texto de tablas y cuadros en otro orden."""
+    palabras = sorted(re.findall(r"[0-9a-zñ@.]+", sello.PATRON.sub("", detector.plano(texto))))
+    return "p:" + hashlib.sha256(" ".join(palabras).encode()).hexdigest()
+
+
 def huella_de(ruta: Path) -> str:
     return huella_texto(detector.texto(ruta))
 
 
+def huellas_de(ruta: Path) -> tuple[str, str]:
+    texto = detector.texto(ruta)
+    return huella_texto(texto), huella_palabras(texto)
+
+
 def registrar(ruta: Path, curriculum: Curriculum | None = None, cobro: CobroCurriculum | None = None) -> None:
-    HuellaDocumento.objects.create(huella=huella_de(ruta), curriculum_codigo=curriculum.pk if curriculum else "", cobro=cobro)
+    for h in huellas_de(ruta):
+        HuellaDocumento.objects.create(huella=h, curriculum_codigo=curriculum.pk if curriculum else "", cobro=cobro)
 
 
 def _cobros_vigentes():
     return CobroCurriculum.objects.filter(anulada=False)
 
 
-def _pagado(huella: str) -> bool:
-    for h in HuellaDocumento.objects.filter(huella=huella).select_related("cobro"):
+def _pagado(*huellas: str) -> bool:
+    for h in HuellaDocumento.objects.filter(huella__in=huellas).select_related("cobro"):
         if h.cobro_id and not h.cobro.anulada:
             return True
         if h.curriculum_codigo and _cobros_vigentes().filter(curriculum_codigo=h.curriculum_codigo).exists():
             return True
+        if h.curriculum_codigo and (cv := almacen.obtener(h.curriculum_codigo)) and cv.importado:
+            return True  # importado de antes de Printable, sin cambios: solo se cobran las hojas
     return False
 
 
@@ -82,7 +96,7 @@ def _buscar_curriculum(telefono: str, correo: str, cabecera: str) -> Curriculum 
 def identificar(ruta_pdf: Path, ruta_original: Path | None = None) -> Resultado:
     texto = detector.texto(ruta_pdf)
     plano = detector.plano(texto)
-    huella = huella_texto(texto)
+    huella, palabras = huella_texto(texto), huella_palabras(texto)
     hallado = detectar(texto)
     telefono = _digitos(hallado["telefonos"][0]) if hallado["telefonos"] else ""
     correo = hallado["correos"][0] if hallado["correos"] else ""
@@ -109,10 +123,10 @@ def identificar(ruta_pdf: Path, ruta_original: Path | None = None) -> Resultado:
     ultimo = _cobros_vigentes().filter(filtro).order_by("-fecha", "-pk").first()
     reconocido = reconocido or cv is not None or ultimo is not None
 
-    if _pagado(huella):
+    if _pagado(huella, palabras):
         tipo = ""
     elif ultimo is None:
-        tipo = "hacer"
+        tipo = "actualizar" if cv and cv.importado else "hacer"  # los de antes de Printable se hicieron aquí
     elif timezone.localdate(ultimo.fecha) == timezone.localdate():
         tipo = ""  # los cambios del mismo día del cobro van incluidos
     else:

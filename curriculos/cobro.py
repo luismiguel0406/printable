@@ -31,8 +31,8 @@ class Estado:
 def estado(cv: Curriculum) -> Estado:
     ultimo = cv.cobros.filter(anulada=False).order_by("-fecha", "-pk").first() if cv.pk else None
     cfg = ConfigCurriculos.cargar()
-    tipo = "actualizar" if ultimo else "hacer"
-    precio = cfg.precio_actualizar if ultimo else cfg.precio_hacer
+    tipo = "actualizar" if ultimo or cv.importado else "hacer"
+    precio = cfg.precio_actualizar if tipo == "actualizar" else cfg.precio_hacer
     al_dia = bool(ultimo) and (timezone.localdate(ultimo.fecha) == timezone.localdate() or ultimo.huella == huella(cv))
     return Estado(al_dia, tipo, precio, ultimo)
 

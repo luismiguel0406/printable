@@ -27,7 +27,7 @@ def _fecha(valor) -> datetime:
 
 class Carta:
     def __init__(self, pk="", tipo="trabajo", persona="", empresa="", datos=None, plantilla="fabrica", usuario=None,
-                 creado=None, actualizado=None):
+                 creado=None, actualizado=None, importado=False, origen=""):
         self.pk = str(pk or "")
         self.tipo = tipo if tipo in TIPOS else "trabajo"
         self.persona, self.empresa = persona, empresa
@@ -36,6 +36,7 @@ class Carta:
         self.usuario = getattr(usuario, "username", usuario) or ""
         self.creado = _fecha(creado) if creado else timezone.now()
         self.actualizado = _fecha(actualizado) if actualizado else self.creado
+        self.importado, self.origen = bool(importado), origen  # de la carpeta de antes de Printable
 
     def __eq__(self, otro):
         return isinstance(otro, Carta) and otro.pk == self.pk
@@ -65,6 +66,13 @@ class Carta:
         if otro := obtener(self.pk):
             self.__dict__.update(otro.__dict__)
 
+    @property
+    def original(self) -> Path | None:
+        if not (self.importado and self.origen and self.carpeta):
+            return None
+        ruta = self.carpeta / Path(self.origen.replace("\\", "/")).name
+        return ruta if ruta.exists() else None
+
     def save(self, tocar: bool = True) -> None:
         self.pk = self.pk or nuevo_codigo()
         if tocar:
@@ -72,14 +80,16 @@ class Carta:
         CARTAS.escribir(self.pk, self.titulo, {
             "codigo": self.pk, "tipo": self.tipo, "persona": self.persona, "empresa": self.empresa,
             "plantilla": self.plantilla, "usuario": self.usuario, "creado": self.creado.isoformat(),
-            "actualizado": self.actualizado.isoformat(), "datos": self.datos,
+            "actualizado": self.actualizado.isoformat(), "importado": self.importado, "origen": self.origen,
+            "datos": self.datos,
         })
 
 
 def _desde(codigo: str, d: dict) -> Carta:
     return Carta(pk=codigo, tipo=d.get("tipo", "trabajo"), persona=d.get("persona", ""), empresa=d.get("empresa", ""),
                  datos=d.get("datos") or {}, plantilla=d.get("plantilla", "fabrica"), usuario=d.get("usuario", ""),
-                 creado=d.get("creado"), actualizado=d.get("actualizado"))
+                 creado=d.get("creado"), actualizado=d.get("actualizado"), importado=d.get("importado", False),
+                 origen=d.get("origen", ""))
 
 
 def obtener(codigo) -> Carta | None:

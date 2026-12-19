@@ -30,6 +30,7 @@ urlpatterns = [
     path("cartas/", include("cartas.urls")),
     path("documentos/", cartas_views.documentos, name="documentos"),
     path("documentos/carpeta/", documentos_views.cambiar_carpeta, name="documentos_carpeta"),
+    path("documentos/importar/", documentos_views.importar_viejos, name="documentos_importar"),
     path("consolas/", include("consolas.urls")),
     path("auditoria/", include("auditoria.urls")),
     path("escanear/", include("escaner.urls")),

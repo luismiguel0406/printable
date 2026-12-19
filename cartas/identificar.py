@@ -5,7 +5,7 @@ from pathlib import Path
 from django.utils import timezone
 
 from curriculos import sello
-from curriculos.identificar import huella_de
+from curriculos.identificar import huellas_de
 
 from . import almacen
 from .almacen import Carta
@@ -19,11 +19,12 @@ def _vigente(c: Carta) -> CobroCarta | None:
 
 
 def pagada(ruta_pdf: Path, ruta_original: Path | None = None) -> bool:
-    huella = huella_de(ruta_pdf)
-    for h in HuellaCarta.objects.filter(huella=huella).select_related("cobro"):
+    for h in HuellaCarta.objects.filter(huella__in=huellas_de(ruta_pdf)).select_related("cobro"):
         if (h.cobro_id and not h.cobro.anulada) or (h.carta_codigo and CobroCarta.objects.filter(
                 carta_codigo=h.carta_codigo, anulada=False).exists()):
             return True
+        if h.carta_codigo and (c := almacen.obtener(h.carta_codigo)) and c.importado:
+            return True  # importada de antes de Printable, sin cambios
     pk = _referencia(ruta_pdf) or (_referencia(ruta_original) if ruta_original else None)
     carta = almacen.obtener(pk) if pk else None
     ultimo = _vigente(carta) if carta else None
@@ -52,4 +53,5 @@ def tiene_referencia(ruta_pdf: Path, ruta_original: Path | None = None) -> bool:
 
 
 def registrar(ruta: Path, carta: Carta | None = None, cobro: CobroCarta | None = None) -> None:
-    HuellaCarta.objects.create(huella=huella_de(ruta), carta_codigo=carta.pk if carta else "", cobro=cobro)
+    for h in huellas_de(ruta):
+        HuellaCarta.objects.create(huella=h, carta_codigo=carta.pk if carta else "", cobro=cobro)

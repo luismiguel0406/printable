@@ -45,3 +45,21 @@ def cambiar_carpeta(request):
                                  + (" Los que ya había fueron movidos ahí." if movidos else ""))
                 return redirect("documentos")
     return render(request, "documentos/carpeta.html", {"actual": actual})
+
+
+@solo_dueno
+def importar_viejos(request):
+    from . import importar
+
+    if request.method == "POST" and not importar.en_curso():
+        origen = Path((request.POST.get("ruta") or "").strip().strip('"'))
+        if not origen.is_absolute() or not origen.is_dir():
+            messages.error(request, "No encuentro esa carpeta. Escribe la ruta completa, por ejemplo C:\\Users\\Luis\\Documents\\Currículums viejos.")
+        elif origen == carpeta.raiz() or carpeta.raiz() in origen.parents:
+            messages.error(request, "Esa es la carpeta donde Printable ya guarda los documentos. Elige la carpeta vieja.")
+        else:
+            importar.empezar(origen)
+            return redirect("documentos_importar")
+    estado = importar.leer_estado()
+    plantilla = "documentos/_importar_estado.html" if request.headers.get("HX-Request") else "documentos/importar.html"
+    return render(request, plantilla, {"estado": estado, "en_curso": importar.en_curso()})

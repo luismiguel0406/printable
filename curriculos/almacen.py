@@ -50,7 +50,7 @@ class Foto:
 
 class Curriculum:
     def __init__(self, pk="", cliente="", telefono="", datos=None, plantilla="clasica", usuario=None,
-                 creado=None, actualizado=None, foto_archivo=""):
+                 creado=None, actualizado=None, foto_archivo="", importado=False, origen=""):
         self.pk = str(pk or "")
         self.cliente, self.telefono = cliente, telefono
         self.datos = datos if datos is not None else vacio()
@@ -59,6 +59,7 @@ class Curriculum:
         self.creado = _fecha(creado) if creado else timezone.now()
         self.actualizado = _fecha(actualizado) if actualizado else self.creado
         self.foto_archivo = foto_archivo
+        self.importado, self.origen = bool(importado), origen  # de la carpeta de antes de Printable
 
     def __eq__(self, otro):
         return isinstance(otro, Curriculum) and otro.pk == self.pk
@@ -94,6 +95,14 @@ class Curriculum:
         if otro := obtener(self.pk):
             self.__dict__.update(otro.__dict__)
 
+    @property
+    def original(self) -> Path | None:
+        """El archivo importado (copia marcada dentro de su carpeta)."""
+        if not (self.importado and self.origen and self.carpeta):
+            return None
+        ruta = self.carpeta / Path(self.origen.replace("\\", "/")).name
+        return ruta if ruta.exists() else None
+
     def save(self, tocar: bool = True) -> None:
         self.pk = self.pk or nuevo_codigo()
         if tocar:
@@ -101,7 +110,7 @@ class Curriculum:
         CURRICULOS.escribir(self.pk, self.cliente or "Sin nombre", {
             "codigo": self.pk, "cliente": self.cliente, "telefono": self.telefono, "plantilla": self.plantilla,
             "usuario": self.usuario, "creado": self.creado.isoformat(), "actualizado": self.actualizado.isoformat(),
-            "foto": self.foto_archivo, "datos": self.datos,
+            "foto": self.foto_archivo, "importado": self.importado, "origen": self.origen, "datos": self.datos,
         })
 
     # --- foto ----------------------------------------------------------------------------------------------------
@@ -126,7 +135,8 @@ class Curriculum:
 def _desde(codigo: str, d: dict) -> Curriculum:
     return Curriculum(pk=codigo, cliente=d.get("cliente", ""), telefono=d.get("telefono", ""), datos=d.get("datos") or vacio(),
                       plantilla=d.get("plantilla", "clasica"), usuario=d.get("usuario", ""), creado=d.get("creado"),
-                      actualizado=d.get("actualizado"), foto_archivo=d.get("foto", ""))
+                      actualizado=d.get("actualizado"), foto_archivo=d.get("foto", ""),
+                      importado=d.get("importado", False), origen=d.get("origen", ""))
 
 
 def obtener(codigo) -> Curriculum | None:
@@ -202,9 +212,9 @@ def agregar_audio(cv: Curriculum, archivo, nombre: str) -> None:
     cambiar_transcripciones(cv.pk, agregar)
 
 
-def agregar_texto(cv: Curriculum, texto: str) -> None:
+def agregar_texto(cv: Curriculum, texto: str, nombre: str = "Texto pegado") -> None:
     def agregar(lista):
-        lista.append(Transcripcion(pk=max((t.pk for t in lista), default=0) + 1, tipo="texto", nombre="Texto pegado",
+        lista.append(Transcripcion(pk=max((t.pk for t in lista), default=0) + 1, tipo="texto", nombre=nombre,
                                    orden=max((t.orden for t in lista), default=0) + 1, estado="listo", texto=texto))
     cambiar_transcripciones(cv.pk, agregar)
 

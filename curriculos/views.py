@@ -326,6 +326,16 @@ def foto(request, pk):
     return FileResponse(open(cv.foto.path, "rb"))
 
 
+def original(request, pk):
+    """El archivo de antes de Printable (la copia marcada que quedó en su carpeta)."""
+    doc = almacen.obtener_o_404(pk)
+    if not doc.original:
+        from django.http import Http404
+
+        raise Http404("Este documento no tiene archivo original.")
+    return FileResponse(open(doc.original, "rb"), as_attachment=True, filename=doc.original.name)
+
+
 # --- Plantillas propias en Word -------------------------------------------------
 DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
