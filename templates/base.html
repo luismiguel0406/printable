@@ -273,6 +273,11 @@
     .opcion-hojas { border:0; padding:0; margin:0 0 1rem; }
     .opcion-hojas legend { font-weight:700; margin-bottom:.4rem; padding:0; }
     .opcion-hojas small { display:block; margin-top:.35rem; color:var(--texto-suave); }
+    input[type=file] { font:inherit; color:var(--texto-suave); max-width:100%; border:0; background:none; padding:0; box-shadow:none; }
+    input[type=file]::file-selector-button { font:inherit; font-weight:700; margin-right:.7rem; padding:.4rem .85rem; cursor:pointer;
+      border:1px solid var(--borde); border-radius:var(--radio-control); background:var(--superficie-alta); color:var(--texto); }
+    input[type=file]::file-selector-button:hover { border-color:var(--texto-suave); }
+    progress { accent-color:var(--cian); height:.6rem; }
     .segmentos { display:inline-flex; flex-wrap:wrap; gap:3px; padding:3px; border:1px solid var(--borde); border-radius:var(--radio-control); }
     .segmentos label { cursor:pointer; }
     .segmentos input { position:absolute; opacity:0; width:1px; height:1px; }

@@ -6,11 +6,14 @@
   .carta-form fieldset { border:1px solid var(--borde); border-radius:var(--radio-control); padding:.8rem 1rem 1rem; margin:0 0 1rem; background:var(--superficie); }
   .carta-form legend { font-weight:700; padding:0 .4rem; }
   .carta-form label.campo { display:block; font-size:.85rem; color:var(--texto-suave); margin:.45rem 0 .15rem; }
-  .carta-form input:not([type=radio]):not([type=checkbox]), .carta-form textarea { width:100%; box-sizing:border-box; }
+  .carta-form input:not([type=radio]):not([type=checkbox]):not([type=file]), .carta-form textarea { width:100%; box-sizing:border-box; }
   .carta-form textarea { min-height:4.2rem; resize:vertical; font:inherit; }
   .carta-form small.ayuda { display:block; color:var(--texto-suave); font-size:.78rem; margin-top:.15rem; }
-  .carta-form .casilla { display:flex; gap:.5rem; align-items:flex-start; margin-top:.7rem; font-size:.9rem; width:auto; max-width:none; }
-  .carta-form .casilla span { flex:1; font-weight:400; }
+  .casilla-opcion { display:flex; gap:.5rem; align-items:center; margin:.7rem 0 0; font-size:.9rem; font-weight:400; color:var(--texto); cursor:pointer; }
+  .casilla-opcion[hidden] { display:none; }
+  .casilla-opcion:focus-within { outline:none; }  /* el foco se ve en la casilla misma, solo con teclado */
+  .casilla-opcion input { width:1.05rem; height:1.05rem; margin:0; accent-color:var(--cian); flex:none; }
+  .casilla-opcion span { flex:1; }
   .carta-logo { display:flex; gap:.7rem; align-items:center; flex-wrap:wrap; }
   .carta-logo img { max-height:3.2rem; max-width:9rem; background:#fff; padding:.2rem; border-radius:4px; }
   .carta-vista { position:sticky; top:1rem; }
@@ -57,9 +60,9 @@
         <label><input type="radio" name="{{ c.nombre }}" value="encima"{% if valor != "debajo" %} checked{% endif %}><span>Encima del nombre</span></label>
         <label><input type="radio" name="{{ c.nombre }}" value="debajo"{% if valor == "debajo" %} checked{% endif %}><span>Debajo del nombre</span></label>
       </div>
-      <label class="casilla" id="quitar-logo-fila"{% if not logo_url %} hidden{% endif %}><input type="checkbox" name="quitar_logo" value="on" id="quitar-logo"><span>Quitar logo</span></label>
+      <label class="casilla-opcion" id="quitar-logo-fila"{% if not logo_url %} hidden{% endif %}><input type="checkbox" name="quitar_logo" value="on" id="quitar-logo"><span>Quitar logo</span></label>
       {% elif c.tipo == "casilla" %}
-      <label class="casilla"><input type="checkbox" name="{{ c.nombre }}" value="on"{% if valor %} checked{% endif %}><span>{{ c.etiqueta }}</span></label>
+      <label class="casilla-opcion"><input type="checkbox" name="{{ c.nombre }}" value="on"{% if valor %} checked{% endif %}><span>{{ c.etiqueta }}</span></label>
       {% else %}
       <label class="campo" for="f-{{ c.nombre }}">{{ c.etiqueta }}{% if c.requerido %} *{% endif %}</label>
       {% if c.tipo == "largo" %}<textarea id="f-{{ c.nombre }}" name="{{ c.nombre }}" maxlength="{{ c.largo }}">{{ valor }}</textarea>
