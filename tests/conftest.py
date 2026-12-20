@@ -23,6 +23,7 @@ def _carpeta_documentos(settings, tmp_path):
 def _transcripcion_de_prueba(settings):
     settings.TRANSCRIPTOR_BACKEND = "falso"  # nunca el reconocedor de voz real (lento)
     settings.TRANSCRIBIR_EN_SEGUNDO_PLANO = False
+    settings.OCR_BACKEND = "falso"
 
 
 @pytest.fixture

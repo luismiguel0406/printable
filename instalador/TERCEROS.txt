@@ -12,5 +12,8 @@ Python (carpeta python)
 Atkinson Hyperlegible (static/fonts)
   SIL Open Font License 1.1. Braille Institute of America.
 
+pywinrt (winrt-runtime y proyecciones de Windows, python\Lib\site-packages)
+  Licencia MIT. https://github.com/pywinrt/pywinrt
+
 Gelasio, Fira Sans, DM Sans, Montserrat, Bitter (static/fonts/cv, plantillas de currículum)
   SIL Open Font License 1.1. Ver los archivos OFL-*.txt junto a las fuentes.

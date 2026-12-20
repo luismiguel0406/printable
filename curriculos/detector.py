@@ -36,6 +36,26 @@ def plano(texto_: str) -> str:
     return " ".join(_plano(texto_).split())
 
 
+def _secciones(plano_: str) -> int:
+    return sum(1 for s in SECCIONES if re.search(s, plano_))
+
+
+def es_texto_cv(texto_: str) -> bool:
+    plano_ = _plano(texto_)
+    return bool(EXPLICITO.search(plano_)) or _secciones(plano_) >= 3
+
+
+def buscar_cv(paginas: list[str]) -> int | None:
+    """La hoja donde empieza la hoja de vida, aunque delante haya certificados, la cédula u otros anexos."""
+    for i, t in enumerate(paginas):
+        if es_texto_cv(t):
+            return i
+    for i in range(len(paginas) - 1):   # una hoja de vida repartida en dos hojas
+        if _secciones(_plano(paginas[i])) >= 1 and es_texto_cv(paginas[i] + "\n" + paginas[i + 1]):
+            return i
+    return None
+
+
 def revisar(ruta: Path) -> str:
     """'printable' si lo hizo Printable, 'cv' si parece un currículum, '' si no."""
     try:

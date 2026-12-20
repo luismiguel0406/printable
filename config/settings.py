@@ -231,4 +231,6 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Currículums: los audios los pasa a texto Gemini (en línea); la clave la pone el dueño en Documentos → IA.
 TRANSCRIPTOR_BACKEND = os.environ.get("TRANSCRIPTOR_BACKEND", "gemini")
+# Documentos escaneados: el lector de texto de Windows (sin internet).
+OCR_BACKEND = os.environ.get("OCR_BACKEND", "windows")
 TRANSCRIBIR_EN_SEGUNDO_PLANO = True

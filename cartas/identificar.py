@@ -53,5 +53,9 @@ def tiene_referencia(ruta_pdf: Path, ruta_original: Path | None = None) -> bool:
 
 
 def registrar(ruta: Path, carta: Carta | None = None, cobro: CobroCarta | None = None) -> None:
+    from curriculos import detector, sello
+
+    if not sello.PATRON.sub("", detector.plano(detector.texto(ruta))).strip():
+        return  # sin texto (una imagen): una huella vacía haría pasar por pagada cualquier otra imagen
     for h in huellas_de(ruta):
         HuellaCarta.objects.create(huella=h, carta_codigo=carta.pk if carta else "", cobro=cobro)

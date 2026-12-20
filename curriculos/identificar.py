@@ -56,6 +56,8 @@ def huellas_de(ruta: Path) -> tuple[str, str]:
 
 
 def registrar(ruta: Path, curriculum: Curriculum | None = None, cobro: CobroCurriculum | None = None) -> None:
+    if not sello.PATRON.sub("", detector.plano(detector.texto(ruta))).strip():
+        return  # sin texto (una imagen): una huella vacía haría pasar por pagado cualquier otra imagen
     for h in huellas_de(ruta):
         HuellaDocumento.objects.create(huella=h, curriculum_codigo=curriculum.pk if curriculum else "", cobro=cobro)
 
