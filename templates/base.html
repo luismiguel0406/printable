@@ -273,12 +273,19 @@
     .opcion-hojas { border:0; padding:0; margin:0 0 1rem; }
     .opcion-hojas legend { font-weight:700; margin-bottom:.4rem; padding:0; }
     .opcion-hojas small { display:block; margin-top:.35rem; color:var(--texto-suave); }
-    .segmentos { display:inline-flex; flex-wrap:wrap; border:1px solid var(--borde); border-radius:var(--radio-control); overflow:hidden; }
+    input[type=file] { font:inherit; color:var(--texto-suave); max-width:100%; border:0; background:none; padding:0; box-shadow:none; }
+    input[type=file]::file-selector-button { font:inherit; font-weight:700; margin-right:.7rem; padding:.4rem .85rem; cursor:pointer;
+      border:1px solid var(--borde); border-radius:var(--radio-control); background:var(--superficie-alta); color:var(--texto); }
+    input[type=file]::file-selector-button:hover { border-color:var(--texto-suave); }
+    progress { accent-color:var(--cian); height:.6rem; }
+    .segmentos { display:inline-flex; flex-wrap:wrap; gap:3px; padding:3px; border:1px solid var(--borde); border-radius:var(--radio-control); }
     .segmentos label { cursor:pointer; }
     .segmentos input { position:absolute; opacity:0; width:1px; height:1px; }
-    .segmentos span { display:block; padding:.45rem .9rem; font-weight:700; }
+    .segmentos span { display:block; padding:.4rem .85rem; font-weight:700; border-radius:calc(var(--radio-control) - 3px); }
+    .segmentos label:hover input:not(:checked) + span { background:color-mix(in srgb, var(--texto) 8%, transparent); }
     .segmentos input:checked + span { background:var(--cian); color:var(--texto-boton); }
-    .segmentos input:focus-visible + span { outline:2px solid var(--texto); outline-offset:-3px; }
+    .segmentos label:focus-within { outline:none; }  /* el foco se marca en el botón redondeado, solo con teclado */
+    .segmentos input:focus-visible + span { outline:2px solid var(--texto); outline-offset:2px; }
     .fotos-hojas { max-height:min(56vh, 30rem); overflow:auto; padding:.2rem !important; border-radius:var(--radio);
     list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(7.5rem,1fr)); gap:.6rem; counter-reset:foto; }
     .foto-hoja { counter-increment:foto; position:relative; padding:.35rem; border-radius:var(--radio); border:1px solid var(--borde); background:var(--superficie-alta); cursor:grab; }

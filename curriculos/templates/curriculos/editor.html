@@ -75,7 +75,7 @@
 {% block contenido %}
 <a class="volver" href="{% url 'curriculos:lista' %}">← Currículums</a>
 <h1 style="margin-top:.3rem">{% if cv %}Currículum de {{ cv.cliente }}{% else %}Nuevo currículum{% endif %}</h1>
-{% if cv.original %}<p class="aviso" style="margin:.2rem 0 1rem">Importado de antes de Printable. El texto del documento está en «Llenar desde audio o texto»: selecciona un pedazo, toca el campo y pulsa «Poner en el campo». <a href="{% url 'curriculos:original' cv.pk %}">Abrir el original</a></p>{% endif %}
+{% if cv.original %}<p class="aviso" style="margin:.2rem 0 1rem">Importado de antes de Printable. El texto del documento está en «Llenar desde audio o texto»: selecciona un pedazo con el ratón, toca la casilla donde va y pulsa «Poner en el campo». El correo y los teléfonos encontrados se ponen con un clic. <a href="{% url 'curriculos:original' cv.pk %}">Abrir el original</a></p>{% endif %}
 {% if error %}<div class="aviso aviso-bloqueo">{{ error }}</div>{% endif %}
 
 <form method="post" enctype="multipart/form-data" class="cv-editor" id="cv-form" action="{% if cv %}{% url 'curriculos:editar' cv.pk %}{% else %}{% url 'curriculos:nuevo' %}{% endif %}">{% csrf_token %}
@@ -96,7 +96,7 @@
       <textarea id="f-texto-pegado" placeholder="Pega aquí lo que el cliente escribió"></textarea>
       <button type="button" class="secundario" id="agregar-texto">Agregar texto</button></details>
     <div id="audios-zona-lista">{% if cv %}{% include "curriculos/_panel_audios.html" with items=transcripciones pendientes=pendientes errores=None progreso=progreso %}{% else %}<div id="panel-audios-lista"></div>{% endif %}</div>
-    <p class="ayuda-poner"><small>Selecciona un pedazo del texto, toca la casilla donde va y pulsa</small>
+    <p class="ayuda-poner"><small>Selecciona con el ratón un pedazo del texto, toca la casilla del currículum donde va y pulsa</small>
       <button type="button" class="secundario" id="poner-en-campo">Poner en el campo</button></p>
   </fieldset>
 
@@ -438,10 +438,22 @@
     campo.focus();
   }
   document.getElementById("poner-en-campo").addEventListener("mousedown", e => e.preventDefault());
+  // lo último seleccionado en el texto del panel: se recuerda aunque después se toque la casilla
+  // (al tocar una casilla el navegador borra la selección), así funciona en cualquier orden
+  let ultimaSeleccion = "";
+  document.addEventListener("selectionchange", () => {
+    const s = window.getSelection();
+    if (s && String(s).trim() && s.anchorNode && document.getElementById("panel-audios").contains(s.anchorNode))
+      ultimaSeleccion = String(s);
+  });
   document.getElementById("poner-en-campo").addEventListener("click", () => {
-    const sel = String(window.getSelection() || "");
+    const s = window.getSelection();
+    const sel = s && String(s).trim() && document.getElementById("panel-audios").contains(s.anchorNode) ? String(s) : ultimaSeleccion;
     if (!destino) { alertaCampo(); return; }
+    if (!sel.trim()) { alertaTexto(); return; }
     poner(destino, sel);
+    ultimaSeleccion = "";
+    window.getSelection()?.removeAllRanges();
   });
   document.getElementById("panel-audios").addEventListener("click", e => {
     const chip = e.target.closest(".chip-dato");
@@ -451,6 +463,11 @@
     if (chip.dataset.campo) campo.value = "";
     poner(campo, chip.dataset.valor);
   });
+  function alertaTexto() {
+    const ayuda = document.querySelector(".ayuda-poner small");
+    ayuda.textContent = "Primero selecciona con el ratón el pedazo del texto que quieres pasar, luego pulsa";
+    ayuda.classList.add("error");
+  }
   function alertaCampo() {
     const ayuda = document.querySelector(".ayuda-poner small");
     ayuda.textContent = "Primero toca la casilla del currículum donde va el texto, luego pulsa";
