@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titulo %}IA (Gemini){% endblock %}
+{% block contenido %}
+<a class="volver" href="{% url 'documentos' %}">← Documentos</a>
+<h1 style="margin-top:.3rem">IA (Gemini)</h1>
+<div class="tarjeta" style="max-width:40rem">
+  <p>Printable usa Gemini de Google para pasar a texto los audios de WhatsApp y para proponer los datos del currículum con «✨ Llenar con IA». El empleado revisa todo antes de guardarlo.</p>
+  {% include "ia/_estado.html" %}
+  <form method="post">{% csrf_token %}
+    <p><label for="ia-clave">{% if config.clave_guardada %}Cambiar la clave{% else %}Clave de Gemini (API key){% endif %}</label>
+    <input id="ia-clave" name="clave" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…" style="width:100%"></p>
+    <div class="botones">
+      <button>Guardar clave</button>
+      {% if config.clave_guardada %}<button class="secundario" name="accion" value="probar">Probar conexión</button>
+      <button class="secundario" name="accion" value="quitar" formnovalidate>Quitar clave</button>{% endif %}
+    </div>
+  </form>
+  <p><small>La clave se guarda en una carpeta protegida de Windows; solo el servicio de Printable puede leerla. No queda en la base de datos.</small></p>
+</div>
+<div class="tarjeta" style="max-width:40rem;margin-top:1rem">
+  <h2 style="margin-top:0">Cómo sacar la clave</h2>
+  <ol>
+    <li>Entra a <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com/app/apikey</a> con tu cuenta de Google.</li>
+    <li>Pulsa «Create API key» y cópiala.</li>
+    <li>Pégala arriba y pulsa «Guardar clave».</li>
+  </ol>
+  <p><small><strong>Privacidad:</strong> con el plan gratis, Google puede usar lo que se envía (audios y datos de los clientes) para mejorar sus productos. Si activas la facturación en esa cuenta, deja de usarlos. Un currículum con audios cuesta centavos.</small></p>
+</div>
+{% endblock %}

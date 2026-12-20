@@ -1,0 +1,6 @@
+<div id="estado-ia" {% if probando %}hx-get="{% url 'documentos_ia' %}" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+  {% if probando %}<p class="aviso aviso-info"><span class="spinner" aria-hidden="true"></span> Probando la conexión con Gemini…</p>
+  {% elif not config.clave_guardada %}<p class="aviso aviso-advertencia">Todavía no hay clave. Sin ella, los audios quedan en espera y «Llenar con IA» no aparece.</p>
+  {% elif config.modelo %}<p class="aviso aviso-exito">{{ config.prueba_resultado|default:"Conectado." }}</p>
+  {% else %}<p class="aviso aviso-error">{{ config.prueba_resultado|default:"No se pudo conectar con Gemini." }}</p>{% endif %}
+</div>

@@ -38,6 +38,14 @@ Source: "..\dist\Printable\*"; DestDir: "{app}"; Flags: recursesubdirs createall
 [InstallDelete]
 ; Código viejo fuera; los datos viven en ProgramData y no se tocan.
 Type: filesandordirs; Name: "{app}\app"
+; El reconocedor de voz local ya no se usa (ahora es Gemini en línea): fuera sus ~500 MB y sus librerías.
+Type: filesandordirs; Name: "{app}\modelos"
+Type: filesandordirs; Name: "{app}\python\Lib\site-packages\faster_whisper"
+Type: filesandordirs; Name: "{app}\python\Lib\site-packages\ctranslate2"
+Type: filesandordirs; Name: "{app}\python\Lib\site-packages\onnxruntime"
+Type: filesandordirs; Name: "{app}\python\Lib\site-packages\av"
+Type: filesandordirs; Name: "{app}\python\Lib\site-packages\tokenizers"
+Type: filesandordirs; Name: "{app}\python\Lib\site-packages\huggingface_hub"
 
 [Icons]
 Name: "{autodesktop}\Printable"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\app\lanzador.py"" --abrir"; WorkingDir: "{app}\app"; IconFilename: "{app}\app\instalador\printable.ico"

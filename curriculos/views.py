@@ -127,6 +127,7 @@ def _editor(request, cv: Curriculum | None, error=None, status=200):
         "habilidades_texto": "\n".join(datos.get("habilidades") or []),
         "habilidades_comunes": HABILIDADES_COMUNES,
         **(_panel_contexto(cv) if cv else {}),
+        "ia": _ia_contexto(cv) if cv else None,
         "cobro": C.estado(cv) if cv else None, "config_cv": ConfigCurriculos.cargar(),
         "plantilla": _plantilla(request.POST) if request.method == "POST" else (cv.plantilla if cv else "clasica"),
         "error": error,
@@ -268,8 +269,65 @@ def _panel_contexto(cv) -> dict:
             "progreso": f"Transcribiendo {hechos + 1} de {len(audios_)}…" if pendientes else ""}
 
 
+def _ia_contexto(cv) -> dict:
+    from ia import llenar
+    from ia.models import ConfigIA
+
+    estado = llenar.estado(cv.pk)
+    esperando = bool(estado and estado.get("estado") in ("pendiente", "procesando"))
+    secciones = llenar.secciones(cv.datos, estado["propuesta"]) if estado and estado.get("estado") == "listo" else []
+    return {"config": ConfigIA.cargar(), "estado": estado, "esperando": esperando, "secciones": secciones,
+            "hay_textos": bool(llenar.textos(cv.pk))}
+
+
+def _panel_ia(request, cv):
+    return render(request, "curriculos/_panel_ia.html", {"cv": cv, "ia": _ia_contexto(cv)})
+
+
+def ia(request, pk):
+    """«✨ Llenar con IA»: POST lo pide (lo procesa el vigilante); GET muestra cómo va."""
+    from ia import llenar
+    from ia.models import ConfigIA
+
+    cv = almacen.obtener_o_404(pk)
+    if request.method == "POST" and ConfigIA.cargar().lista and llenar.textos(cv.pk):
+        llenar.pedir(cv.pk)
+    return _panel_ia(request, cv)
+
+
+@require_POST
+def ia_descartar(request, pk):
+    from ia import llenar
+
+    cv = almacen.obtener_o_404(pk)
+    llenar.descartar(cv.pk)
+    return _panel_ia(request, cv)
+
+
+@require_POST
+def ia_aplicar(request, pk):
+    """Guarda lo escrito en el formulario y le suma lo que el empleado escogió de la propuesta."""
+    from ia import llenar
+
+    cv = almacen.obtener_o_404(pk)
+    cv, error = _guardar(request, cv)
+    if error:
+        return _editor(request, cv, error)
+    estado = llenar.estado(cv.pk) or {}
+    escogidas = set(request.POST.getlist("ia_seccion"))
+    if estado.get("estado") == "listo" and escogidas:
+        cv.datos = D.limpiar(llenar.a_post(llenar.combinar(cv.datos, estado.get("propuesta") or {}, escogidas)))
+        cv.cliente = cv.datos["nombre"] or cv.cliente
+        cv.telefono = cv.datos["telefono"]
+        cv.save()
+        messages.success(request, "Listo: se pasó al currículum lo que escogiste. Revísalo antes de imprimir.")
+    llenar.descartar(cv.pk)
+    return redirect("curriculos:editar", cv.pk)
+
+
 def _panel(request, cv, errores=None):
-    return render(request, "curriculos/_panel_audios.html", {"cv": cv, "errores": errores or [], **_panel_contexto(cv)})
+    return render(request, "curriculos/_panel_audios.html", {"cv": cv, "errores": errores or [], **_panel_contexto(cv),
+                                                             "parcial": True, "ia": _ia_contexto(cv)})
 
 
 def _recibir(request, cv) -> list[str]:

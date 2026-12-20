@@ -58,6 +58,21 @@ def instancia_unica():
     return mutex
 
 
+def hilo_ia() -> None:
+    """Gemini (audios y «Llenar con IA») en su propio hilo: una llamada lenta no frena la auditoría."""
+    from django.db import close_old_connections
+
+    from ia import tareas
+
+    while True:
+        close_old_connections()
+        try:
+            tareas.tick()
+        except Exception:
+            log.exception("Error con la IA (Gemini)")
+        time.sleep(5)
+
+
 def main() -> int:
     preparar_entorno()
     mutex = instancia_unica()
@@ -75,6 +90,9 @@ def main() -> int:
 
     log.info("Vigilante iniciado (pid %s)", os.getpid())
     Vigilante(settings.CARPETA_ENTRADA).iniciar(colas=True, carpeta=False)
+    import threading
+
+    threading.Thread(target=hilo_ia, name="ia", daemon=True).start()
     auditor = Auditor(leer_windows, procesos=listar_procesos_windows)
     arrancado = False
     limpieza = LimpiezaDiaria()

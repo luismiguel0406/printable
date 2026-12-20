@@ -1,0 +1,32 @@
+<div id="panel-ia" {% if oob %}hx-swap-oob="true" {% endif %}{% if ia.esperando %}hx-get="{% url 'curriculos:ia' cv.pk %}" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+{% if not ia.config.lista %}
+  {% if user.is_superuser %}<p><small>Para que la IA pase los audios a texto y proponga los datos, <a href="{% url 'documentos_ia' %}">pon la clave de Gemini</a>.</small></p>{% endif %}
+{% elif ia.esperando %}
+  <p class="transcribiendo"><span class="spinner" aria-hidden="true"></span> La IA está leyendo los audios y textos…</p>
+  {% if ia.estado.error %}<p class="aviso" style="margin:.3rem 0"><small>En espera: {{ ia.estado.error }} Se vuelve a intentar sola.</small></p>{% endif %}
+{% elif ia.secciones %}
+  <section class="propuesta-ia" aria-label="Lo que propone la IA">
+    <h3>✨ La IA propone agregar</h3>
+    <p><small>Solo lo que falta: no cambia lo que ya está escrito. Quita la marca de lo que no quieras.</small></p>
+    {% for s in ia.secciones %}
+    <label class="opcion-ia"><input type="checkbox" name="ia_seccion" value="{{ s.clave }}" checked>
+      <span><b>{{ s.nombre }}</b>
+      {% if s.valor %}<span class="valor-ia">{{ s.valor|linebreaksbr }}</span>
+      {% elif s.valores %}<span class="valor-ia">{{ s.valores|join:", " }}</span>
+      {% else %}{% for f in s.vista %}<span class="valor-ia">{{ f.principal }}{% if f.segundo %} — {{ f.segundo }}{% endif %}{% if f.fechas %} <small>({{ f.fechas }})</small>{% endif %}{% if f.telefono %} <small>{{ f.telefono }}</small>{% endif %}{% for l in f.logros %}<br><small>• {{ l }}</small>{% endfor %}</span>{% endfor %}{% endif %}
+      </span></label>
+    {% endfor %}
+    <div class="botones">
+      <button formaction="{% url 'curriculos:ia_aplicar' cv.pk %}" formmethod="post" formnovalidate>Pasar al formulario</button>
+      <button type="button" class="secundario" hx-post="{% url 'curriculos:ia_descartar' cv.pk %}" hx-target="#panel-ia" hx-swap="outerHTML">Descartar</button>
+    </div>
+  </section>
+{% else %}
+  {% if ia.estado.estado == "error" %}<p class="error">{{ ia.estado.error }}</p>
+  {% elif ia.estado.estado == "listo" %}<p><small>La IA no encontró nada nuevo que agregar.</small></p>{% endif %}
+  {% if ia.hay_textos %}
+  <button type="button" class="boton-ia" hx-post="{% url 'curriculos:ia' cv.pk %}" hx-target="#panel-ia" hx-swap="outerHTML">✨ Llenar con IA</button>
+  <small>La IA lee los audios y textos de arriba y propone los datos; tú decides qué pasa al currículum.</small>
+  {% endif %}
+{% endif %}
+</div>
