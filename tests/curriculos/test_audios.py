@@ -84,12 +84,63 @@ def test_error_del_reconocedor_queda_marcado(cliente_empleado, cv, monkeypatch):
     assert t.estado == "error" and "dañado" in t.error and "dañado" in r.content.decode()
 
 
-def test_sin_modelo_avisa_que_reinstale(settings, tmp_path):
-    settings.TRANSCRIPTOR_BACKEND = "whisper"
-    settings.WHISPER_MODELO = tmp_path / "no-existe"
-    transcribir._modelo_cache.clear()
-    with pytest.raises(transcribir.ErrorTranscripcion, match="reconocedor de voz"):
-        transcribir.transcriptor()(tmp_path / "a.opus")
+def _un_audio(cliente, cv):
+    cliente.post(reverse("curriculos:audios", args=[cv.pk]), {"audios": [audio("nota.opus")]}, HTTP_HX_REQUEST="true")
+
+
+def test_sin_clave_de_gemini_el_audio_queda_en_espera(settings, cliente_empleado, cv):
+    settings.TRANSCRIPTOR_BACKEND = "gemini"
+    _un_audio(cliente_empleado, cv)
+    [t] = transcripciones(cv)
+    assert t.estado == "pendiente" and "Falta configurar la IA" in t.error and t.reintentar
+    html = cliente_empleado.get(reverse("curriculos:audios", args=[cv.pk])).content.decode()
+    assert "En espera: Falta configurar la IA" in html
+
+
+def test_sin_internet_se_reintenta_al_minuto_y_luego_sale(settings, cliente_empleado, cv, monkeypatch):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from cuadre import secreto
+    from ia import gemini
+    from ia.models import ConfigIA
+    settings.TRANSCRIPTOR_BACKEND = "gemini"
+    ConfigIA.objects.update_or_create(pk=1, defaults={"clave_guardada": True, "modelo": "gemini-3.5-flash"})
+    monkeypatch.setattr(secreto, "leer", lambda nombre="correo": "CLAVE" if nombre == "gemini" else None)
+    respuestas = [gemini.ErrorIA("No hay conexión con Gemini.", True), "Me llamo Ana Pérez."]
+
+    def falso(clave, modelo, audio_, mime, http=None):
+        r = respuestas.pop(0)
+        if isinstance(r, Exception):
+            raise r
+        assert (clave, modelo, mime) == ("CLAVE", "gemini-3.5-flash", "audio/ogg")
+        return r
+    monkeypatch.setattr(gemini, "transcribir", falso)
+    _un_audio(cliente_empleado, cv)
+    [t] = transcripciones(cv)
+    assert t.estado == "pendiente" and "conexión" in t.error
+    assert transcribir.procesar_pendientes() == 0          # todavía no pasó el minuto
+    almacen_cv.actualizar_transcripcion(cv.pk, t.pk, reintentar=(timezone.now() - timedelta(seconds=1)).isoformat())
+    assert transcribir.procesar_pendientes() == 1
+    [t] = transcripciones(cv)
+    assert (t.estado, t.texto, t.error) == ("listo", "Me llamo Ana Pérez.", "")
+
+
+def test_audio_que_gemini_no_entiende_queda_en_error(settings, cliente_empleado, cv, monkeypatch):
+    from cuadre import secreto
+    from ia import gemini
+    from ia.models import ConfigIA
+    settings.TRANSCRIPTOR_BACKEND = "gemini"
+    ConfigIA.objects.update_or_create(pk=1, defaults={"clave_guardada": True, "modelo": "m"})
+    monkeypatch.setattr(secreto, "leer", lambda nombre="correo": "CLAVE")
+
+    def falso(*a, **k):
+        raise gemini.ErrorIA("Gemini no pudo procesarlo (Unsupported MIME type).", False)
+    monkeypatch.setattr(gemini, "transcribir", falso)
+    _un_audio(cliente_empleado, cv)
+    [t] = transcripciones(cv)
+    assert t.estado == "error" and "Unsupported" in t.error
 
 
 def test_panel_se_refresca_mientras_hay_pendientes(cliente_empleado, cv, monkeypatch):

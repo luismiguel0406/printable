@@ -13,7 +13,9 @@
         {% for c in t.detectado.fechas %}<button type="button" class="chip-dato" data-campo="" data-valor="{{ c }}">📅 {{ c }}</button>{% endfor %}
       </div>{% endif %}
     {% elif t.estado == "error" %}<p class="error">{{ t.error }}</p>
+    {% elif t.error %}<p class="aviso" style="margin:.3rem 0"><small>En espera: {{ t.error }}</small></p>
     {% else %}<p><small>En cola…</small></p>{% endif %}
   </article>
   {% endfor %}
 </div>
+{% if parcial %}{% include "curriculos/_panel_ia.html" with oob=True %}{% endif %}

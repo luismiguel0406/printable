@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_not_required
 from django.views.generic import RedirectView
 from cartas import views as cartas_views
 from documentos import views as documentos_views
+from ia import views as ia_views
 from django.urls import include, path, re_path
 from django.views.static import serve
 
@@ -31,6 +32,7 @@ urlpatterns = [
     path("documentos/", cartas_views.documentos, name="documentos"),
     path("documentos/carpeta/", documentos_views.cambiar_carpeta, name="documentos_carpeta"),
     path("documentos/importar/", documentos_views.importar_viejos, name="documentos_importar"),
+    path("documentos/ia/", ia_views.configurar, name="documentos_ia"),
     path("consolas/", include("consolas.urls")),
     path("auditoria/", include("auditoria.urls")),
     path("escanear/", include("escaner.urls")),

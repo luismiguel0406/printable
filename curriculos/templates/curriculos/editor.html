@@ -42,6 +42,22 @@
   .detectados { display:flex; flex-wrap:wrap; gap:.35rem; align-items:center; }
   .chip-dato { padding:.15rem .6rem; border-radius:999px; font-size:.85rem; }
   .transcribiendo { display:flex; align-items:center; gap:.5rem; }
+  #panel-ia { margin-top:.8rem; display:flex; flex-wrap:wrap; align-items:center; gap:.4rem .8rem; }
+  #panel-ia > small { color:var(--texto-suave); flex:1 1 16rem; }
+  .boton-ia { font-weight:700; }
+  .propuesta-ia { flex:1 1 100%; border:1px solid color-mix(in srgb, var(--cian) 45%, var(--borde)); border-radius:var(--radio-control);
+    background:color-mix(in srgb, var(--cian) 7%, var(--superficie)); padding:.7rem .9rem; }
+  .propuesta-ia h3 { margin:0 0 .2rem; font-size:1rem; }
+  .propuesta-ia > p { margin:0 0 .5rem; }
+  .propuesta-ia label.opcion-ia { display:flex; gap:.7rem; align-items:flex-start; margin:0; padding:.5rem 0; border-top:1px solid var(--borde);
+    cursor:pointer; font-size:.92rem; font-weight:400; color:var(--texto); }
+  .propuesta-ia .opcion-ia input { width:1.05rem; height:1.05rem; margin:.2rem 0 0; flex:none; }
+  .opcion-ia > span { flex:1; min-width:0; }
+  .opcion-ia b { display:block; color:var(--texto-suave); font-size:.82rem; }
+  .valor-ia { display:block; line-height:1.45; }
+  .valor-ia small { color:var(--texto-suave); }
+  .valor-ia + .valor-ia { margin-top:.3rem; }
+  .propuesta-ia .botones { margin-top:.6rem; }
   .ayuda-poner { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin:.7rem 0 0; }
   .campo-destino { outline:2px solid var(--amarillo, #f2c14e) !important; }
   #indice-secciones { position:sticky; top:0; z-index:4; display:flex; flex-wrap:wrap; gap:.25rem .9rem; align-items:center; padding:.55rem .8rem; margin:0 0 1rem;
@@ -90,12 +106,13 @@
   <fieldset id="panel-audios"><legend>Llenar desde audio o texto</legend>
     <div class="zona-audios" id="zona-audios" tabindex="0" role="button" aria-label="Arrastra o elige audios">
       <b>Arrastra aquí las notas de voz o audios</b><small>WhatsApp (.opus, .ogg), .mp3, .m4a, .wav · varios a la vez</small>
-      <input type="file" id="f-audios" accept=".opus,.ogg,.oga,.mp3,.m4a,.wav,.aac,.amr,.webm,.mp4,.3gp,.flac,audio/*" multiple hidden>
+      <input type="file" id="f-audios" accept=".opus,.ogg,.oga,.mp3,.m4a,.wav,.aac,.flac" multiple hidden>
     </div>
     <details class="pegar-texto"><summary>Pegar texto de WhatsApp</summary>
       <textarea id="f-texto-pegado" placeholder="Pega aquí lo que el cliente escribió"></textarea>
       <button type="button" class="secundario" id="agregar-texto">Agregar texto</button></details>
     <div id="audios-zona-lista">{% if cv %}{% include "curriculos/_panel_audios.html" with items=transcripciones pendientes=pendientes errores=None progreso=progreso %}{% else %}<div id="panel-audios-lista"></div>{% endif %}</div>
+    {% if cv %}{% include "curriculos/_panel_ia.html" %}{% endif %}
     <p class="ayuda-poner"><small>Selecciona con el ratón un pedazo del texto, toca la casilla del currículum donde va y pulsa</small>
       <button type="button" class="secundario" id="poner-en-campo">Poner en el campo</button></p>
   </fieldset>

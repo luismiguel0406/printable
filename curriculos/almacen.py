@@ -172,6 +172,7 @@ class Transcripcion:
     texto: str = ""
     error: str = ""
     creado: str = field(default_factory=lambda: timezone.now().isoformat())
+    reintentar: str = ""          # en espera (sin internet, sin saldo…): no antes de esta hora
 
     def ruta(self, codigo: str) -> Path | None:
         carpeta = CURRICULOS.ruta(codigo)

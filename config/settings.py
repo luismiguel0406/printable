@@ -66,6 +66,7 @@ INSTALLED_APPS = [
     "curriculos",
     "cartas",
     "documentos",
+    "ia",
     "consolas",
     "auditoria",
     "escaner",
@@ -228,7 +229,6 @@ FORMAT_MODULE_PATH = ["config.formats"]
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# Currículums: reconocedor de voz local (faster-whisper). El instalador deja el modelo junto a la app.
-TRANSCRIPTOR_BACKEND = os.environ.get("TRANSCRIPTOR_BACKEND", "whisper")
+# Currículums: los audios los pasa a texto Gemini (en línea); la clave la pone el dueño en Documentos → IA.
+TRANSCRIPTOR_BACKEND = os.environ.get("TRANSCRIPTOR_BACKEND", "gemini")
 TRANSCRIBIR_EN_SEGUNDO_PLANO = True
-WHISPER_MODELO = Path(os.environ.get("PRINTABLE_WHISPER", BASE_DIR.parent / "modelos" / "whisper-small"))
