@@ -19,6 +19,11 @@ def _trozos(texto: str) -> list[tuple[str, bool]]:
 def html(bloques: list[Bloque], para_pdf: bool = False) -> str:
     filas = []
     for b in bloques:
+        if b.imagen:
+            src = Path(b.imagen).as_uri() if para_pdf else b.imagen
+            filas.append(f'<p style="text-align:center;margin:0 0 {b.despues}pt;line-height:0">'
+                         f'<img src="{escape(src)}" alt="" style="max-height:1in;max-width:3.2in"></p>')
+            continue
         contenido = "".join(f"<b>{escape(t)}</b>" if n else escape(t) for t, n in _trozos(b.texto)) or "&nbsp;"
         estilo = f"text-align:{ALINEAR_CSS[b.alinear]};font-size:{b.tam}pt;margin:0 0 {b.despues}pt"
         if b.negrita:
@@ -50,6 +55,17 @@ def word(bloques: list[Bloque], destino: Path, ref: str = "") -> Path:
     for b in bloques:
         p = d.add_paragraph()
         p.alignment = alinear[b.alinear]
+        if b.imagen:
+            from PIL import Image
+
+            with Image.open(b.imagen) as im:
+                ancho, alto = im.size
+            alto_in = 1.0  # igual que en el PDF: hasta 1" de alto y 3.2" de ancho
+            if alto_in * ancho / alto > 3.2:
+                alto_in = 3.2 * alto / ancho
+            p.add_run().add_picture(str(b.imagen), height=Inches(alto_in))
+            p.paragraph_format.space_after = Pt(b.despues)
+            continue
         p.paragraph_format.space_after = Pt(b.despues)
         # como la carta de ejemplo: líneas de 18 pt (lo que se ve en el PDF)
         p.paragraph_format.line_spacing_rule = WD_LINE_SPACING.AT_LEAST

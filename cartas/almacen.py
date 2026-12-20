@@ -73,6 +73,11 @@ class Carta:
         ruta = self.carpeta / Path(self.origen.replace("\\", "/")).name
         return ruta if ruta.exists() else None
 
+    @property
+    def logo(self) -> Path | None:
+        ruta = self.carpeta / "logo.png" if self.carpeta else None
+        return ruta if ruta and ruta.exists() else None
+
     def save(self, tocar: bool = True) -> None:
         self.pk = self.pk or nuevo_codigo()
         if tocar:
@@ -135,6 +140,24 @@ def recordar_empresa(nombre: str, firmante: str, cargo_firmante: str, ciudad: st
         todas_ = empresas()
         todas_[nombre.lower()] = {"nombre": nombre, "firmante": firmante, "cargo_firmante": cargo_firmante, "ciudad": ciudad}
         escribir_json_atomico(_ruta_empresas(), todas_)
+
+
+def _ruta_logo_empresa(nombre: str) -> Path:
+    return CARTAS.base / "logos" / f"{nombre_valido(' '.join((nombre or '').split()).lower())}.png"
+
+
+def logo_empresa(nombre: str) -> Path | None:
+    ruta = _ruta_logo_empresa(nombre)
+    return ruta if nombre and ruta.exists() else None
+
+
+def guardar_logo_empresa(nombre: str, logo: Path) -> None:
+    import shutil
+
+    if nombre and logo:
+        destino = _ruta_logo_empresa(nombre)
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(logo, destino)
 
 
 def nombres_empresas() -> list[str]:

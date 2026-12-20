@@ -10,7 +10,11 @@ function Paso($Texto) { Write-Host "`n=== $Texto" }
 function Instalar {
     $p = Start-Process $Setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LOG=$PWD\instalacion.log" -Wait -PassThru
     Get-Content instalacion.log | Select-String "Paso:|Resultado:|Pasos con error" | ForEach-Object { Write-Host $_ }
-    if ($p.ExitCode -ne 0) { throw "El instalador terminó con código $($p.ExitCode)" }
+    if ($p.ExitCode -ne 0) {
+        Write-Host "--- Últimas líneas del registro del instalador ---"
+        Get-Content instalacion.log -Tail 40 | ForEach-Object { Write-Host $_ }
+        throw "El instalador terminó con código $($p.ExitCode)"
+    }
     if (Select-String -Path instalacion.log -Pattern "Pasos con error" -Quiet) { throw "Algún paso del instalador falló (ver arriba)" }
 }
 function Esperar([scriptblock]$Condicion, [int]$Segundos, [string]$Que) {

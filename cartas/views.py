@@ -1,5 +1,7 @@
 from decimal import Decimal, InvalidOperation
+import re
 from pathlib import Path
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib import messages
@@ -93,7 +95,35 @@ def _guardar(request, c: Carta | None) -> Carta:
     c.save()
     if datos.get("empresa") and "firmante" in datos:
         almacen.recordar_empresa(datos["empresa"], datos["firmante"], datos.get("cargo_firmante", ""), datos.get("ciudad", ""))
+    if "logo_posicion" in datos:
+        _logo(request, c)
     return c
+
+
+def _logo(request, c: Carta) -> None:
+    """Logo opcional de la empresa: subir, quitar o traer el que ya tiene la empresa."""
+    import shutil
+
+    from PIL import Image, UnidentifiedImageError
+
+    destino = c.carpeta / "logo.png"
+    if request.POST.get("quitar_logo"):
+        destino.unlink(missing_ok=True)
+    elif archivo := request.FILES.get("logo"):
+        try:
+            if archivo.size > 8 * 1024 * 1024:
+                raise ValueError
+            with Image.open(archivo) as im:
+                im.load()
+                im = im.convert("RGBA") if im.mode in ("P", "LA", "RGBA") else im.convert("RGB")
+                im.thumbnail((1200, 1200))
+                im.save(destino, "PNG")
+        except (UnidentifiedImageError, ValueError, OSError):
+            messages.error(request, "El archivo del logo no es una imagen (usa JPG o PNG de menos de 8 MB).")
+    elif request.POST.get("logo_empresa") and not destino.exists() and (de_empresa := almacen.logo_empresa(c.empresa)):
+        shutil.copyfile(de_empresa, destino)
+    if destino.exists() and c.empresa:
+        almacen.guardar_logo_empresa(c.empresa, destino)
 
 
 def _editor(request, c: Carta | None, tipo: str):
@@ -105,6 +135,7 @@ def _editor(request, c: Carta | None, tipo: str):
         "carta": c, "tipo": tipo, "tipo_info": T.TIPOS[tipo], "grupos": grupos, "plantillas": _plantillas(tipo),
         "plantilla": c.plantilla if c else "fabrica", "cobro": C.estado(c) if c else None,
         "precio": ConfigCartas.cargar().precio, "empresas": almacen.nombres_empresas(),
+        "logo_url": f"{reverse('cartas:logo', args=[c.pk])}?v={int(c.logo.stat().st_mtime)}" if c and c.logo else "",
     })
 
 
@@ -141,12 +172,39 @@ def vista(request):
         except word.ErrorPlantilla as e:
             html = f'<p style="font:16px sans-serif;padding:2rem;color:#b3261e">{escape(str(e))}</p>'
         return HttpResponse(html, content_type="text/html; charset=utf-8")
-    return HttpResponse(R.html(T.bloques(tipo, datos)), content_type="text/html; charset=utf-8")
+    logo = request.POST.get("logo_url", "")
+    if not re.match(r"^(blob:|/cartas/[0-9A-Z]{1,12}/logo/|/cartas/empresa-logo/\?)", logo):
+        logo = ""
+    return HttpResponse(R.html(T.bloques(tipo, datos, logo=logo or None)), content_type="text/html; charset=utf-8")
 
 
 def empresa(request):
-    e = almacen.empresa(request.GET.get("nombre") or "")
-    return JsonResponse({k: e.get(k, "") for k in ("firmante", "cargo_firmante", "ciudad")} if e else {})
+    nombre = request.GET.get("nombre") or ""
+    e = almacen.empresa(nombre)
+    if not e:
+        return JsonResponse({})
+    datos = {k: e.get(k, "") for k in ("firmante", "cargo_firmante", "ciudad")}
+    if logo := almacen.logo_empresa(nombre):
+        datos["logo"] = f"{reverse('cartas:logo_empresa')}?{urlencode({'nombre': nombre, 'v': int(logo.stat().st_mtime)})}"
+    return JsonResponse(datos)
+
+
+def logo(request, pk):
+    c = almacen.obtener_o_404(pk)
+    if not c.logo:
+        from django.http import Http404
+
+        raise Http404("Sin logo.")
+    return FileResponse(open(c.logo, "rb"), content_type="image/png")
+
+
+def logo_empresa(request):
+    ruta = almacen.logo_empresa(request.GET.get("nombre") or "")
+    if not ruta:
+        from django.http import Http404
+
+        raise Http404("Sin logo.")
+    return FileResponse(open(ruta, "rb"), content_type="image/png")
 
 
 # --- cobro, impresión y Word ----------------------------------------------------------------------------------------
@@ -190,7 +248,7 @@ def cobrar(request, pk, ya_guardado=False):
 def _word(c: Carta, destino: Path) -> Path:
     if ruta := _ruta_plantilla(c.plantilla):
         return word.llenar(ruta, T.contexto(c.tipo, c.datos), None, destino, ref=sello.ficha(c.pk, ESPACIO))
-    return R.word(T.bloques(c.tipo, c.datos), destino, ref=sello.ficha(c.pk, ESPACIO))
+    return R.word(T.bloques(c.tipo, c.datos, logo=c.logo), destino, ref=sello.ficha(c.pk, ESPACIO))
 
 
 def _pdf(c: Carta) -> Path:
@@ -203,7 +261,7 @@ def _pdf(c: Carta) -> Path:
             raise pdf.ErrorPDF(str(e)) from e
         hecho.replace(destino)
     else:
-        pdf.html_a_pdf(R.html(T.bloques(c.tipo, c.datos), para_pdf=True), destino)
+        pdf.html_a_pdf(R.html(T.bloques(c.tipo, c.datos, logo=c.logo), para_pdf=True), destino)
     sello.sellar(destino, c.pk, ESPACIO)
     id_cartas.registrar(destino, carta=c)
     _copia_en_carpeta(c, destino, ".pdf")
