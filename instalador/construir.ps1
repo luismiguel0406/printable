@@ -50,7 +50,7 @@ $global:LASTEXITCODE = 0
 
 Write-Host "== Comprobando el Python incluido"
 $Py = "$Destino\python\python.exe"
-& $Py -c "import django, pymupdf, PIL, waitress, win32print, win32api, pystray, docxtpl; print('librerías ok')"
+& $Py -c "import django, pymupdf, PIL, waitress, win32print, win32api, pystray, docxtpl; from winrt.windows.media.ocr import OcrEngine; print('librerías ok')"
 if ($LASTEXITCODE -ne 0) { throw "El Python incluido no carga las librerías" }
 
 Write-Host "== Estáticos"

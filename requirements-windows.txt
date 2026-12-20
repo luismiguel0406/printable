@@ -1,3 +1,11 @@
 -r requirements.txt
 pywin32>=306
 pystray>=0.19
+# Lector de texto de Windows (OCR) para documentos escaneados al importar
+winrt-runtime>=4.2,<5
+winrt-Windows.Media.Ocr>=3
+winrt-Windows.Graphics.Imaging>=3
+winrt-Windows.Globalization>=3
+winrt-Windows.Foundation>=3
+winrt-Windows.Foundation.Collections>=3
+winrt-Windows.Storage.Streams>=3

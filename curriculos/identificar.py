@@ -50,13 +50,16 @@ def huella_de(ruta: Path) -> str:
     return huella_texto(detector.texto(ruta))
 
 
-def huellas_de(ruta: Path) -> tuple[str, str]:
-    texto = detector.texto(ruta)
+def huellas_de(ruta: Path, texto: str | None = None) -> tuple[str, str]:
+    texto = detector.texto(ruta) if texto is None else texto
     return huella_texto(texto), huella_palabras(texto)
 
 
 def registrar(ruta: Path, curriculum: Curriculum | None = None, cobro: CobroCurriculum | None = None) -> None:
-    for h in huellas_de(ruta):
+    texto = detector.texto_cv(ruta)
+    if not sello.PATRON.sub("", detector.plano(texto)).strip():
+        return  # sin texto: una huella vacía haría pasar por pagado cualquier otra imagen
+    for h in huellas_de(ruta, texto):
         HuellaDocumento.objects.create(huella=h, curriculum_codigo=curriculum.pk if curriculum else "", cobro=cobro)
 
 
@@ -94,7 +97,7 @@ def _buscar_curriculum(telefono: str, correo: str, cabecera: str) -> Curriculum 
 
 
 def identificar(ruta_pdf: Path, ruta_original: Path | None = None) -> Resultado:
-    texto = detector.texto(ruta_pdf)
+    texto = detector.texto_cv(ruta_pdf)
     plano = detector.plano(texto)
     huella, palabras = huella_texto(texto), huella_palabras(texto)
     hallado = detectar(texto)

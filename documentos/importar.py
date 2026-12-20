@@ -15,7 +15,7 @@ from pathlib import Path
 from django.conf import settings
 from django.utils import timezone
 
-from . import carpeta
+from . import carpeta, ocr
 
 log = logging.getLogger(__name__)
 EXTENSIONES = {".pdf", ".docx", ".doc"}
@@ -238,14 +238,25 @@ def importar(origen: Path, avance=None) -> dict:
                 else:
                     pdf = _pdf_de(archivo, Path(temporal) / str(i))
                     texto = detector.texto(pdf)
-                    if detector.revisar(pdf) in ("cv", "printable"):
-                        _importar_cv(archivo, pdf, texto)
+                    tipo, texto_cv = detector.analizar(pdf)
+                    if tipo in ("cv", "printable"):
+                        _importar_cv(archivo, pdf, texto_cv)
                         resumen["curriculos"] += 1
                     elif detector_cartas.es_carta(pdf):
                         _importar_carta(archivo, pdf, texto, detector.plano(texto))
                         resumen["cartas"] += 1
                     else:
-                        resumen["saltados"].append(relativo)
+                        # hoja por hoja: anexos delante de la hoja de vida y hojas que son una imagen
+                        paginas = ocr.texto_por_pagina(pdf)
+                        leido = "\n".join(paginas)
+                        if (inicio := detector.buscar_cv(paginas)) is not None:
+                            _importar_cv(archivo, pdf, "\n".join(paginas[inicio:]))
+                            resumen["curriculos"] += 1
+                        elif len(paginas) <= detector_cartas.MAX_PAGINAS and detector_cartas.es_texto_carta(leido):
+                            _importar_carta(archivo, pdf, leido, detector.plano(leido))
+                            resumen["cartas"] += 1
+                        else:
+                            resumen["saltados"].append(relativo)
             except Exception as e:  # un archivo dañado no detiene el resto
                 log.info("No se pudo importar %s: %s", archivo, e)
                 resumen["errores"].append(relativo)
