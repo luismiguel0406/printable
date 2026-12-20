@@ -56,7 +56,13 @@ def test_otros_documentos_no(tmp_path, lineas):
 
 
 def test_documentos_largos_no_se_toman_por_curriculum(tmp_path):
-    assert detector.revisar(pdf(tmp_path, TEXTO_CV, paginas=6)) == ""
+    assert detector.revisar(pdf(tmp_path, TEXTO_CV, paginas=20)) == ""
+
+
+def test_informe_largo_con_secciones_sin_contacto_no_es_cv(tmp_path):
+    from tests.documentos.test_importar_anexos import varias
+    informe = ["Informe de pasantía", "Objetivo", "Experiencia en el área", "Educación continua", "Referencias bibliográficas"]
+    assert detector.revisar(varias(tmp_path / "informe.pdf", [["Portada"], informe, ["Conclusión"], ["Anexo"], ["Fin"]])) == ""
 
 
 def test_sello_de_printable(tmp_path):

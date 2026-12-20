@@ -238,8 +238,9 @@ def importar(origen: Path, avance=None) -> dict:
                 else:
                     pdf = _pdf_de(archivo, Path(temporal) / str(i))
                     texto = detector.texto(pdf)
-                    if detector.revisar(pdf) in ("cv", "printable"):
-                        _importar_cv(archivo, pdf, texto)
+                    tipo, texto_cv = detector.analizar(pdf)
+                    if tipo in ("cv", "printable"):
+                        _importar_cv(archivo, pdf, texto_cv)
                         resumen["curriculos"] += 1
                     elif detector_cartas.es_carta(pdf):
                         _importar_carta(archivo, pdf, texto, detector.plano(texto))

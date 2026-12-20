@@ -18,6 +18,9 @@ DPI = 200
 FALSO: dict[str, str] = {}
 _motor = None
 _candado = threading.Lock()
+_hilos = threading.local()
+_leidas: dict[tuple, str] = {}     # (archivo, fecha, tamaño, lector, hoja) → texto: Imprimir pregunta varias veces
+MAX_CACHE = 300
 
 
 class ErrorOCR(Exception):
@@ -48,16 +51,27 @@ def _falso(pagina) -> str:
     return "\n".join(t for t in textos if t)
 
 
+def _iniciar_hilo() -> None:
+    """WinRT pide iniciarse en cada hilo que lo usa (Printable atiende cada pedido en un hilo)."""
+    if getattr(_hilos, "listo", False):
+        return
+    from winrt.runtime import ApartmentType, init_apartment
+    try:
+        init_apartment(ApartmentType.MULTI_THREADED)
+    except Exception:
+        pass  # ya estaba iniciado en este hilo
+    _hilos.listo = True
+
+
 def _motor_windows():
     global _motor
+    try:
+        _iniciar_hilo()
+    except Exception as e:
+        raise ErrorOCR(f"El lector de texto de Windows no está disponible ({type(e).__name__}).") from e
     if _motor is not None:
         return _motor
     try:
-        from winrt.runtime import ApartmentType, init_apartment
-        try:
-            init_apartment(ApartmentType.MULTI_THREADED)
-        except Exception:
-            pass  # ya estaba listo en este hilo
         from winrt.windows.globalization import Language
         from winrt.windows.media.ocr import OcrEngine
     except Exception as e:
@@ -122,7 +136,20 @@ def leer_pagina(pagina) -> str:
     return ""
 
 
-def texto_por_pagina(ruta: Path) -> list[str]:
+def _leer_con_cache(ruta: Path, pagina, i: int) -> str:
+    try:
+        st = Path(ruta).stat()
+        clave = (str(ruta), st.st_mtime_ns, st.st_size, getattr(settings, "OCR_BACKEND", "windows"), i)
+    except OSError:
+        return leer_pagina(pagina)
+    if clave not in _leidas:
+        if len(_leidas) >= MAX_CACHE:
+            _leidas.clear()
+        _leidas[clave] = leer_pagina(pagina)
+    return _leidas[clave]
+
+
+def texto_por_pagina(ruta: Path, max_leidas: int = MAX_LEIDAS) -> list[str]:
     """El texto de cada hoja; las que son imagen se leen con el lector de Windows."""
     import fitz
 
@@ -132,9 +159,9 @@ def texto_por_pagina(ruta: Path) -> list[str]:
             for i in range(min(doc.page_count, MAX_PAGINAS)):
                 pagina = doc[i]
                 texto = pagina.get_text()
-                if len(texto.strip()) < MIN_TEXTO and leidas < MAX_LEIDAS and pagina.get_images():
+                if len(texto.strip()) < MIN_TEXTO and leidas < max_leidas and pagina.get_images():
                     leidas += 1
-                    texto = leer_pagina(pagina) or texto
+                    texto = _leer_con_cache(ruta, pagina, i) or texto
                 paginas.append(texto)
     except Exception:
         log.info("No se pudo abrir %s", ruta, exc_info=True)
