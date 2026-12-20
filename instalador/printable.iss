@@ -64,6 +64,11 @@ procedure DetenerPrintable;
 var
   Codigo: Integer;
 begin
+  { El vigilante se reinicia solo al minuto si se le cierra a la fuerza: si eso pasa en medio de la copia,
+    deja archivos ocupados y la actualización se cancela. Se detiene y desactiva la tarea antes de cerrarlo;
+    el paso «Instalando el vigilante» la vuelve a crear activa al final. }
+  Exec('schtasks.exe', '/End /TN "Printable\Vigilante"', '', SW_HIDE, ewWaitUntilTerminated, Codigo);
+  Exec('schtasks.exe', '/Change /TN "Printable\Vigilante" /DISABLE', '', SW_HIDE, ewWaitUntilTerminated, Codigo);
   { Cierra solo el pythonw de esta instalación, no otros programas en Python. }
   Exec('powershell.exe',
     '-NoProfile -Command "Get-Process pythonw,python -ErrorAction SilentlyContinue | Where-Object { $_.Path -like ''' +
