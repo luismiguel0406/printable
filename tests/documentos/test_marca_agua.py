@@ -1,4 +1,4 @@
-"""La vista previa de un currículum o una carta sin cobrar lleva «VISTA PREVIA — SIN COBRAR» encima."""
+"""La vista previa de un currículum o una carta sin cobrar lleva «VISTA PREVIA» encima."""
 from decimal import Decimal
 
 import pytest
@@ -23,7 +23,7 @@ def precios(settings, tmp_path):
 
 def test_marcar_agrega_la_capa_una_sola_vez():
     html = marcar("<html><body><p>Hola</p></body></html>")
-    assert html.count(f'id="{ID}"') == 1 and "SIN COBRAR" in html and html.index(ID) < html.index("</body>")
+    assert html.count(f'id="{ID}"') == 1 and "VISTA PREVIA" in html and html.index(ID) < html.index("</body>")
     assert "pointer-events:none" in html and marcar(html) == html
     assert f'id="{ID}"' in marcar("<p>sin body</p>")
 

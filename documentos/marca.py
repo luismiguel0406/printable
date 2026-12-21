@@ -5,11 +5,11 @@ Solo va en la vista previa del editor; el PDF y el Word (que ya exigen el cobro)
 from urllib.parse import quote
 
 ID = "marca-sin-cobrar"
-TEXTO = "VISTA PREVIA — SIN COBRAR"
+TEXTO = "VISTA PREVIA"
 
-_SVG = f"""<svg xmlns="http://www.w3.org/2000/svg" width="460" height="300">
-<text x="230" y="150" text-anchor="middle" dominant-baseline="middle" transform="rotate(-32 230 150)"
- font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="700" letter-spacing="2"
+_SVG = f"""<svg xmlns="http://www.w3.org/2000/svg" width="330" height="210">
+<text x="165" y="105" text-anchor="middle" dominant-baseline="middle" transform="rotate(-32 165 105)"
+ font-family="Arial, Helvetica, sans-serif" font-size="34" font-weight="700" letter-spacing="4"
  fill="rgb(190,30,45)" fill-opacity="0.28">{TEXTO}</text></svg>"""
 _FONDO = "data:image/svg+xml;charset=utf-8," + quote(" ".join(_SVG.split()))
 
