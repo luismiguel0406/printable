@@ -173,9 +173,16 @@ def vista(request):
                                   Path(cv.foto.path) if cv and cv.foto else None)
         except word.ErrorPlantilla as e:
             html = f'<p style="font:16px sans-serif;padding:2rem;color:#b3261e">{escape(str(e))}</p>'
-        return HttpResponse(html, content_type="text/html; charset=utf-8")
+        return HttpResponse(_con_marca(html, cv), content_type="text/html; charset=utf-8")
     html = render_hoja(D.limpiar(request.POST), clave, foto_url=foto)
-    return HttpResponse(html, content_type="text/html; charset=utf-8")
+    return HttpResponse(_con_marca(html, almacen.obtener(request.POST.get("cv"))), content_type="text/html; charset=utf-8")
+
+
+def _con_marca(html: str, cv) -> str:
+    """Sin cobrar, la vista previa lleva la marca de agua: una captura no le sirve al cliente."""
+    from documentos.marca import marcar
+
+    return html if cv is not None and C.estado(cv).al_dia else marcar(html)
 
 
 def _pdf(cv: Curriculum) -> tuple[Path, int]:

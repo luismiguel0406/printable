@@ -38,6 +38,7 @@
 
 <form method="post" class="carta-editor" id="carta-form" enctype="multipart/form-data" action="{% if carta %}{% url 'cartas:editar' carta.pk %}{% else %}{% url 'cartas:nueva' %}{% endif %}">{% csrf_token %}
 <input type="hidden" name="tipo" value="{{ tipo }}">
+<input type="hidden" name="carta" value="{{ carta.pk|default:'' }}">
 <div class="carta-form">
   {% for grupo, campos in grupos.items %}
   <fieldset><legend>{{ grupo }}</legend>
