@@ -109,6 +109,7 @@ end;
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   Py, Conf: String;
+  Codigo: Integer;
 begin
   if CurStep = ssPostInstall then
   begin
@@ -133,6 +134,10 @@ begin
         mbError, MB_OK, IDOK);
     end;
   end;
+  { «Actualizar ahora» desde Printable: se vuelve a abrir solo, con el usuario de siempre (no como administrador). }
+  if (CurStep = ssDone) and (ExpandConstant('{param:ACTUALIZAR|0}') = '1') then
+    ExecAsOriginalUser(ExpandConstant('{app}\python\pythonw.exe'), '"' + ExpandConstant('{app}\app\lanzador.py') + '"',
+      ExpandConstant('{app}\app'), SW_SHOWNORMAL, ewNoWait, Codigo);
   if (CurStep = ssDone) and not WizardSilent then
     MsgBox('Para que nadie pueda apagar el vigilante:' + #13#10#13#10 +
       '  1. Crea una cuenta estándar de Windows para los empleados.' + #13#10 +

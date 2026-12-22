@@ -47,6 +47,7 @@ $Excluir = @(".git", ".github", ".superpowers", ".descargas", "dist", "tests", "
 robocopy $Raiz "$Destino\app" /E /NFL /NDL /NJH /NJS /XD $Excluir /XF "db.sqlite3*" ".clave_secreta" "*.pyc" "spike_perfil.bin" | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "robocopy falló ($LASTEXITCODE)" }
 $global:LASTEXITCODE = 0
+Set-Content "$Destino\app\VERSION" $Version -Encoding ascii -NoNewline   # Printable la compara con la publicada
 
 Write-Host "== Comprobando el Python incluido"
 $Py = "$Destino\python\python.exe"
