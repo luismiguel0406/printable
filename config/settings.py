@@ -67,6 +67,7 @@ INSTALLED_APPS = [
     "cartas",
     "documentos",
     "ia",
+    "respaldo",
     "consolas",
     "auditoria",
     "escaner",

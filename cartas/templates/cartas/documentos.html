@@ -29,6 +29,6 @@
   </section>
 </div>
 {% if user.is_superuser %}
-<p style="margin-top:1.2rem;max-width:56rem"><small>Se guardan en la carpeta <code>{{ carpeta }}</code> de esta PC. <a href="{% url 'documentos_carpeta' %}">Cambiar carpeta</a> · <a href="{% url 'documentos_importar' %}">Importar documentos viejos</a> · <a href="{% url 'documentos_ia' %}">IA (Gemini)</a></small></p>
+<p style="margin-top:1.2rem;max-width:56rem"><small>Se guardan en la carpeta <code>{{ carpeta }}</code> de esta PC. <a href="{% url 'documentos_carpeta' %}">Cambiar carpeta</a> · <a href="{% url 'documentos_importar' %}">Importar documentos viejos</a> · <a href="{% url 'documentos_ia' %}">IA (Gemini)</a> · <a href="{% url 'respaldo:inicio' %}">Respaldo</a></small></p>
 {% endif %}
 {% endblock %}

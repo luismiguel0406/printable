@@ -58,6 +58,7 @@ def armar(dia) -> dict:
     from curriculos.models import CobroCurriculum
     from monedas.models import VentaMoneda
     from papeleria.models import Venta
+    from respaldo import tareas as respaldo
     from trabajos.models import Trabajo, VentaCopia
 
     ini, fin = _rango(dia)
@@ -68,6 +69,7 @@ def armar(dia) -> dict:
     consolas = alquileres.aggregate(m=Sum("minutos"), g=Sum("minutos_gratis"))
     recargas = VentaMoneda.objects.filter(anulada=False, fecha__gte=ini, fecha__lt=fin).aggregate(t=Sum("total"), c=Sum("costo"))
     return {
+        "respaldo": respaldo.alerta(),
         "dia": dia, "fecha": fecha_larga(dia), "categorias": categorias, "total": total,
         "semana_pasada": semana, "cambio": round((total - semana) * 100 / semana) if semana else None,
         "horas_consola": horas(consolas["m"]), "horas_gratis": horas(consolas["g"]) if consolas["g"] else "",
@@ -114,6 +116,8 @@ def _alertas(d) -> list[str]:
         a.append(f"{d['ventas_anuladas']} venta(s) anulada(s)")
     if d["logros_anulados"]:
         a.append(f"{d['logros_anulados']} logro(s) anulado(s)")
+    if d.get("respaldo"):
+        a.append(d["respaldo"])
     return a
 
 
