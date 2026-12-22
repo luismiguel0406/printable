@@ -171,11 +171,20 @@ def vista(request):
             html = word.vista_png(ruta, T.contexto(tipo, datos), None)
         except word.ErrorPlantilla as e:
             html = f'<p style="font:16px sans-serif;padding:2rem;color:#b3261e">{escape(str(e))}</p>'
-        return HttpResponse(html, content_type="text/html; charset=utf-8")
+        return HttpResponse(_con_marca(html, request), content_type="text/html; charset=utf-8")
     logo = request.POST.get("logo_url", "")
     if not re.match(r"^(blob:|/cartas/[0-9A-Z]{1,12}/logo/|/cartas/empresa-logo/\?)", logo):
         logo = ""
-    return HttpResponse(R.html(T.bloques(tipo, datos, logo=logo or None)), content_type="text/html; charset=utf-8")
+    return HttpResponse(_con_marca(R.html(T.bloques(tipo, datos, logo=logo or None)), request),
+                        content_type="text/html; charset=utf-8")
+
+
+def _con_marca(html: str, request) -> str:
+    """Sin cobrar, la vista previa lleva la marca de agua: una captura no le sirve al cliente."""
+    from documentos.marca import marcar
+
+    c = almacen.obtener(request.POST.get("carta") or "")
+    return html if c is not None and C.estado(c).al_dia else marcar(html)
 
 
 def empresa(request):
