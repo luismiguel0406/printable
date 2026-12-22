@@ -7,8 +7,11 @@ $Py = "$App\python\python.exe"
 $env:PRINTABLE_DATOS = $Datos
 
 function Paso($Texto) { Write-Host "`n=== $Texto" }
-function Instalar {
-    $p = Start-Process $Setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LOG=$PWD\instalacion.log" -Wait -PassThru
+function Instalar([string]$Extra = "/ACTUALIZAR=0") {
+    # Sin -Wait: esperaría también a Printable, que queda abierto después de actualizar.
+    $p = Start-Process $Setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", $Extra, "/LOG=$PWD\instalacion.log" -PassThru
+    $null = $p.Handle
+    if (-not $p.WaitForExit(900000)) { throw "El instalador no terminó en 15 minutos" }
     Get-Content instalacion.log | Select-String "Paso:|Resultado:|Pasos con error" | ForEach-Object { Write-Host $_ }
     if ($p.ExitCode -ne 0) {
         Write-Host "--- Últimas líneas del registro del instalador ---"
@@ -79,9 +82,13 @@ Get-ChildItem "$Datos\entrada" -Recurse | Format-Table FullName, Length | Out-St
 Paso "Actualizar (reinstalar) conserva los datos"
 & $Py "$App\app\instalador\prueba_humo.py" datos
 Get-ChildItem $Datos -Force | Format-Table Name, Length, LastWriteTime | Out-String | Write-Host
-Stop-Process -Id $Lanzador.Id -Force -ErrorAction SilentlyContinue
-Start-Sleep 2
-Instalar
+# Como «Actualizar ahora»: con Printable abierto. El instalador lo cierra y lo vuelve a abrir.
+Instalar "/ACTUALIZAR=1"
+if (-not $Lanzador.HasExited) { throw "La actualización no cerró el Printable viejo" }
+Esperar { Responde } 90 "que Printable vuelva solo después de actualizar"
+$Estado = Invoke-RestMethod "http://127.0.0.1:8000/actualizar/estado/"
+Write-Host "Printable volvió solo con la versión $($Estado.version)"
+if ($Setup -notlike "*$($Estado.version).exe") { throw "La versión instalada no coincide con el instalador" }
 Get-ChildItem $Datos -Force | Format-Table Name, Length, LastWriteTime | Out-String | Write-Host
 & $Py "$App\app\instalador\prueba_humo.py" datos
 if ($LASTEXITCODE -ne 0) { throw "Se perdieron los datos al reinstalar" }

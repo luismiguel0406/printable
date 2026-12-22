@@ -20,3 +20,16 @@ def alertas(request):
         return {"alertas_pendientes": pendientes()}
     except Exception:  # base sin migrar
         return {}
+
+
+def version(request):
+    """Al dueño: qué versión tiene y si hay una nueva (barra lateral)."""
+    if not getattr(request, "user", None) or not request.user.is_superuser:
+        return {}
+    try:
+        from actualizar.servicio import disponible, version_actual
+
+        nueva = disponible()
+        return {"version_printable": version_actual(), "version_nueva": nueva.version if nueva else ""}
+    except Exception:  # base sin migrar
+        return {}

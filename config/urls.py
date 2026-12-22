@@ -5,6 +5,7 @@ from django.contrib.auth import views as auth_views
 from config.entrar import FormularioEntrar
 from django.contrib.auth.decorators import login_not_required
 from django.views.generic import RedirectView
+from actualizar import views as actualizar_views
 from cartas import views as cartas_views
 from documentos import views as documentos_views
 from ia import views as ia_views
@@ -37,6 +38,8 @@ urlpatterns = [
     path("auditoria/", include("auditoria.urls")),
     path("escanear/", include("escaner.urls")),
     path("cuadre/", include("cuadre.urls")),
+    path("actualizar/", actualizar_views.inicio, name="actualizar"),
+    path("actualizar/estado/", actualizar_views.estado, name="actualizar_estado"),
     path("respaldo/", include("respaldo.urls")),
     path("", include("trabajos.urls")),
     # App local de un solo usuario: Django sirve estáticos y archivos subidos.

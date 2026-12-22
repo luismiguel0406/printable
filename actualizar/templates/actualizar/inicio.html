@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block titulo %}Actualizar Printable{% endblock %}
+{% block contenido %}
+<h1>Actualizar Printable</h1>
+<div class="tarjeta" style="max-width:38rem">
+  <p>Versión instalada: <b>{{ actual }}</b></p>
+  <div id="avance"{% if estado.fase == "" or estado.fase == "error" %} hidden{% endif %}>
+    <p class="aviso aviso-info"><span class="spinner" aria-hidden="true"></span> <span id="avance-texto">Bajando la versión nueva…</span></p>
+    <progress id="avance-barra" max="100" value="{{ estado.porcentaje }}" style="width:100%"></progress>
+  </div>
+  {% if estado.fase == "error" %}<p class="aviso aviso-error">{{ estado.error }}</p>{% endif %}
+  {% if nueva %}
+  <h2>Hay una versión nueva: {{ nueva.version }}</h2>
+  {% if nueva.novedades %}<div class="novedades">{{ nueva.novedades|linebreaks }}</div>{% endif %}
+  <p>Printable se cierra un par de minutos y vuelve a abrirse solo. Hazlo cuando no estés imprimiendo ni cobrando.</p>
+  <ol>
+    <li>Pulsa «Actualizar ahora» y espera la descarga ({{ nueva.tamano|filesizeformat }}).</li>
+    <li>Windows pregunta si permites los cambios: pulsa <b>Sí</b>. Si no ves la pregunta, busca el escudo que parpadea en la barra de tareas.</li>
+  </ol>
+  <form method="post">{% csrf_token %}<button name="accion" value="instalar" id="b-actualizar"{% if estado.fase != "" and estado.fase != "error" %} disabled{% endif %}>Actualizar ahora</button></form>
+  <p><small>Antes de instalar se guarda una copia de tus datos. Tus documentos y ventas no se tocan.</small></p>
+  {% else %}
+  {% if cfg.error %}<p class="aviso aviso-advertencia">{{ cfg.error }}</p>
+  {% elif cfg.revisado %}<p class="aviso aviso-exito">Tienes la última versión.</p>{% endif %}
+  <form method="post">{% csrf_token %}<button class="secundario" name="accion" value="buscar">Buscar ahora</button></form>
+  {% endif %}
+  {% if cfg.revisado %}<p><small>Última revisión: {{ cfg.revisado|date:"d/m/Y" }}, {{ cfg.revisado|time:"g:i A" }}. Printable busca solo dos veces al día.</small></p>{% endif %}
+</div>
+<style>.novedades { border-left:3px solid var(--cian); padding:.1rem 0 .1rem .9rem; } .novedades p { margin:.3rem 0; }</style>
+{% if estado.fase != "" and estado.fase != "error" %}
+<script>
+(function () {
+  const actual = "{{ actual|escapejs }}", texto = document.getElementById("avance-texto"), barra = document.getElementById("avance-barra");
+  const inicio = Date.now(); let instalando = 0;
+  async function ver() {
+    try {
+      const d = await (await fetch("{% url 'actualizar_estado' %}", {cache: "no-store"})).json();
+      if (d.version !== actual || d.fase === "error") return location.replace("{% url 'actualizar' %}");
+      if (d.fase === "bajando") { texto.textContent = `Bajando la versión nueva… ${d.porcentaje} %`; barra.value = d.porcentaje; }
+      else if (d.fase === "copiando") texto.textContent = "Guardando una copia de tus datos…";
+      else if (d.fase === "instalando") {
+        instalando = instalando || Date.now(); barra.removeAttribute("value");
+        texto.textContent = "Windows pide permiso para instalar: pulsa «Sí».";
+        if (Date.now() - instalando > 180000) { texto.textContent = "No se instaló. Si dijiste «No» en la pregunta de Windows, vuelve a pulsar «Actualizar ahora».";
+          barra.hidden = true; const b = document.getElementById("b-actualizar"); if (b) b.disabled = false; return; }
+      } else if (Date.now() - inicio > 5000) return location.replace("{% url 'actualizar' %}");
+    } catch (e) { barra.removeAttribute("value"); texto.textContent = "Instalando… Printable vuelve solo en un par de minutos. No cierres esta página."; }
+    setTimeout(ver, 1500);
+  }
+  ver();
+})();
+</script>
+{% endif %}
+{% endblock %}

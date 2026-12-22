@@ -161,3 +161,9 @@ El vigilante que cancela lo impreso por fuera corre como **SYSTEM** (tarea progr
 - Quedan 14 días y 12 meses de la base de datos, y 60 días de los documentos cambiados o borrados.
 - Las claves de Gmail, PayPal y Gemini no se guardan en el respaldo.
 - PC nueva: instala, crea un usuario cualquiera, elige la misma carpeta en Respaldo, restaura la fecha, vuelve a poner las claves y reinicia.
+
+## Actualizar desde Printable
+
+- Printable busca dos veces al día la última versión publicada en GitHub Releases. El dueño ve «Actualizar a X» en la barra lateral.
+- «Actualizar ahora» baja el instalador, comprueba su huella SHA-256, guarda una copia de los datos en `antes de actualizar` y lo abre. Windows pide permiso de administrador.
+- Para publicar una versión: ejecutar el flujo «Instalador» en `main` (campo *novedades* = lo que lee el dueño). Solo se publica si pasan las pruebas y la instalación.
