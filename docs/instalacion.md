@@ -153,3 +153,11 @@ El vigilante que cancela lo impreso por fuera corre como **SYSTEM** (tarea progr
 - *"No se pudo abrir la impresora"*: revisa que la Epson esté encendida y que el nombre en Windows sea el mismo del perfil.
 - Perfil con la insignia **Revisar**: se actualizó el driver; abre las preferencias de ese perfil y vuelve a guardarlas.
 - *"No se pudo convertir el Word"*: instala Microsoft Office o LibreOffice.
+
+## Respaldo y PC nueva
+
+- El dueño lo activa en **Historial → Ventas por día → Respaldo**: elige un USB o una carpeta de Google Drive / OneDrive y la hora.
+- Lo hace el propio Printable (no el servicio SYSTEM), porque la unidad de Google Drive solo se ve dentro de la sesión de Windows.
+- Quedan 14 días y 12 meses de la base de datos, y 60 días de los documentos cambiados o borrados.
+- Las claves de Gmail, PayPal y Gemini no se guardan en el respaldo.
+- PC nueva: instala, crea un usuario cualquiera, elige la misma carpeta en Respaldo, restaura la fecha, vuelve a poner las claves y reinicia.

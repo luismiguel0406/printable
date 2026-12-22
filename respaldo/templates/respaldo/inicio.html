@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block titulo %}Respaldo{% endblock %}
+{% block contenido %}
+<a class="volver" href="{% url 'trabajos:por_dia' %}">← Ventas por día</a>
+<h1 style="margin-top:.3rem">Respaldo</h1>
+<p style="max-width:56rem">Una vez al día Printable copia las ventas, los clientes, los precios y todos los currículums y cartas a un USB o a una carpeta de la nube. Si la PC se daña, con esa copia lo recuperas todo.</p>
+
+{% if haciendo %}
+<p class="aviso aviso-info" id="respaldo-en-curso"><span class="spinner" aria-hidden="true"></span>
+  {% if haciendo == "restaurar" %}Restaurando… No cierres Printable ni vendas hasta que termine. Después tendrás que entrar otra vez.{% else %}Haciendo el respaldo… Puedes seguir trabajando.{% endif %}</p>
+<script>
+(function espera() { setTimeout(() => fetch("{% url 'respaldo:avance' %}").then(r => r.json())
+  .then(d => d.en_curso ? espera() : location.replace("{% url 'respaldo:inicio' %}")).catch(espera), 1500); })();
+</script>
+{% endif %}
+{% if cfg.restaurado %}<p class="aviso aviso-info">{{ cfg.restaurado }}</p>{% endif %}
+
+<div class="fila respaldo" style="gap:1.5rem;align-items:flex-start;flex-wrap:wrap">
+<section class="tarjeta" style="flex:1;min-width:20rem;max-width:34rem">
+  <h2 style="margin-top:0">Estado</h2>
+  {% if not cfg.ruta %}<p class="aviso aviso-advertencia">Todavía no hay respaldo. Elige abajo dónde guardarlo.</p>
+  {% else %}
+    {% if cfg.ultimo_error %}<p class="aviso aviso-error">{{ cfg.ultimo_error }} <small>Se vuelve a intentar cada 10 minutos.</small></p>
+    {% elif not conectado %}<p class="aviso aviso-advertencia">La carpeta del respaldo no está conectada ahora mismo.</p>{% endif %}
+    {% if cfg.por_decidir %}<p class="aviso aviso-advertencia"><b>Esa carpeta ya tiene un respaldo de Printable.</b> Si la PC es nueva o se perdió algo, restáuralo primero. Si lo que hay ahora en Printable es lo bueno, pulsa «Hacer respaldo ahora». Hasta entonces no se copia nada.</p>{% endif %}
+    <p>Último respaldo: {% if cfg.ultimo_ok %}<b>{{ cfg.ultimo_ok|date:"l d/m/Y"|capfirst }}, {{ cfg.ultimo_ok|time:"g:i A" }}</b>{% if atrasado %} <span class="error">(atrasado)</span>{% endif %}<br><small>{{ cfg.resumen }}</small>{% else %}todavía ninguno{% endif %}</p>
+    {% if mismo_disco %}<p class="aviso aviso-advertencia">Esta carpeta está en el mismo disco que Printable. Si el disco se daña, se pierde también el respaldo. Usa un USB o una carpeta de la nube.</p>{% endif %}
+    <form method="post">{% csrf_token %}<button name="accion" value="ahora"{% if haciendo %} disabled{% endif %}>Hacer respaldo ahora</button></form>
+  {% endif %}
+  <h3>Dónde y a qué hora</h3>
+  <form method="post">{% csrf_token %}
+    <p><label for="r-ruta">Carpeta</label><input id="r-ruta" name="ruta" value="{{ ruta }}" style="width:100%" spellcheck="false" placeholder="E:\ o C:\Users\Luis\Mi unidad">
+    <small>Printable crea ahí una carpeta llamada «Respaldo de Printable».</small></p>
+    {% if sugerencias %}<p class="botones">{% for s in sugerencias %}<button type="button" class="secundario" data-ruta="{{ s.ruta }}" onclick="document.getElementById('r-ruta').value=this.dataset.ruta">{{ s.nombre }}</button>{% endfor %}</p>{% endif %}
+    <p><label for="r-hora">Hora</label><input id="r-hora" type="time" name="hora" value="{{ cfg.hora|time:'H:i' }}" required>
+    <small>Si la PC está apagada a esa hora, lo hace cuando la enciendas.</small></p>
+    <button name="accion" value="guardar"{% if haciendo %} disabled{% endif %}>{% if cfg.ruta %}Guardar cambios{% else %}Activar respaldo{% endif %}</button>
+  </form>
+  <p><small>La carpeta lleva los datos de tus clientes: guarda el USB en un lugar seguro. Printable solo escribe en ese USB; si alguien conecta otro, no copia nada.</small></p>
+</section>
+
+<section class="tarjeta" style="flex:1;min-width:20rem;max-width:34rem">
+  <h2 style="margin-top:0">Restaurar</h2>
+  {% if respaldos %}
+  <p>Vuelve a poner Printable como estaba ese día. Lo vendido después de esa fecha deja de aparecer. Los currículums y cartas que ya están en la PC no se tocan; solo vuelven los que falten.</p>
+  <form method="post">{% csrf_token %}
+    <p><label for="r-archivo">Respaldo</label><select id="r-archivo" name="archivo" style="width:100%">
+      {% for r in respaldos %}<option value="{{ r.archivo }}">{{ r.fecha|date:"l d/m/Y"|capfirst }}, {{ r.fecha|time:"g:i A" }} · {{ r.tamano|filesizeformat }}</option>{% endfor %}</select></p>
+    <p><label for="r-confirmar">Escribe RESTAURAR para confirmar</label><input id="r-confirmar" name="confirmar" autocomplete="off" required></p>
+    <button class="peligro" name="accion" value="restaurar"{% if haciendo %} disabled{% endif %}>Restaurar este respaldo</button>
+  </form>
+  <p><small>Antes de restaurar se guarda una copia de cómo está todo ahora. Al terminar, entra con el usuario y la clave que tenías ese día y reinicia la PC.</small></p>
+  {% else %}<p>Aquí aparecen las fechas que puedes restaurar cuando haya un respaldo.</p>{% endif %}
+  <details><summary>¿La PC se dañó y tienes una nueva?</summary>
+    <ol><li>Instala Printable y crea un usuario cualquiera.</li>
+    <li>Entra aquí, elige la carpeta donde está «Respaldo de Printable» y pulsa «Activar respaldo». Printable reconoce el respaldo y no lo toca.</li>
+    <li>Escoge la fecha y restaura.</li>
+    <li>Vuelve a poner las claves de Gmail, PayPal y Gemini: por seguridad no se guardan en el respaldo.</li></ol></details>
+</section>
+</div>
+<style>.respaldo small { display:block; margin-top:.2rem; } .respaldo .botones { display:flex; flex-wrap:wrap; gap:.5rem; }</style>
+{% endblock %}

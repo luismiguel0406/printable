@@ -42,6 +42,9 @@ def servir() -> None:
     from django.core.wsgi import get_wsgi_application
     from waitress import serve
 
+    from respaldo import tareas
+
+    tareas.iniciar()
     serve(get_wsgi_application(), host="127.0.0.1", port=PUERTO, threads=4)
 
 
