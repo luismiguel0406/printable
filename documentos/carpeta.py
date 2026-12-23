@@ -63,12 +63,13 @@ def escribir_json_atomico(ruta: Path, contenido) -> None:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(contenido, f, ensure_ascii=False, indent=1, default=str)
         os.replace(tmp, ruta)
+        _leidos.pop(str(Path(ruta)), None)
     except BaseException:
         Path(tmp).unlink(missing_ok=True)
         raise
 
 
-_leidos: dict[str, tuple[tuple[int, int], object]] = {}  # ruta -> ((mtime, tamaño), contenido)
+_leidos: dict[str, tuple[tuple[int, int, int], object]] = {}  # ruta -> ((mtime, tamaño, archivo), contenido)
 
 
 def leer_json(ruta: Path, defecto=None):
@@ -78,7 +79,7 @@ def leer_json(ruta: Path, defecto=None):
         st = ruta.stat()
     except OSError:
         return defecto
-    marca = (st.st_mtime_ns, st.st_size)
+    marca = (st.st_mtime_ns, st.st_size, st.st_ino)  # cada guardado es un archivo nuevo: su número cambia aunque la fecha no
     guardado = _leidos.get(str(ruta))
     if guardado and guardado[0] == marca:
         return copy.deepcopy(guardado[1])

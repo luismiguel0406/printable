@@ -50,6 +50,30 @@ def test_trabajo_con_cargo_del_firmante():
     assert texto(tipos.bloques("trabajo", d))[-3:] == ["G. Soto", "Gerente General", "G Soto Inventory"]
 
 
+def test_trabajo_con_rnc_y_telefono_debajo_del_nombre():
+    d = tipos.limpiar("trabajo", {**RAFAEL, "rnc": "131123456", "telefono_empresa": "(809) 555 1234"})
+    b = tipos.bloques("trabajo", d)
+    assert texto(b)[:3] == ["G SOTO INVENTORY", "RNC: 1-31-12345-6 · Tel.: 809-555-1234", "Santo Domingo, República Dominicana"]
+    assert b[1].alinear == "centro" and b[0].despues < b[1].despues
+
+
+@pytest.mark.parametrize("rnc,tel,linea", [("131-12345-6", "", "RNC: 1-31-12345-6"), ("", "8295550199", "Tel.: 829-555-0199"),
+                                            ("22300937400", "", "RNC: 223-0093740-0"),               # persona física: su cédula
+                                            ("", "1 809 555 1234", "Tel.: 809-555-1234"),
+                                            ("en trámite", "809-555-1234 ext. 5", "RNC: en trámite · Tel.: 809-555-1234 ext. 5")])
+def test_cada_uno_es_opcional_y_se_escribe_bien(rnc, tel, linea):
+    d = tipos.limpiar("trabajo", {**RAFAEL, "rnc": rnc, "telefono_empresa": tel})
+    assert texto(tipos.bloques("trabajo", d))[1] == linea
+
+
+@pytest.mark.parametrize("posicion,orden", [("encima", ["logo", "G SOTO INVENTORY", "RNC: 1-31-12345-6"]),
+                                             ("debajo", ["G SOTO INVENTORY", "RNC: 1-31-12345-6", "logo"])])
+def test_rnc_con_logo(posicion, orden):
+    d = tipos.limpiar("trabajo", {**RAFAEL, "rnc": "131123456", "logo_posicion": posicion})
+    b = tipos.bloques("trabajo", d, logo="x.png")
+    assert ["logo" if x.imagen else x.plano for x in b[:3]] == orden
+
+
 def test_recomendacion_de_quien_ya_no_trabaja():
     d = tipos.limpiar("recomendacion", {**RAFAEL, "genero": "F", "nombre": "Ana Pérez", "hasta": "2025-06"})
     t = " ".join(texto(tipos.bloques("recomendacion", d)))
@@ -119,3 +143,9 @@ def test_contexto_para_plantillas_word():
     assert c["salario_cifras"] == "RD$50,000.00" and c["el_senor"] == "el señor" and c["portador"] == "portador"
     assert c["fecha_legal"].startswith("a los dieciocho") and c["desde_texto"] == "enero de 2022"
     assert c["parrafos"][0].startswith("Por medio de la presente")
+
+
+def test_rnc_y_telefono_llegan_a_las_plantillas_word():
+    d = tipos.limpiar("trabajo", {**RAFAEL, "rnc": "131123456", "telefono_empresa": "8095551234"})
+    c = tipos.contexto("trabajo", d)
+    assert (c["rnc"], c["telefono_empresa"]) == ("1-31-12345-6", "809-555-1234")

@@ -132,13 +132,16 @@ def empresa(nombre: str) -> dict | None:
     return empresas().get(" ".join((nombre or "").split()).lower())
 
 
-def recordar_empresa(nombre: str, firmante: str, cargo_firmante: str, ciudad: str) -> None:
+def recordar_empresa(nombre: str, firmante: str, cargo_firmante: str, ciudad: str, **otros) -> None:
+    """otros: rnc y telefono_empresa. Vacíos no borran los que ya se sabían (no todas las cartas los piden)."""
     nombre = " ".join((nombre or "").split())[:120]
     if not nombre:
         return
     with candado("cartas:empresas"):
         todas_ = empresas()
-        todas_[nombre.lower()] = {"nombre": nombre, "firmante": firmante, "cargo_firmante": cargo_firmante, "ciudad": ciudad}
+        antes = todas_.get(nombre.lower()) or {}
+        todas_[nombre.lower()] = {"nombre": nombre, "firmante": firmante, "cargo_firmante": cargo_firmante, "ciudad": ciudad,
+                                   **{k: otros.get(k) or antes.get(k, "") for k in ("rnc", "telefono_empresa")}}
         escribir_json_atomico(_ruta_empresas(), todas_)
 
 
