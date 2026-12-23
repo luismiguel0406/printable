@@ -63,7 +63,8 @@ def test_guardar_crea_la_carta_y_recuerda_la_empresa(cliente_empleado):
     assert (e["nombre"], e["firmante"]) == ("G Soto Inventory", "G. Soto")
     assert (almacen_cartas.CARTAS.base / "empresas.json").exists()
     r = cliente_empleado.get(reverse("cartas:empresa"), {"nombre": "g soto inventory"})
-    assert r.json() == {"firmante": "G. Soto", "cargo_firmante": "", "ciudad": "Santo Domingo, República Dominicana"}
+    assert r.json() == {"firmante": "G. Soto", "cargo_firmante": "", "ciudad": "Santo Domingo, República Dominicana",
+                        "rnc": "", "telefono_empresa": ""}
     assert cliente_empleado.get(reverse("cartas:empresa"), {"nombre": "otra"}).json() == {}
 
 
@@ -177,3 +178,36 @@ def test_el_word_descargado_no_queda_regado_en_temporales(cliente_empleado, sett
     b"".join(r.streaming_content)
     assert set(Path(tempfile.gettempdir()).iterdir()) - antes == set()
     assert (c.carpeta / "Carta de trabajo - Rafael Rey Lantigua Jorge.docx").exists()
+
+
+def test_la_empresa_recuerda_rnc_y_telefono(cliente_empleado):
+    crear(cliente_empleado, rnc="131123456", telefono_empresa="8095551234")
+    # otra carta de la misma empresa que no lleva esos campos no los borra
+    crear(cliente_empleado, tipo="recomendacion")
+    r = cliente_empleado.get(reverse("cartas:empresa"), {"nombre": "G Soto Inventory"}).json()
+    assert (r["rnc"], r["telefono_empresa"]) == ("1-31-12345-6", "809-555-1234")
+
+
+def test_editor_trae_rnc_y_telefono_opcionales(cliente_empleado):
+    html = cliente_empleado.get(reverse("cartas:nueva") + "?tipo=trabajo").content.decode()
+    assert 'name="rnc"' in html and 'name="telefono_empresa"' in html
+    assert 'name="rnc"' not in cliente_empleado.get(reverse("cartas:nueva") + "?tipo=renuncia").content.decode()
+
+
+def test_carta_cobrada_antes_de_estos_campos_sigue_pagada(cliente_empleado):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from cartas import cobro
+    c = crear(cliente_empleado)
+    for campo in ("rnc", "telefono_empresa"):
+        c.datos.pop(campo)                                              # como se guardó antes de esta versión
+    c.save()
+    CobroCarta.objects.create(carta_codigo=c.pk, tipo="trabajo", total=200, huella=cobro.huella(c))
+    CobroCarta.objects.update(fecha=timezone.now() - timedelta(days=5))
+    cliente_empleado.post(reverse("cartas:editar", args=[c.pk]), {**POST, "accion": "guardar"})
+    c = almacen_cartas.obtener(c.pk)
+    assert "rnc" in c.datos and cobro.estado(c).al_dia
+    cliente_empleado.post(reverse("cartas:editar", args=[c.pk]), {**POST, "rnc": "131123456", "accion": "guardar"})
+    assert not cobro.estado(almacen_cartas.obtener(c.pk)).al_dia       # ponerle el RNC sí es un cambio

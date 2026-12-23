@@ -91,3 +91,20 @@ def cedula(texto: str) -> str:
     if re.fullmatch(r"\d{11}", digitos):
         return f"{digitos[:3]}-{digitos[3:10]}-{digitos[10]}"
     return limpio
+
+
+def rnc(texto: str) -> str:
+    """9 dígitos → 1-31-12345-6. Una persona física usa su cédula como RNC."""
+    limpio = (texto or "").strip()
+    digitos = re.sub(r"[\s-]", "", limpio)
+    if re.fullmatch(r"\d{9}", digitos):
+        return f"{digitos[0]}-{digitos[1:3]}-{digitos[3:8]}-{digitos[8]}"
+    return cedula(limpio)
+
+
+def telefono(texto: str) -> str:
+    limpio = (texto or "").strip()
+    digitos = re.sub(r"[\s().+-]", "", limpio)
+    if m := re.fullmatch(r"1?(\d{3})(\d{3})(\d{4})", digitos):
+        return "-".join(m.groups())
+    return limpio

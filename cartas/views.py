@@ -94,7 +94,8 @@ def _guardar(request, c: Carta | None) -> Carta:
     c.empresa = datos.get("empresa", "")[:120]
     c.save()
     if datos.get("empresa") and "firmante" in datos:
-        almacen.recordar_empresa(datos["empresa"], datos["firmante"], datos.get("cargo_firmante", ""), datos.get("ciudad", ""))
+        almacen.recordar_empresa(datos["empresa"], datos["firmante"], datos.get("cargo_firmante", ""), datos.get("ciudad", ""),
+                                 rnc=datos.get("rnc", ""), telefono_empresa=datos.get("telefono_empresa", ""))
     if "logo_posicion" in datos:
         _logo(request, c)
     return c
@@ -192,7 +193,7 @@ def empresa(request):
     e = almacen.empresa(nombre)
     if not e:
         return JsonResponse({})
-    datos = {k: e.get(k, "") for k in ("firmante", "cargo_firmante", "ciudad")}
+    datos = {k: e.get(k, "") for k in ("firmante", "cargo_firmante", "ciudad", "rnc", "telefono_empresa")}
     if logo := almacen.logo_empresa(nombre):
         datos["logo"] = f"{reverse('cartas:logo_empresa')}?{urlencode({'nombre': nombre, 'v': int(logo.stat().st_mtime)})}"
     return JsonResponse(datos)

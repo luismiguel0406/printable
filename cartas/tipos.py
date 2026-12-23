@@ -61,6 +61,14 @@ def _empresa(): return [Campo("empresa", "Empresa", requerido=True, grupo="Empre
                         Campo("logo_posicion", "Logo de la empresa", "logo", defecto="encima", grupo="Empresa")]
 
 
+def _empresa_con_datos():
+    """La de la carta de trabajo: además, RNC y teléfono debajo del nombre."""
+    campos = _empresa()
+    campos[1:1] = [Campo("rnc", "RNC", largo=20, ayuda="Opcional", grupo="Empresa"),
+                   Campo("telefono_empresa", "Teléfono de la empresa", largo=40, ayuda="Opcional", grupo="Empresa")]
+    return campos
+
+
 def _persona(): return [Campo("genero", "Es", "genero", defecto="M", grupo="Empleado"),
                         Campo("nombre", "Nombre completo", requerido=True, largo=80, grupo="Empleado"),
                         Campo("cedula", "Cédula", largo=20, ayuda="Opcional", grupo="Empleado")]
@@ -73,7 +81,7 @@ def _jefe(): return [Campo("empresa", "Empresa", requerido=True, grupo="Para"),
 
 
 TIPOS: dict[str, Tipo] = {
-    "trabajo": Tipo("Carta de trabajo", "CARTA DE TRABAJO", _carta() + _empresa() + _persona() + [
+    "trabajo": Tipo("Carta de trabajo", "CARTA DE TRABAJO", _carta() + _empresa_con_datos() + _persona() + [
         Campo("cargo", "Cargo", requerido=True, grupo="Empleado"),
         Campo("desde", "Trabaja desde", "mes", requerido=True, grupo="Empleado"),
         Campo("salario", "Salario mensual (RD$)", "monto", ayuda="Opcional", grupo="Empleado"),
@@ -169,6 +177,10 @@ def limpiar(tipo: str, post) -> dict:
             valor = nombre_propio(valor)
         elif c.nombre.startswith("cedula"):
             valor = letras.cedula(valor)
+        elif c.nombre == "rnc":
+            valor = letras.rnc(valor)
+        elif c.nombre == "telefono_empresa":
+            valor = letras.telefono(valor)
         elif c.nombre in ("cargo", "cargo_firmante", "cargo_destinatario"):
             valor = primera_mayuscula(valor)
         if not valor and c.defecto and c.tipo not in ("genero",):
@@ -197,9 +209,13 @@ def _b(texto: str) -> str:
 def _encabezado(tipo: str, d: dict, membrete: bool, logo=None) -> list[Bloque]:
     hoy = _hoy(d)
     bloques = [Bloque(_b(d.get("empresa", "").upper()) if d.get("empresa") else "", "centro", True, 14, 30)] if membrete else []
+    contacto = " · ".join(f"{t} {d[k]}" for t, k in (("RNC:", "rnc"), ("Tel.:", "telefono_empresa")) if d.get(k))
+    if membrete and contacto:
+        bloques[0].despues = 2
+        bloques.append(Bloque(contacto, "centro", tam=11, despues=30))
     if membrete and logo:
         if d.get("logo_posicion") == "debajo":
-            bloques[0].despues = 6
+            bloques[-1].despues = 6
             bloques.append(Bloque("", "centro", despues=24, imagen=str(logo)))
         else:
             bloques.insert(0, Bloque("", "centro", despues=8, imagen=str(logo)))

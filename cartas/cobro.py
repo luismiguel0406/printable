@@ -12,9 +12,13 @@ from .almacen import Carta
 from .models import CobroCarta, ConfigCartas
 
 
+CAMPOS_NUEVOS = ("rnc", "telefono_empresa")  # vacíos no cuentan: las cartas cobradas antes de existir siguen pagadas
+
+
 def huella(c: Carta) -> str:
+    datos = {k: v for k, v in c.datos.items() if v or k not in CAMPOS_NUEVOS}
     logo = hashlib.sha256(c.logo.read_bytes()).hexdigest() if c.logo else ""
-    partes = [c.tipo, c.plantilla, c.datos] + ([logo] if logo else [])  # sin logo: igual que antes (cobros viejos)
+    partes = [c.tipo, c.plantilla, datos] + ([logo] if logo else [])  # sin logo: igual que antes (cobros viejos)
     return hashlib.sha256(json.dumps(partes, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
