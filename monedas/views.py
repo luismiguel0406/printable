@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from config import catalogo
 from config.permisos import solo_dueno
 from trabajos.resumen import inicio_de_hoy, resumen_del_dia
 
@@ -72,9 +73,7 @@ def vender(request):
 @solo_dueno
 @require_POST
 def anular(request, pk):
-    v = get_object_or_404(VentaMoneda, pk=pk)
-    v.anulada = True
-    v.save(update_fields=["anulada"])
+    v = catalogo.anular(VentaMoneda, pk)
     messages.info(request, f"Recarga de RD$ {v.total:,.2f} para {v.jugador} anulada.")
     return redirect("monedas:vender")
 
@@ -93,20 +92,13 @@ def paquetes(request):
 @solo_dueno
 @require_POST
 def paquete_editar(request, pk):
-    paquete = get_object_or_404(Paquete, pk=pk)
-    form = PaqueteForm(request.POST, instance=paquete)
-    if form.is_valid():
-        form.save()
-        messages.success(request, f"Paquete «{paquete}» guardado.")
-    else:
-        messages.error(request, " ".join(e for errs in form.errors.values() for e in errs))
+    form = PaqueteForm(request.POST, instance=get_object_or_404(Paquete, pk=pk))
+    catalogo.guardar_cambios(request, form, "Paquete «{}» guardado.", avisar=messages.success)
     return redirect("monedas:paquetes")
 
 
 @solo_dueno
 @require_POST
 def paquete_activo(request, pk):
-    paquete = get_object_or_404(Paquete, pk=pk)
-    paquete.activo = not paquete.activo
-    paquete.save(update_fields=["activo"])
+    catalogo.alternar(Paquete, pk)
     return redirect("monedas:paquetes")

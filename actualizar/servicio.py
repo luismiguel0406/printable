@@ -12,13 +12,14 @@ import re
 import shutil
 import tempfile
 import threading
-import time
 import urllib.request
 from datetime import timedelta
 from pathlib import Path
 
 from django.conf import settings
 from django.utils import timezone
+
+from config.hilos import repetir
 
 from .models import ConfigActualizacion
 
@@ -197,18 +198,6 @@ def lanzar() -> bool:
     return True
 
 
-def _hilo() -> None:
-    from django.db import close_old_connections
-
-    shutil.rmtree(carpeta_descarga(), ignore_errors=True)  # el instalador de la vez pasada
-    while True:
-        close_old_connections()
-        try:
-            tick()
-        except Exception:
-            log.exception("Error buscando una versión nueva")
-        time.sleep(600)
-
-
 def iniciar() -> None:
-    threading.Thread(target=_hilo, name="buscar-version", daemon=True).start()
+    shutil.rmtree(carpeta_descarga(), ignore_errors=True)  # el instalador de la vez pasada
+    repetir("buscar-version", 600, tick)

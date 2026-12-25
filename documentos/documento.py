@@ -64,8 +64,12 @@ class Documento:
 
     # --- cobros (lo único que está en la base de datos) ----------------------------------------------------------
     @classmethod
+    def cobros_modelo(cls):
+        return apps.get_model(cls.COBRO)
+
+    @classmethod
     def cobros_de(cls, codigos):
-        return apps.get_model(cls.COBRO).objects.filter(**{f"{cls.CAMPO_COBRO}__in": codigos})
+        return cls.cobros_modelo().objects.filter(**{f"{cls.CAMPO_COBRO}__in": codigos})
 
     @property
     def cobros(self):

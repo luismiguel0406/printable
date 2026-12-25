@@ -6,6 +6,7 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from config import catalogo
 from config.permisos import solo_dueno
 from trabajos.resumen import inicio_de_hoy, resumen_del_dia
 
@@ -85,9 +86,7 @@ def vender(request):
 @solo_dueno
 @require_POST
 def anular(request, pk):
-    venta = get_object_or_404(Venta, pk=pk)
-    venta.anulada = True
-    venta.save(update_fields=["anulada"])
+    venta = catalogo.anular(Venta, pk)
     messages.info(request, f"Venta de RD$ {venta.total:,.2f} anulada.")
     return redirect("papeleria:vender")
 
@@ -105,20 +104,13 @@ def articulos(request):
 @solo_dueno
 @require_POST
 def articulo_editar(request, pk):
-    articulo = get_object_or_404(Articulo, pk=pk)
-    form = ArticuloForm(request.POST, instance=articulo)
-    if form.is_valid():
-        form.save()
-        messages.info(request, f"Artículo «{articulo}» guardado.")
-    else:
-        messages.error(request, " ".join(e for errs in form.errors.values() for e in errs))
+    form = ArticuloForm(request.POST, instance=get_object_or_404(Articulo, pk=pk))
+    catalogo.guardar_cambios(request, form, "Artículo «{}» guardado.")
     return redirect("papeleria:articulos")
 
 
 @solo_dueno
 @require_POST
 def articulo_activo(request, pk):
-    articulo = get_object_or_404(Articulo, pk=pk)
-    articulo.activo = not articulo.activo
-    articulo.save(update_fields=["activo"])
+    catalogo.alternar(Articulo, pk)
     return redirect("papeleria:articulos")

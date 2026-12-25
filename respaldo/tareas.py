@@ -5,10 +5,11 @@ Corre en la sesión de Windows (no en el servicio SYSTEM) porque solo así se ve
 
 import logging
 import threading
-import time
 from datetime import datetime, timedelta
 
 from django.utils import timezone
+
+from config.hilos import repetir
 
 from . import copiar
 from .models import ConfigRespaldo
@@ -71,20 +72,8 @@ def lanzar(que: str, funcion, *args) -> bool:
     return True
 
 
-def _hilo() -> None:
-    from django.db import close_old_connections
-
-    while True:
-        close_old_connections()
-        try:
-            tick()
-        except Exception:
-            log.exception("Error en el respaldo diario")
-        time.sleep(CADA)
-
-
 def iniciar() -> None:
-    threading.Thread(target=_hilo, name="respaldo-diario", daemon=True).start()
+    repetir("respaldo-diario", CADA, tick)
 
 
 def alerta(ahora=None) -> str:

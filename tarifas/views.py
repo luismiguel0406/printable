@@ -131,18 +131,24 @@ def tipo_agregar(request):
 @solo_dueno
 @require_POST
 def tipo_quitar(request, pk):
-    from perfiles.models import PerfilImpresion
-
-    from .models import CostoHoja, TipoPapel
+    from .models import TipoPapel
 
     tipo = get_object_or_404(TipoPapel, pk=pk)
-    perfil = PerfilImpresion.objects.filter(tipo_papel=tipo).first()
-    if perfil:
-        messages.error(request, f"No se puede quitar «{tipo}»: lo usa el perfil «{perfil}».")
+    return _quitar(request, tipo, "Tipo de papel", tipo_papel=tipo)
+
+
+def _quitar(request, objeto, que: str, **uso):
+    """Un papel o un tamaño se quita con sus costos, salvo que lo use un perfil."""
+    from perfiles.models import PerfilImpresion
+
+    from .models import CostoHoja
+
+    if perfil := PerfilImpresion.objects.filter(**uso).first():
+        messages.error(request, f"No se puede quitar «{objeto}»: lo usa el perfil «{perfil}».")
     else:
-        CostoHoja.objects.filter(tipo_papel=tipo).delete()
-        tipo.delete()
-        messages.info(request, f"Tipo de papel «{tipo}» quitado.")
+        CostoHoja.objects.filter(**uso).delete()
+        objeto.delete()
+        messages.info(request, f"{que} «{objeto}» quitado.")
     return _volver_tarifas(request)
 
 
@@ -175,16 +181,7 @@ def tamano_agregar(request):
 @solo_dueno
 @require_POST
 def tamano_quitar(request, pk):
-    from perfiles.models import PerfilImpresion
-
-    from .models import CostoHoja, TamanoPapel
+    from .models import TamanoPapel
 
     tam = get_object_or_404(TamanoPapel, pk=pk)
-    perfil = PerfilImpresion.objects.filter(tamano=tam.nombre).first()
-    if perfil:
-        messages.error(request, f"No se puede quitar «{tam}»: lo usa el perfil «{perfil}».")
-    else:
-        CostoHoja.objects.filter(tamano=tam.nombre).delete()
-        tam.delete()
-        messages.info(request, f"Tamaño «{tam}» quitado.")
-    return _volver_tarifas(request)
+    return _quitar(request, tam, "Tamaño", tamano=tam.nombre)

@@ -12,6 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from config import catalogo
 from config.permisos import solo_dueno
 
 from . import fidelidad, logros, muro, servicios
@@ -394,20 +395,14 @@ def editar(request, pk):
     consola = get_object_or_404(Consola, pk=pk)
     prefijo = f"c{pk}" if f"c{pk}-nombre" in request.POST else None
     form = ConsolaForm(request.POST, request.FILES, instance=consola, prefix=prefijo)
-    if form.is_valid():
-        form.save()
-        messages.info(request, f"Consola «{consola}» guardada.")
-    else:
-        messages.error(request, " ".join(e for errs in form.errors.values() for e in errs))
+    catalogo.guardar_cambios(request, form, "Consola «{}» guardada.")
     return redirect("consolas:administrar")
 
 
 @solo_dueno
 @require_POST
 def activa(request, pk):
-    consola = get_object_or_404(Consola, pk=pk)
-    consola.activa = not consola.activa
-    consola.save(update_fields=["activa"])
+    catalogo.alternar(Consola, pk, "activa")
     return redirect("consolas:administrar")
 
 
@@ -476,13 +471,14 @@ def muro_logro(request, pk=None):
     return render(request, "consolas/muro_logro.html", {"form": form, "logro": logro})
 
 
+def _muro(cuantos: int) -> dict:
+    return {"catalogo": LogroMuro.objects.filter(activo=True), "lideres": muro.lideres_del_mes(), "automaticos": logros.para_el_muro(),
+            "ultimos": LogroDado.objects.filter(anulado=False).select_related("logro", "cliente")[:cuantos]}
+
+
 def muro_pantalla(request):
     """Para la TV del local: misiones, últimos logros y líderes del mes."""
-    ultimos = LogroDado.objects.filter(anulado=False).select_related("logro", "cliente")[:8]
-    return render(request, "consolas/muro.html", {
-        "catalogo": LogroMuro.objects.filter(activo=True), "ultimos": ultimos,
-        "lideres": muro.lideres_del_mes(), "automaticos": logros.para_el_muro(),
-    })
+    return render(request, "consolas/muro.html", _muro(8))
 
 
 # --- Muro en la TV -----------------------------------------------------------------------------
@@ -496,12 +492,7 @@ def _evento_tv(cliente, titulo, texto, icono, fecha):
 
 @login_not_required
 def muro_tv(request):
-    ultimos = LogroDado.objects.filter(anulado=False).select_related("logro", "cliente")[:6]
-    return render(request, "consolas/muro_tv.html", {
-        "catalogo": LogroMuro.objects.filter(activo=True), "ultimos": ultimos,
-        "lideres": muro.lideres_del_mes(), "automaticos": logros.para_el_muro(),
-        "ahora": timezone.now().timestamp(),
-    })
+    return render(request, "consolas/muro_tv.html", {**_muro(6), "ahora": timezone.now().timestamp()})
 
 
 @login_not_required

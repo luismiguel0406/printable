@@ -5,13 +5,14 @@ archivos; el historial (qué se imprimió, cuánto se cobró) se queda intacto p
 """
 
 import logging
-import threading
 import time
 from datetime import timedelta
 from pathlib import Path
 
 from django.conf import settings
 from django.utils import timezone
+
+from .hilos import repetir
 
 log = logging.getLogger(__name__)
 
@@ -64,18 +65,9 @@ class LimpiezaDiaria:
             log.exception("Error borrando archivos viejos")
 
 
-def _hilo() -> None:
-    from django.db import close_old_connections
-
-    limpieza = LimpiezaDiaria()
-    while True:
-        close_old_connections()
-        limpieza.quizas(time.time())
-        time.sleep(600)
-
-
 def iniciar() -> None:
-    threading.Thread(target=_hilo, name="limpieza-diaria", daemon=True).start()
+    limpieza = LimpiezaDiaria()
+    repetir("limpieza-diaria", 600, lambda: limpieza.quizas(time.time()))
 
 
 def limpiar(dias: int | None = None) -> int:

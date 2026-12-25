@@ -1,7 +1,8 @@
 import re
+from decimal import InvalidOperation
 from pathlib import Path
 
-from django.conf import settings
+import fitz
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_image_file_extension
@@ -9,10 +10,10 @@ from django.http import FileResponse, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.html import escape
 from django.views.decorators.http import require_POST
 from PIL import Image, UnidentifiedImageError
 
+from documentos import vistas as V
 from trabajos import servicios
 from trabajos.conversion import ArchivoNoValido
 
@@ -61,19 +62,13 @@ def opciones_plantilla() -> dict:
 def ruta_word(clave: str) -> Path | None:
     if clave in WORD_FABRICA:
         return CARPETA_WORD / WORD_FABRICA[clave][1]
-    p = _word(clave)
+    p = PlantillaWord.objects.filter(pk=clave[5:]).first() if clave.startswith("word-") and clave[5:].isdigit() else None
     return Path(p.archivo.path) if p else None
 
 
 def _plantilla(post) -> str:
     p = post.get("plantilla", "")
     return p if p in opciones_plantilla() else "clasica"
-
-
-def _word(clave: str) -> PlantillaWord | None:
-    if not clave.startswith("word-"):
-        return None
-    return PlantillaWord.objects.filter(pk=clave[5:]).first() if clave[5:].isdigit() else None
 
 
 def _foto_valida(archivo) -> str | None:
@@ -165,61 +160,30 @@ def vista(request):
     foto = request.POST.get("foto_url", "")
     if not (foto.startswith("blob:") or re.match(r"^/curriculos/[0-9A-Z]{1,12}/foto/", foto)):
         foto = ""
-    clave = _plantilla(request.POST)
+    clave, datos, cv = _plantilla(request.POST), D.limpiar(request.POST), almacen.obtener(request.POST.get("cv"))
     if plantilla_word := ruta_word(clave):
-        cv = almacen.obtener(request.POST.get("cv"))
-        try:
-            html = word.vista_png(plantilla_word, D.limpiar(request.POST),
-                                  Path(cv.foto.path) if cv and cv.foto else None)
-        except word.ErrorPlantilla as e:
-            html = f'<p style="font:16px sans-serif;padding:2rem;color:#b3261e">{escape(str(e))}</p>'
-        return HttpResponse(_con_marca(html, cv), content_type="text/html; charset=utf-8")
-    html = render_hoja(D.limpiar(request.POST), clave, foto_url=foto)
-    return HttpResponse(_con_marca(html, almacen.obtener(request.POST.get("cv"))), content_type="text/html; charset=utf-8")
+        html = V.vista_word(plantilla_word, datos, Path(cv.foto.path) if cv and cv.foto else None)
+    else:
+        html = render_hoja(datos, clave, foto_url=foto)
+    return V.vista_previa(html, cobrado=cv is not None and C.estado(cv).al_dia)
 
 
-def _con_marca(html: str, cv) -> str:
-    """Sin cobrar, la vista previa lleva la marca de agua: una captura no le sirve al cliente."""
-    from documentos.marca import marcar
-
-    return html if cv is not None and C.estado(cv).al_dia else marcar(html)
+def _word(cv: Curriculum, plantilla: Path, destino: Path) -> Path:
+    return word.llenar(plantilla, cv.datos, Path(cv.foto.path) if cv.foto else None, destino, ref=sello.ficha(cv.pk))
 
 
 def _pdf(cv: Curriculum) -> tuple[Path, int]:
-    destino = Path(settings.MEDIA_ROOT) / "trabajos" / f"{timezone.localdate():%Y/%m}" / f"curriculum-{cv.pk}-{timezone.now():%H%M%S}.pdf"
-    destino.parent.mkdir(parents=True, exist_ok=True)
-    if plantilla_word := ruta_word(cv.plantilla):
-        try:
-            lleno = word.llenar(plantilla_word, cv.datos, Path(cv.foto.path) if cv.foto else None,
-                                destino.with_suffix(".docx"), ref=sello.ficha(cv.pk))
-            hecho = word.a_pdf(lleno, destino.parent / f"{destino.stem}_pdf")
-        except word.ErrorPlantilla as e:
-            raise pdf.ErrorPDF(str(e)) from e
-        hecho.replace(destino)
-        import fitz
-
-        sello.sellar(destino, cv.pk)
-        registrar(destino, curriculum=cv)
-        _copia_en_carpeta(cv, destino, ".pdf")
-        with fitz.open(destino) as doc:
-            return destino, doc.page_count
-    foto = Path(cv.foto.path).as_uri() if cv.foto else ""
-    paginas = pdf.html_a_pdf(render_hoja(cv.datos, cv.plantilla, foto_url=foto, para_pdf=True), destino)
+    destino = V.ruta_pdf_nuevo("curriculum", cv)
+    if plantilla := ruta_word(cv.plantilla):
+        V.pdf_desde_word(destino, lambda docx: _word(cv, plantilla, docx))
+    else:
+        foto = Path(cv.foto.path).as_uri() if cv.foto else ""
+        pdf.html_a_pdf(render_hoja(cv.datos, cv.plantilla, foto_url=foto, para_pdf=True), destino)
     sello.sellar(destino, cv.pk)
     registrar(destino, curriculum=cv)
-    _copia_en_carpeta(cv, destino, ".pdf")
-    return destino, paginas
-
-
-def _copia_en_carpeta(cv: Curriculum, archivo: Path, extension: str) -> None:
-    """El último PDF o Word queda también en la carpeta del cliente, para abrirlo desde Windows."""
-    import shutil
-
-    if cv.carpeta:
-        try:
-            shutil.copyfile(archivo, cv.carpeta / f"Currículum - {almacen.nombre_valido(cv.cliente)}{extension}")
-        except OSError:  # abierto en Word o en el visor de PDF: se queda la copia anterior
-            pass
+    V.copia_en_carpeta(cv, destino, f"Currículum - {almacen.nombre_valido(cv.cliente)}")
+    with fitz.open(destino) as doc:
+        return destino, doc.page_count
 
 
 def _aviso_paginas(request, paginas):
@@ -386,21 +350,11 @@ def audio_quitar(request, pk, t):
 
 def foto(request, pk):
     cv = almacen.obtener_o_404(pk)
-    if not cv.foto:
-        from django.http import Http404
-
-        raise Http404("Sin foto.")
-    return FileResponse(open(cv.foto.path, "rb"))
+    return V.archivo(cv.foto and cv.foto.path, "Sin foto.")
 
 
 def original(request, pk):
-    """El archivo de antes de Printable (la copia marcada que quedó en su carpeta)."""
-    doc = almacen.obtener_o_404(pk)
-    if not doc.original:
-        from django.http import Http404
-
-        raise Http404("Este documento no tiene archivo original.")
-    return FileResponse(open(doc.original, "rb"), as_attachment=True, filename=doc.original.name)
+    return V.original(almacen.obtener_o_404(pk))
 
 
 # --- Plantillas propias en Word -------------------------------------------------
@@ -418,7 +372,7 @@ def descargar_word(request, pk):
         return bloqueo
     destino = cv.carpeta / f"Currículum - {almacen.nombre_valido(cv.cliente)}.docx"
     try:
-        word.llenar(plantilla_word, cv.datos, Path(cv.foto.path) if cv.foto else None, destino, ref=sello.ficha(cv.pk))
+        _word(cv, plantilla_word, destino)
     except word.ErrorPlantilla as e:
         messages.error(request, str(e))
         return redirect("curriculos:editar", cv.pk)
@@ -429,27 +383,12 @@ def descargar_word(request, pk):
 def plantillas(request):
     error = None
     if request.method == "POST":
-        nombre = " ".join((request.POST.get("nombre") or "").split())[:60]
-        archivo = request.FILES.get("archivo")
+        nombre, archivo = V.nombre_plantilla(request), request.FILES.get("archivo")
         if not nombre or not archivo:
             error = "Ponle un nombre y elige el archivo de Word (.docx)."
-        elif not archivo.name.lower().endswith(".docx") or archivo.size > 15 * 1024 * 1024:
-            error = "La plantilla debe ser un Word .docx de menos de 15 MB."
-        else:
-            p = PlantillaWord(nombre=nombre)
-            p.archivo.save(f"plantilla-{timezone.now():%Y%m%d%H%M%S}.docx", archivo, save=False)
-            try:
-                malas = word.validar(Path(p.archivo.path))
-            except word.ErrorPlantilla as e:
-                malas, error = None, str(e)
-            if malas:
-                error = "Estas marcas no existen: " + ", ".join(f"«{m}»" for m in malas) + ". Revisa cómo están escritas."
-            if error:
-                p.archivo.delete(save=False)
-            else:
-                p.save()
-                messages.success(request, f"Plantilla «{p.nombre}» agregada. Ya aparece en el editor de currículums.")
-                return redirect("curriculos:plantillas")
+        elif not (error := V.subir_plantilla(PlantillaWord(nombre=nombre), archivo, "plantilla")):
+            messages.success(request, f"Plantilla «{nombre}» agregada. Ya aparece en el editor de currículums.")
+            return redirect("curriculos:plantillas")
     return render(request, "curriculos/plantillas.html", {
         "plantillas": PlantillaWord.objects.all(), "error": error, "marcas": MARCAS}, status=200)
 
@@ -518,26 +457,12 @@ def plantilla_ejemplo(request):
 @solo_dueno
 @require_POST
 def plantilla_borrar(request, pk):
-    p = get_object_or_404(PlantillaWord, pk=pk)
-    for cv in almacen.todos():
-        if cv.plantilla == p.clave:
-            cv.plantilla = "clasica"
-            cv.save(tocar=False)
-    p.archivo.delete(save=False)
-    p.delete()
-    messages.info(request, f"Plantilla «{p.nombre}» borrada.")
-    return redirect("curriculos:plantillas")
+    return V.borrar_plantilla(request, PlantillaWord, pk, Curriculum, "curriculos:plantillas")
 
 
 # --- Cobro del servicio ---------------------------------------------------------
 def _falta_cobro(request, cv):
-    e = C.estado(cv)
-    if e.al_dia:
-        if e.ultimo and e.ultimo.huella != C.huella(cv):
-            CobroCurriculum.objects.filter(pk=e.ultimo.pk).update(huella=C.huella(cv))
-        return None
-    messages.error(request, f"Cobra el servicio antes de imprimir o descargar: RD$ {e.precio:,.2f}.")
-    return redirect("curriculos:editar", cv.pk)
+    return V.falta_cobro(request, C.estado(cv), C.huella(cv), "el servicio", ("curriculos:editar", cv.pk))
 
 
 @require_POST
@@ -562,23 +487,15 @@ def cobrar(request, pk, ya_guardado=False):
 @solo_dueno
 @require_POST
 def anular_cobro(request, pk):
-    c = get_object_or_404(CobroCurriculum, pk=pk)
-    CobroCurriculum.objects.filter(pk=c.pk).update(anulada=True)
-    messages.info(request, f"Cobro de RD$ {c.total:,.2f} anulado.")
-    return redirect("curriculos:editar", c.curriculum_codigo) if c.curriculum_codigo else redirect("trabajos:historial")
+    return V.anular_cobro(request, Curriculum, pk, "curriculos:editar")
 
 
 @solo_dueno
 def precios(request):
     cfg = ConfigCurriculos.cargar()
     if request.method == "POST":
-        from decimal import Decimal, InvalidOperation
-
         try:
-            hacer = Decimal(request.POST.get("precio_hacer") or "0")
-            actualizar = Decimal(request.POST.get("precio_actualizar") or "0")
-            if hacer < 0 or actualizar < 0 or hacer > 999999 or actualizar > 999999:
-                raise InvalidOperation
+            hacer, actualizar = V.leer_precio(request.POST.get("precio_hacer")), V.leer_precio(request.POST.get("precio_actualizar"))
         except InvalidOperation:
             messages.error(request, "Escribe precios válidos (números de 0 en adelante).")
         else:
@@ -644,10 +561,9 @@ def decidir(request, pk):
         cambios["curriculum_estado"] = "trajo"
         messages.info(request, "Anotado: el cliente trajo el currículum hecho. Ya puedes imprimirlo.")
     else:
-        cfg = ConfigCurriculos.cargar()
-        precio = cfg.precio_hacer if r.tipo == "hacer" else cfg.precio_actualizar
+        precio = ConfigCurriculos.cargar().precio(r.tipo)
         if precio <= 0:
-            messages.error(request, "Falta poner el precio del servicio. Pídele al dueño que lo ponga en Currículums → Precios.")
+            messages.error(request, C.SIN_PRECIO)
             return redirect(url)
         cobro_ = CobroCurriculum.objects.create(curriculum_codigo=r.curriculum.pk if r.curriculum else "",
                                                 documento=trabajo.nombre_original[:255], tipo=r.tipo,

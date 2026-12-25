@@ -7,10 +7,11 @@ from decimal import Decimal
 from django import forms
 from django.contrib import messages
 from django.db.models import Sum
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from config import catalogo
 from config.permisos import solo_dueno
 from impresora.models import Impresora
 from tarifas.models import PrecioCopia
@@ -137,9 +138,7 @@ def copias(request):
 @solo_dueno
 @require_POST
 def anular(request, pk):
-    v = get_object_or_404(VentaCopia, pk=pk)
-    v.anulada = True
-    v.save(update_fields=["anulada"])
+    v = catalogo.anular(VentaCopia, pk)
     messages.info(request, f"Se anuló la venta de {v.cantidad} copias.")
     return redirect(f"/copias/?impresora={v.impresora_id or ''}")
 
