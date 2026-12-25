@@ -53,4 +53,4 @@ def test_pasa_curriculums_cartas_fotos_y_audios_a_la_carpeta(settings, tmp_path)
     assert Trabajo.objects.get().curriculum_codigo == str(cv.pk)
     assert almacen_cartas.obtener(str(carta.pk)).persona == "Pedro"
     assert CobroCarta.objects.get().carta_codigo == str(carta.pk)
-    assert almacen_cartas.empresa("g soto")["firmante"] == "L. Ejemplo"
+    assert almacen_cartas.empresa("comercial")["firmante"] == "L. Ejemplo"
