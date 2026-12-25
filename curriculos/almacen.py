@@ -62,11 +62,6 @@ class Curriculum(Documento):
     def foto(self) -> Foto:
         return Foto(self)
 
-    def get_plantilla_display(self) -> str:
-        from .views import opciones_plantilla
-
-        return opciones_plantilla().get(self.plantilla, "Clásica")
-
     # --- foto ----------------------------------------------------------------------------------------------------
     def poner_foto(self, archivo) -> None:
         self.save()  # que exista la carpeta

@@ -8,7 +8,6 @@ import json
 import os
 import re
 import secrets
-import shutil
 import tempfile
 import threading
 from pathlib import Path
@@ -158,8 +157,3 @@ class Coleccion:
         self._rehacer_indice()  # una sola pasada por la carpeta; de paso deja el índice al día
         return [(codigo, datos) for codigo, d in self._indice.items()
                 if isinstance(datos := leer_json(d / "datos.json"), dict)]
-
-    def borrar(self, codigo: str) -> None:
-        if ruta := self.ruta(codigo):
-            shutil.rmtree(ruta, ignore_errors=True)
-            self._indice.pop(str(codigo), None)

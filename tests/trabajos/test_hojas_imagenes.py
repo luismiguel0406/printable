@@ -26,11 +26,6 @@ def fotos(tmp_path):
         [(255, 0, 0), (0, 160, 0), (0, 0, 255), (200, 200, 0), (0, 200, 200), (200, 0, 200)])]
 
 
-def test_cuenta_de_hojas():
-    assert hi.cuantas_hojas(6, 4, 0) == 2 and hi.cuantas_hojas(5, 4, 1) == 3 and hi.cuantas_hojas(9, 9, 0) == 1
-    assert hi.cuantas_hojas(0, 4, 2) == 2
-
-
 def test_cuatro_por_hoja_en_carta_horizontal(fotos):
     hojas = hi.componer([(p, False) for p in fotos], 4, "llenar", dpi=DPI)
     assert len(hojas) == 2

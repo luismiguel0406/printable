@@ -1,3 +1,4 @@
+import mimetypes
 from urllib.parse import urlencode
 
 from django.conf import settings
@@ -9,6 +10,10 @@ from django.views.decorators.http import require_POST
 from django.views.static import serve
 
 from tarifas.models import Configuracion
+
+# Windows saca los tipos de su registro, que otros programas cambian; con un tipo equivocado el navegador los ignora.
+mimetypes.add_type("text/css", ".css")
+mimetypes.add_type("text/javascript", ".js")
 
 
 def _opciones(campo: str) -> dict:
