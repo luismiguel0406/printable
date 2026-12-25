@@ -125,9 +125,9 @@ def test_pantalla_solo_del_dueno_y_guarda_la_clave_aparte(client, cliente_emplea
     url = reverse("cuadre:config")
     assert cliente_empleado.get(url).status_code in (302, 403)
     client.post(url, {"activo": "on", "hora": "21:00", "remitente": "negocio@gmail.com",
-                      "destinatarios": "luismigueldelorbe@hotmail.com", "clave": "abcd efgh ijkl mnop"})
+                      "destinatarios": "dueno@hotmail.com", "clave": "abcd efgh ijkl mnop"})
     c = ConfigCuadre.cargar()
-    assert c.destinatarios == "luismigueldelorbe@hotmail.com" and (tmp_path / secreto.PENDIENTE).exists()
+    assert c.destinatarios == "dueno@hotmail.com" and (tmp_path / secreto.PENDIENTE).exists()
     client.post(url, {"accion": "prueba"})
     assert ConfigCuadre.cargar().prueba_pedida
 

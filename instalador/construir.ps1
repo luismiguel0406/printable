@@ -39,12 +39,12 @@ Set-Content $Pth $Lineas -Encoding ascii
 
 Write-Host "== Dependencias"
 python -m pip install --disable-pip-version-check --no-warn-script-location `
-    --target "$Destino\python\Lib\site-packages" -r "$Raiz\requirements-windows.txt"
+    --target "$Destino\python\Lib\site-packages" --require-hashes -r "$Raiz\requirements-windows.lock"   # versión y huella fijas
 if ($LASTEXITCODE -ne 0) { throw "pip falló" }
 
 Write-Host "== Código"
 $Excluir = @(".git", ".github", ".superpowers", ".descargas", "dist", "tests", "docs", "media", "staticfiles", "__pycache__", ".pytest_cache")
-robocopy $Raiz "$Destino\app" /E /NFL /NDL /NJH /NJS /XD $Excluir /XF "db.sqlite3*" ".clave_secreta" "*.pyc" "spike_perfil.bin" | Out-Null
+robocopy $Raiz "$Destino\app" /E /NFL /NDL /NJH /NJS /XD $Excluir /XF "db.sqlite3*" ".clave_secreta" "*.pyc" "requirements*" | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "robocopy falló ($LASTEXITCODE)" }
 $global:LASTEXITCODE = 0
 Set-Content "$Destino\app\VERSION" $Version -Encoding ascii -NoNewline   # Printable la compara con la publicada

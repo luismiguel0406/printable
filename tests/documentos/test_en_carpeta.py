@@ -64,10 +64,10 @@ def test_carta_en_su_carpeta_y_empresas(cliente_empleado):
     ConfigCartas.objects.update_or_create(pk=1, defaults={"precio": 200})
     cliente_empleado.post(reverse("cartas:nueva"), {**POST_CARTA, "accion": "guardar"})
     c = unica_carta()
-    assert c.carpeta == carpeta.raiz() / "Cartas" / f"Carta de trabajo - Rafael Rey Lantigua Jorge ({c.pk})"
-    assert json.loads((c.carpeta / "datos.json").read_text("utf-8"))["datos"]["cedula"] == "223-0093740-0"
+    assert c.carpeta == carpeta.raiz() / "Cartas" / f"Carta de trabajo - Pedro Luis Ramos Luna ({c.pk})"
+    assert json.loads((c.carpeta / "datos.json").read_text("utf-8"))["datos"]["cedula"] == "001-2345678-9"
     empresas = json.loads((carpeta.raiz() / "Cartas" / "empresas.json").read_text("utf-8"))
-    assert empresas["g soto inventory"]["firmante"] == "G. Soto"
+    assert empresas["comercial ejemplo"]["firmante"] == "L. Ejemplo"
 
 
 def test_carpeta_borrada_a_mano_no_rompe_la_lista(cliente_empleado):

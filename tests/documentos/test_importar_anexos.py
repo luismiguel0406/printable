@@ -94,7 +94,7 @@ def test_carta_que_es_una_imagen(tmp_path):
     vieja = tmp_path / "viejos"
     imagen(vieja / "carta escaneada.pdf", CARTA)
     assert importar.importar(vieja)["cartas"] == 1
-    assert almacen_cartas.todas()[0].persona == "Rafael Lantigua"
+    assert almacen_cartas.todas()[0].persona == "Pedro Ramos"
 
 
 def test_sin_texto_no_registra_huella_vacia(tmp_path):

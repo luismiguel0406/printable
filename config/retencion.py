@@ -5,6 +5,8 @@ archivos; el historial (qué se imprimió, cuánto se cobró) se queda intacto p
 """
 
 import logging
+import threading
+import time
 from datetime import timedelta
 from pathlib import Path
 
@@ -14,10 +16,21 @@ from django.utils import timezone
 log = logging.getLogger(__name__)
 
 
+def _es_de_printable(p: Path) -> bool:
+    """Solo se borra dentro de las carpetas de Printable, diga lo que diga la base de datos."""
+    from documentos.carpeta import raiz
+
+    real = p.resolve()
+    return any(Path(c).resolve() in real.parents for c in (settings.MEDIA_ROOT, settings.CARPETA_ESCANEOS, raiz()))
+
+
 def _borrar(ruta) -> int:
     try:
         p = Path(ruta)
         if ruta and p.is_file():
+            if not _es_de_printable(p):
+                log.warning("No se borra %s: está fuera de las carpetas de Printable", ruta)
+                return 0
             p.unlink()
             return 1
     except OSError as e:
@@ -31,6 +44,38 @@ def _quitar_vacias(carpeta: Path) -> None:
             sub.rmdir()  # solo si quedó vacía
         except OSError:
             pass
+
+
+class LimpiezaDiaria:
+    """Una vez al día: al arrancar Printable y luego cada 24 h. Con el usuario de Windows, no con permisos de sistema."""
+
+    CADA = 24 * 60 * 60
+
+    def __init__(self):
+        self.ultima: float | None = None
+
+    def quizas(self, ahora: float) -> None:
+        if self.ultima is not None and ahora - self.ultima < self.CADA:
+            return
+        self.ultima = ahora
+        try:
+            limpiar()
+        except Exception:
+            log.exception("Error borrando archivos viejos")
+
+
+def _hilo() -> None:
+    from django.db import close_old_connections
+
+    limpieza = LimpiezaDiaria()
+    while True:
+        close_old_connections()
+        limpieza.quizas(time.time())
+        time.sleep(600)
+
+
+def iniciar() -> None:
+    threading.Thread(target=_hilo, name="limpieza-diaria", daemon=True).start()
 
 
 def limpiar(dias: int | None = None) -> int:

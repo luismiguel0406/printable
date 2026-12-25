@@ -29,7 +29,7 @@ def test_documentos_queda_marcado(cliente_empleado, url):
 
 def test_pagina_documentos(cliente_empleado):
     almacen_cv.crear(cliente="Ana")
-    almacen_cartas.crear(tipo="trabajo", persona="Rafael")
+    almacen_cartas.crear(tipo="trabajo", persona="Pedro")
     html = cliente_empleado.get(reverse("documentos")).content.decode()
     for enlace in (reverse("curriculos:lista"), reverse("curriculos:nuevo"), reverse("cartas:lista"), reverse("cartas:nueva")):
         assert f'href="{enlace}"' in html

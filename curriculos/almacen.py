@@ -4,6 +4,7 @@ datos.json = lo del formulario y la plantilla · foto.jpg · audios\\ + audios.j
 En la base de datos de Printable solo quedan los cobros (con el código del currículum).
 """
 
+import re
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -176,7 +177,9 @@ class Transcripcion:
 
     def ruta(self, codigo: str) -> Path | None:
         carpeta = CURRICULOS.ruta(codigo)
-        return carpeta / "audios" / self.archivo if carpeta and self.archivo else None
+        if not carpeta or not self.archivo or self.archivo in (".", "..") or re.search(r'[\\/:]', self.archivo):
+            return None  # audios.json es un archivo que cualquiera puede editar: solo un nombre, nunca una ruta
+        return carpeta / "audios" / self.archivo
 
 
 def transcripciones(codigo: str) -> list[Transcripcion]:

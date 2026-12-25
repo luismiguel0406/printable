@@ -76,7 +76,7 @@ def test_archivo_que_no_es_imagen(cliente_empleado):
 
 def test_la_empresa_recuerda_su_logo(cliente_empleado):
     cliente_empleado.post(reverse("cartas:nueva"), {**POST, "accion": "guardar", "logo": imagen("blue")})
-    r = cliente_empleado.get(reverse("cartas:empresa"), {"nombre": "g soto inventory"}).json()
+    r = cliente_empleado.get(reverse("cartas:empresa"), {"nombre": "comercial ejemplo"}).json()
     assert r["logo"].startswith(reverse("cartas:logo_empresa"))
     assert cliente_empleado.get(r["logo"])["Content-Type"] == "image/png"
     # otra carta de la misma empresa, sin subir logo: se pone el de la empresa

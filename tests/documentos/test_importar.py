@@ -20,8 +20,8 @@ CV_ANA = ["Ana Pérez", "809-555-0101 · ana@correo.com", "Perfil", "Responsable
           "José Peña: 809-555-0190"]
 CV_PEDRO = ["Pedro Gil", "849-555-0300", "Perfil", "Trabajador.", "Experiencia laboral", "Mensajero (2020 – 2023)",
             "Educación", "Bachiller", "Referencias", "Carmen Ruiz"]
-CARTA = ["G SOTO INVENTORY", "CARTA DE TRABAJO", "A quien pueda interesar:",
-         "Por medio de la presente hacemos constar que el señor Rafael Lantigua, portador de la cédula 223-0093740-0,",
+CARTA = ["COMERCIAL EJEMPLO", "CARTA DE TRABAJO", "A quien pueda interesar:",
+         "Por medio de la presente hacemos constar que el señor Pedro Ramos, portador de la cédula 001-2345678-9,",
          "labora en nuestra empresa desde enero de 2022.", "Atentamente,"]
 
 
@@ -39,7 +39,7 @@ def vieja(tmp_path):
     base = tmp_path / "Mis documentos viejos"
     pdf(base / "CV Ana Perez.pdf", CV_ANA)
     pdf(base / "2021" / "pedro gil.pdf", CV_PEDRO)
-    pdf(base / "carta rafael.pdf", CARTA)
+    pdf(base / "carta pedro.pdf", CARTA)
     pdf(base / "factura luz.pdf", ["Factura 0001", "Total RD$ 500"])
     (base / "~$CV Ana Perez.docx").write_bytes(b"temporal de Word")
     (base / "notas.txt").write_text("hola")
@@ -68,8 +68,8 @@ def test_importa_copia_marcada_sin_tocar_los_originales(vieja):
     [t] = almacen.transcripciones(ana.pk)
     assert t.tipo == "texto" and "Farmacia Carol" in t.texto and t.nombre == "Texto del documento importado"
     [carta] = almacen_cartas.todas()
-    assert carta.importado and carta.tipo == "trabajo" and carta.persona == "Rafael Lantigua"
-    assert sello.leer_archivo(carta.carpeta / "carta rafael.pdf") is None   # firma de cartas, no de currículums
+    assert carta.importado and carta.tipo == "trabajo" and carta.persona == "Pedro Ramos"
+    assert sello.leer_archivo(carta.carpeta / "carta pedro.pdf") is None   # firma de cartas, no de currículums
     assert not CobroCurriculum.objects.exists() and not CobroCarta.objects.exists()
 
 
@@ -95,7 +95,7 @@ def test_reimprimir_sin_cambios_solo_cobra_las_hojas(vieja, tmp_path):
     importar.importar(vieja)
     t = crear(vieja / "CV Ana Perez.pdf")
     assert t.curriculum_estado == "printable"
-    c = crear(vieja / "carta rafael.pdf")
+    c = crear(vieja / "carta pedro.pdf")
     assert c.carta_estado == "pagada"
 
 
@@ -180,4 +180,4 @@ def test_importados_sin_cambios_no_cuentan_como_falta_cobrar(vieja, cliente_empl
 def test_carta_importada_toma_la_empresa_del_membrete(vieja):
     importar.importar(vieja)
     [carta] = almacen_cartas.todas()
-    assert carta.empresa == "G Soto Inventory"
+    assert carta.empresa == "Comercial Ejemplo"

@@ -1,7 +1,6 @@
 # Cartas — diseño
 
-Aprobado por Luis («Todo lo que dijiste», 2026-12-18). Ejemplo de referencia: su «Carta de trabajo – Rafael Rey
-Lantigua Jorge» (Arial 12, interlineado 1.5, márgenes 1", datos en negrita, carta 8.5×11).
+Aprobado por Luis («Todo lo que dijiste», 2026-12-18). Ejemplo de referencia: su carta de trabajo (Arial 12, interlineado 1.5, márgenes 1", datos en negrita, carta 8.5×11).
 
 ## Por qué
 En el negocio se hacen cartas a pedido (de trabajo y otras). Hoy se escriben a mano en Word cada vez, sin cobro

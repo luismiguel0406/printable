@@ -17,9 +17,9 @@ from trabajos.models import Trabajo
 
 pytestmark = pytest.mark.django_db
 
-CARTA = ["G SOTO INVENTORY", "Santo Domingo, República Dominicana", "18 de diciembre de 2026", "CARTA DE TRABAJO",
-         "A quien pueda interesar:", "Por medio de la presente hacemos constar que el señor Rafael Lantigua,",
-         "portador de la cédula de identidad y electoral No. 223-0093740-0, labora en nuestra empresa.", "Atentamente,"]
+CARTA = ["COMERCIAL EJEMPLO", "Santo Domingo, República Dominicana", "18 de diciembre de 2026", "CARTA DE TRABAJO",
+         "A quien pueda interesar:", "Por medio de la presente hacemos constar que el señor Pedro Ramos,",
+         "portador de la cédula de identidad y electoral No. 001-2345678-9, labora en nuestra empresa.", "Atentamente,"]
 
 
 @pytest.fixture(autouse=True)
@@ -145,9 +145,9 @@ def test_un_curriculum_sigue_su_propio_camino(tmp_path):
 
 
 def test_historial_muestra_cartas_de_fuera(tmp_path, cliente_empleado, client):
-    cliente_empleado.post(reverse("cartas:decidir", args=[crear(tmp_path, CARTA, "carta rafael.pdf").pk]), {"opcion": "cobrar"})
+    cliente_empleado.post(reverse("cartas:decidir", args=[crear(tmp_path, CARTA, "carta pedro.pdf").pk]), {"opcion": "cobrar"})
     html = client.get(reverse("trabajos:historial")).content.decode()
-    assert "carta rafael.pdf" in html
+    assert "carta pedro.pdf" in html
 
 
 def test_correo_y_caja(tmp_path, cliente_empleado):

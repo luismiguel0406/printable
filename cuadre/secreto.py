@@ -5,14 +5,13 @@ pendiente; el vigilante (SYSTEM) la mueve a una carpeta que solo SYSTEM y los ad
 pueden abrir, y es el único que la lee para enviar el correo.
 """
 
-import os
-import subprocess
 from pathlib import Path
 
 from django.conf import settings
 
+from config.protegido import CARPETA, proteger
+
 PENDIENTE = "correo_pendiente.txt"
-CARPETA = "protegido"
 ARCHIVO = "correo.clave"
 
 
@@ -29,11 +28,13 @@ def guardar_pendiente(clave: str, nombre: str = "correo") -> None:
 
 
 def proteger_windows(carpeta: Path) -> None:
-    if os.name != "nt":
-        return
-    subprocess.run(["icacls", str(carpeta), "/inheritance:r", "/grant:r", "*S-1-5-18:(OI)(CI)F",
-                    "*S-1-5-32-544:(OI)(CI)F"], capture_output=True, timeout=30,
-                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    proteger(carpeta)
+
+
+def asegurar() -> None:
+    """Al arrancar el vigilante: si la carpeta quedó abierta (instaladores anteriores a 1.0.85), la vuelve a cerrar."""
+    if (_datos() / CARPETA).is_dir():
+        proteger_windows(_datos() / CARPETA)
 
 
 def _marcar_correo(guardada: bool) -> None:
