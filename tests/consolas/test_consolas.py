@@ -239,11 +239,13 @@ def test_terminar_ya_vencido_cobra_todo(client, ps):
     assert a.minutos == 30 and a.total == Decimal("60")
 
 
-def test_terminar_antes_pasa_a_hoy_en_caja(client, ps):
-    from trabajos.resumen import resumen_del_dia
+def test_terminar_antes_pasa_a_hoy_en_caja(client, ps, monkeypatch):
+    from trabajos import resumen
 
-    _terminar_tras(client, ps, 120, timedelta(minutes=20))
-    assert resumen_del_dia().consolas == Decimal("60")
+    a, _ = _terminar_tras(client, ps, 120, timedelta(minutes=20))
+    # «Hoy» es el día en que empezó: de 12:00 a 12:20 a. m. esos 20 minutos caen en el día anterior.
+    monkeypatch.setattr(resumen, "inicio_de_hoy", lambda: timezone.localtime(a.inicio).replace(hour=0, minute=0, second=0, microsecond=0))
+    assert resumen.resumen_del_dia().consolas == Decimal("60")
 
 
 def test_terminar_en_la_gracia_avisa_que_no_se_cobra(client, ps):
