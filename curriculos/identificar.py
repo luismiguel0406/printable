@@ -46,10 +46,6 @@ def huella_palabras(texto: str) -> str:
     return "p:" + hashlib.sha256(" ".join(palabras).encode()).hexdigest()
 
 
-def huella_de(ruta: Path) -> str:
-    return huella_texto(detector.texto(ruta))
-
-
 def huellas_del_texto(texto: str) -> tuple[str, str]:
     return huella_texto(texto), huella_palabras(texto)
 

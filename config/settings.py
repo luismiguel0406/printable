@@ -102,6 +102,7 @@ TEMPLATES = [
                 "config.contexto.tema",
                 "config.contexto.alertas",
                 "config.contexto.version",
+                "config.contexto.estaticos",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
             ],

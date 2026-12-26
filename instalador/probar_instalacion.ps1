@@ -87,6 +87,15 @@ function ClavesCerradas {
     }
     return $true
 }
+Paso "Los estilos y programas de las pantallas llegan"
+$Entrada = (Invoke-WebRequest "http://127.0.0.1:8000/primer-uso/" -UseBasicParsing).Content
+if ($Entrada -notmatch '/static/css/printable\.css\?v=([\d.]+[\w.-]*)"') { throw "La página no pide los estilos con su versión" }
+foreach ($a in @(@("css/printable.css", "text/css"), @("css/editor-cv.css", "text/css"), @("js/editor-cv.js", "text/javascript"))) {
+    $r = Invoke-WebRequest "http://127.0.0.1:8000/static/$($a[0])?v=$($Matches[1])" -UseBasicParsing
+    if ("$($r.Headers['Content-Type'])" -notlike "$($a[1])*") { throw "$($a[0]) llega como $($r.Headers['Content-Type'])" }
+    Write-Host "$($a[0]): $($r.RawContentLength) bytes, $($r.Headers['Content-Type'])"
+}
+
 Paso "Solo el sistema y los administradores abren las claves"
 Set-Content "$Datos\correo_pendiente.txt" "clave-falsa" -NoNewline
 Esperar { Test-Path "$Datos\protegido\correo.clave" } 40 "que el vigilante guarde la clave"

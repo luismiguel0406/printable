@@ -17,6 +17,7 @@ from . import cobro
 from .marca import marcar
 
 MAX_PRECIO = 999999
+DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 
 # --- archivos ----------------------------------------------------------------------------------------------------

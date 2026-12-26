@@ -160,6 +160,6 @@ def test_los_desplegables_de_la_consola_se_pueden_cerrar():
     y el refresco automático queda en pausa)."""
     from pathlib import Path
 
-    css = (Path(__file__).resolve().parent.parent / "templates" / "base.html").read_text(encoding="utf-8")
+    css = (Path(__file__).resolve().parent.parent / "static" / "css" / "printable.css").read_text(encoding="utf-8")
     assert "details[open] > summary { display:none; }" not in css and "[open] > summary { display:none; }" not in css
     assert '"✕ Cerrar"' in css

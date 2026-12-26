@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from decimal import Decimal
+from pathlib import Path
 
 from django.conf import settings
 from PIL import Image
@@ -69,7 +70,7 @@ def estimar(
     return Estimacion(detalles, copias, total)
 
 
-def crear_trabajo_desde(ruta: "Path", nombre: str, origen: str):
+def crear_trabajo_desde(ruta: Path, nombre: str, origen: str):
     """Crea un Trabajo con un archivo que ya está dentro de MEDIA_ROOT.
 
     Normaliza, cuenta páginas y clasifica B/N o color. Lanza ArchivoNoValido.

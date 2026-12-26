@@ -7,7 +7,6 @@ Es lo mismo que hace la skill «word-images-grid», pero el resultado es un PDF 
   Las marcadas «hoja completa aparte» van al final, como los anexos de la skill.
 """
 
-import math
 from pathlib import Path
 
 from PIL import Image, ImageOps
@@ -22,12 +21,6 @@ REJILLA = {2: {"vertical": (1, 2), "horizontal": (2, 1)}, 4: {"vertical": (2, 2)
            6: {"vertical": (2, 3), "horizontal": (3, 2)}, 9: {"vertical": (3, 3), "horizontal": (3, 3)}}
 POR_HOJA = (1, 2, 4, 6, 9)
 BLANCO = (255, 255, 255)
-
-
-def cuantas_hojas(en_cuadricula: int, por_hoja: int, completas: int) -> int:
-    if por_hoja == 1:
-        return en_cuadricula + completas
-    return math.ceil(en_cuadricula / por_hoja) + completas
 
 
 def _hoja(horizontal: bool, dpi: int) -> Image.Image:
