@@ -20,6 +20,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
 
+from config.protegido import CARPETA, comandos_proteger  # noqa: E402
 from instalador.clawpdf import GUID_PRINTABLE, NOMBRE_IMPRESORA, RAIZ_REGISTRO, valores_registro  # noqa: E402
 
 VIRTUALES = ["printable", "microsoft print to pdf", "microsoft xps document writer", "onenote", "fax", "clawpdf"]
@@ -208,6 +209,17 @@ def comando_permisos(datos: Path) -> list[str]:
     return ["icacls", str(datos), "/grant", f"{USUARIOS}:(OI)(CI)M", "/T", "/C", "/Q"]
 
 
+def comandos_permisos_datos(datos: Path) -> list[list[str]]:
+    """Todos escriben en los datos, menos en la carpeta de las claves (por eso no se usa /T sobre la carpeta entera)."""
+    comandos = [["icacls", str(datos), "/grant", f"{USUARIOS}:(OI)(CI)M", "/C", "/Q"]]
+    for hijo in sorted(datos.iterdir()):
+        if hijo.is_dir() and hijo.name.lower() != CARPETA:
+            comandos.append(comando_permisos(hijo))
+        elif not hijo.is_dir():
+            comandos.append(["icacls", str(hijo), "/grant", f"{USUARIOS}:M", "/C", "/Q"])
+    return comandos
+
+
 POLITICA_NOMBRES = r"HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Printers"
 
 
@@ -260,7 +272,13 @@ def carpeta_documentos() -> Path:
 
 
 def permisos() -> None:
-    _ejecutar(comando_permisos(carpeta_datos()))
+    datos_ = carpeta_datos()
+    protegido = datos_ / CARPETA
+    protegido.mkdir(parents=True, exist_ok=True)  # la crea el instalador: así ningún usuario queda como su dueño
+    for comando in comandos_proteger(protegido):
+        _ejecutar(comando)
+    for i, comando in enumerate(comandos_permisos_datos(datos_)):
+        _ejecutar(comando, obligatorio=i == 0)  # un archivo en uso no detiene la instalación
     documentos = carpeta_documentos()
     documentos.mkdir(parents=True, exist_ok=True)
     _ejecutar(comando_permisos(documentos))

@@ -15,7 +15,7 @@ pytestmark = pytest.mark.django_db
 
 @pytest.fixture
 def cobro():
-    c = almacen_cartas.crear(tipo="trabajo", persona="Rafael Lantigua", empresa="G Soto Inventory", datos={})
+    c = almacen_cartas.crear(tipo="trabajo", persona="Pedro Ramos", empresa="Comercial Ejemplo", datos={})
     return CobroCarta.objects.create(carta_codigo=c.pk, tipo="trabajo", documento=c.persona, total=Decimal("200"))
 
 
@@ -39,7 +39,7 @@ def test_correo_del_cuadre(cobro):
 
 
 def test_historial_solo_el_dueno(cobro, client, cliente_empleado):
-    assert "Rafael Lantigua" in client.get(reverse("trabajos:historial")).content.decode()
+    assert "Pedro Ramos" in client.get(reverse("trabajos:historial")).content.decode()
     assert "Cartas cobradas" not in cliente_empleado.get(reverse("trabajos:historial")).content.decode()
 
 

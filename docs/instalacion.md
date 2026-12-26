@@ -35,7 +35,7 @@ Abre *Símbolo del sistema* en la carpeta del proyecto (por ejemplo `C:\sistema-
 ```bat
 py -m venv .venv
 .venv\Scripts\activate
-pip install -r requirements-windows.txt
+pip install --require-hashes -r requirements-windows-dev.lock
 python manage.py migrate
 python manage.py createsuperuser
 ```

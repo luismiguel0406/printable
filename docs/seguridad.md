@@ -42,3 +42,19 @@
 2. **#4, #5 y #6**: cambios chicos.
 3. **#3**: decidir si vale la pena mover el servidor a SYSTEM.
 4. **#7 y #8**: cuando haya tiempo.
+
+## Segunda revisión (24 de diciembre de 2026) — arreglado
+
+| # | Hallazgo | Arreglo |
+|---|---|---|
+| 9 | Al instalar una actualización, los permisos de la carpeta de datos se aplicaban también a la carpeta de las claves. | El instalador ya no la toca, y tanto él como el vigilante le rehacen los permisos desde cero (`config/protegido.py`). La prueba de instalación lo comprueba en Windows, con la carpeta abierta a propósito. |
+| 10 | `/media/` abría sin sesión: marcar `serve` como pública para los estáticos la marcaba para las dos rutas. | Dos vistas separadas. Una prueba recorre todas las rutas y falla si aparece una nueva sin sesión. |
+| 11 | `/admin/` no tenía el freno de 5 intentos. | Usa la misma entrada que el resto. |
+| 12 | La limpieza de archivos viejos corría con permisos de sistema y borraba la ruta que dijera la base. | Corre con el usuario de Windows y solo borra dentro de las carpetas de Printable. |
+| 13 | Los sondeos automáticos nuevos alargaban la sesión del dueño. | Están en la lista de `config/sesion.py`; una prueba obliga a añadir los que vengan. |
+| 14 | Datos de una carta real en las pruebas. | Cambiados por datos inventados. |
+| 7 | Librerías sin versión fija. | `requirements-windows.lock` con versión y huella. Para actualizarlas: `uv pip compile requirements-windows.txt --python-platform windows --python-version 3.12 --generate-hashes --upgrade -o requirements-windows.lock` (y lo mismo con `-dev`). |
+
+En GitHub, lo que instala y prueba el programa solo puede leer; publicar es un trabajo aparte, y las acciones van fijadas por su código exacto.
+
+**Sigue pendiente el #3** (la base de datos la puede modificar cualquier usuario de Windows).

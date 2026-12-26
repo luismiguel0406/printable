@@ -14,7 +14,13 @@ from django.shortcuts import redirect
 from django.utils import timezone
 
 CLAVE = "ultima_actividad"
-REFRESCOS_AUTOMATICOS = {"bandeja", "tarjetas"}  # id del elemento htmx que se refresca solo
+REFRESCOS_AUTOMATICOS = {  # id de cada elemento htmx que se refresca solo (lo comprueba test_seguridad_diciembre)
+    "bandeja", "tarjetas", "panel-audios-lista", "panel-ia", "estado-ia", "estado-importacion", "muro", "lado"}
+SONDEOS = {"/actualizar/estado/", "/respaldo/avance/"}
+
+
+def _es_automatico(request) -> bool:
+    return request.path in SONDEOS or (request.method == "GET" and request.headers.get("HX-Trigger") in REFRESCOS_AUTOMATICOS)
 
 
 class InactividadDuenoMiddleware:
@@ -34,6 +40,6 @@ class InactividadDuenoMiddleware:
                     respuesta["HX-Redirect"] = destino
                     return respuesta
                 return redirect(destino)
-            if request.headers.get("HX-Trigger") not in REFRESCOS_AUTOMATICOS or ultima is None:
+            if ultima is None or not _es_automatico(request):
                 request.session[CLAVE] = ahora
         return self.get_response(request)

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulo %}Muro de los logros{% endblock %}
 {% block contenido %}
-<div class="muro" hx-get="{% url 'consolas:muro' %}" hx-trigger="every 30s" hx-select=".muro" hx-swap="outerHTML">
+<div class="muro" id="muro" hx-get="{% url 'consolas:muro' %}" hx-trigger="every 30s" hx-select=".muro" hx-swap="outerHTML">
   <header class="muro-cabecera">
     <h1>Muro de los logros</h1>
     <p>Demuestra que eres el mejor del barrio y juega gratis.</p>

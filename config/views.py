@@ -1,7 +1,12 @@
+from urllib.parse import urlencode
+
+from django.conf import settings
+from django.contrib.auth.decorators import login_not_required
 from django.http import HttpResponseBadRequest
 from django.shortcuts import redirect
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
+from django.views.static import serve
 
 from tarifas.models import Configuracion
 
@@ -24,3 +29,20 @@ def tema(request):
     if not url_has_allowed_host_and_scheme(siguiente, allowed_hosts={request.get_host()}):
         siguiente = "/"
     return redirect(siguiente)
+
+
+# Dos vistas aparte a propósito: @login_not_required marca la función, y marcar «serve» abría también los archivos
+# de los clientes.
+@login_not_required
+def estaticos(request, path):
+    return serve(request, path, document_root=settings.STATIC_ROOT)
+
+
+def archivos(request, path):
+    return serve(request, path, document_root=settings.MEDIA_ROOT)
+
+
+@login_not_required
+def entrar_admin(request):
+    """El administrador de Django usa la misma entrada: con el freno de 5 intentos."""
+    return redirect(f"{settings.LOGIN_URL}?{urlencode({'next': request.GET.get('next') or '/admin/'}, safe='/')}")

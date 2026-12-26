@@ -43,8 +43,10 @@ def servir() -> None:
     from waitress import serve
 
     from actualizar import servicio
+    from config import retencion as limpieza
     from respaldo import tareas
 
+    limpieza.iniciar()
     tareas.iniciar()
     servicio.iniciar()
     serve(get_wsgi_application(), host="127.0.0.1", port=PUERTO, threads=4)

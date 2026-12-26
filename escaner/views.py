@@ -1,4 +1,3 @@
-import os
 import sys
 
 from django.contrib import messages

@@ -3,16 +3,16 @@ from docx.shared import Pt
 
 from cartas import render, tipos
 
-from .test_tipos import RAFAEL
+from .test_tipos import PEDRO
 
 
 def _bloques(**cambios):
-    return tipos.bloques("trabajo", tipos.limpiar("trabajo", {**RAFAEL, **cambios}))
+    return tipos.bloques("trabajo", tipos.limpiar("trabajo", {**PEDRO, **cambios}))
 
 
 def test_html_con_negritas_y_tamano_carta():
     html = render.html(_bloques())
-    assert "<b>Rafael Rey Lantigua Jorge</b>" in html and "8.5in 11in" in html and "Arial" in html
+    assert "<b>Pedro Luis Ramos Luna</b>" in html and "8.5in 11in" in html and "Arial" in html
     assert "**" not in html
 
 
@@ -30,6 +30,6 @@ def test_word_igual_al_estilo_de_luis(tmp_path):
     p = d.paragraphs[5]
     assert p.text.startswith("Por medio de la presente")
     negritas = [r.text for r in p.runs if r.bold]
-    assert "Rafael Rey Lantigua Jorge" in negritas and "RD$50,000.00" in negritas
+    assert "Pedro Luis Ramos Luna" in negritas and "RD$50,000.00" in negritas
     assert all(r.font.name == "Arial" and r.font.size == Pt(12) for r in p.runs)
     assert d.core_properties.keywords == "ref-1-abc"

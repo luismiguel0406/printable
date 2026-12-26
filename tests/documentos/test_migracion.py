@@ -29,9 +29,9 @@ def test_pasa_curriculums_cartas_fotos_y_audios_a_la_carpeta(settings, tmp_path)
         curriculum=cv, nombre="nota.opus", archivo="curriculos/audios/x_nota.opus", estado="listo", texto="hola")
     cobro = viejas.get_model("curriculos", "CobroCurriculum").objects.create(curriculum=cv, tipo="hacer", total=Decimal("300"))
     viejas.get_model("trabajos", "Trabajo").objects.create(nombre_original="a.pdf", curriculum_cv=cv)
-    carta = viejas.get_model("cartas", "Carta").objects.create(tipo="trabajo", persona="Rafael", empresa="G Soto", datos={"nombre": "Rafael"})
+    carta = viejas.get_model("cartas", "Carta").objects.create(tipo="trabajo", persona="Pedro", empresa="Comercial", datos={"nombre": "Pedro"})
     viejas.get_model("cartas", "CobroCarta").objects.create(carta=carta, total=Decimal("200"))
-    viejas.get_model("cartas", "Empresa").objects.create(nombre="G Soto", firmante="G. Soto")
+    viejas.get_model("cartas", "Empresa").objects.create(nombre="Comercial", firmante="L. Ejemplo")
 
     ejecutor = MigrationExecutor(connection)
     ejecutor.loader.build_graph()
@@ -51,6 +51,6 @@ def test_pasa_curriculums_cartas_fotos_y_audios_a_la_carpeta(settings, tmp_path)
     c = CobroCurriculum.objects.get(pk=cobro.pk)
     assert (c.curriculum_codigo, c.documento) == (str(cv.pk), "Currículum de Ana Pérez")
     assert Trabajo.objects.get().curriculum_codigo == str(cv.pk)
-    assert almacen_cartas.obtener(str(carta.pk)).persona == "Rafael"
+    assert almacen_cartas.obtener(str(carta.pk)).persona == "Pedro"
     assert CobroCarta.objects.get().carta_codigo == str(carta.pk)
-    assert almacen_cartas.empresa("g soto")["firmante"] == "G. Soto"
+    assert almacen_cartas.empresa("comercial")["firmante"] == "L. Ejemplo"

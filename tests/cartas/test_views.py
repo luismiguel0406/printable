@@ -15,10 +15,10 @@ from cartas.models import CobroCarta, ConfigCartas, PlantillaCarta
 from curriculos import sello
 from trabajos.models import Trabajo
 
-from .test_tipos import RAFAEL
+from .test_tipos import PEDRO
 
 pytestmark = pytest.mark.django_db
-POST = {**RAFAEL, "tipo": "trabajo"}
+POST = {**PEDRO, "tipo": "trabajo"}
 
 
 @pytest.fixture(autouse=True)
@@ -29,7 +29,7 @@ def entorno(settings, tmp_path, monkeypatch):
 
     def pdf_falso(html, destino):
         doc = fitz.open(); pg = doc.new_page(width=612, height=792)
-        pg.insert_text((72, 72), "Carta de trabajo Rafael Rey Lantigua Jorge")
+        pg.insert_text((72, 72), "Carta de trabajo Pedro Luis Ramos Luna")
         destino.parent.mkdir(parents=True, exist_ok=True); doc.save(destino)
         return 1
     monkeypatch.setattr(cvpdf, "html_a_pdf", pdf_falso)
@@ -57,20 +57,20 @@ def test_editor_del_tipo_muestra_sus_campos(cliente_empleado):
 
 def test_guardar_crea_la_carta_y_recuerda_la_empresa(cliente_empleado):
     c = crear(cliente_empleado)
-    assert (c.tipo, c.persona, c.empresa) == ("trabajo", "Rafael Rey Lantigua Jorge", "G Soto Inventory")
-    assert c.datos["cedula"] == "223-0093740-0" and c.usuario == "caja"
-    e = almacen_cartas.empresa("G Soto Inventory")
-    assert (e["nombre"], e["firmante"]) == ("G Soto Inventory", "G. Soto")
+    assert (c.tipo, c.persona, c.empresa) == ("trabajo", "Pedro Luis Ramos Luna", "Comercial Ejemplo")
+    assert c.datos["cedula"] == "001-2345678-9" and c.usuario == "caja"
+    e = almacen_cartas.empresa("Comercial Ejemplo")
+    assert (e["nombre"], e["firmante"]) == ("Comercial Ejemplo", "L. Ejemplo")
     assert (almacen_cartas.CARTAS.base / "empresas.json").exists()
-    r = cliente_empleado.get(reverse("cartas:empresa"), {"nombre": "g soto inventory"})
-    assert r.json() == {"firmante": "G. Soto", "cargo_firmante": "", "ciudad": "Santo Domingo, República Dominicana",
+    r = cliente_empleado.get(reverse("cartas:empresa"), {"nombre": "comercial ejemplo"})
+    assert r.json() == {"firmante": "L. Ejemplo", "cargo_firmante": "", "ciudad": "Santo Domingo, República Dominicana",
                         "rnc": "", "telefono_empresa": ""}
     assert cliente_empleado.get(reverse("cartas:empresa"), {"nombre": "otra"}).json() == {}
 
 
 def test_vista_previa(cliente_empleado):
     r = cliente_empleado.post(reverse("cartas:vista"), POST)
-    assert "<b>Rafael Rey Lantigua Jorge</b>" in r.content.decode()
+    assert "<b>Pedro Luis Ramos Luna</b>" in r.content.decode()
 
 
 def test_no_imprime_ni_descarga_sin_cobrar(cliente_empleado):
@@ -93,7 +93,7 @@ def test_cobrar_y_enviar_a_imprimir(cliente_empleado):
     assert "Carta cobrada: RD$ 200.00" in r.content.decode()
     r = cliente_empleado.post(reverse("cartas:enviar", args=[c.pk]), POST)
     t = Trabajo.objects.get()
-    assert r["Location"].endswith(f"?trabajo={t.pk}") and t.nombre_original == "Carta de trabajo - Rafael Rey Lantigua Jorge.pdf"
+    assert r["Location"].endswith(f"?trabajo={t.pk}") and t.nombre_original == "Carta de trabajo - Pedro Luis Ramos Luna.pdf"
     assert t.curriculum_estado == ""
     assert sello.leer_archivo(t.ruta_normalizada) is None  # no es la firma de currículums
     with fitz.open(t.ruta_normalizada) as d:
@@ -106,10 +106,10 @@ def test_descargar_word(cliente_empleado):
     c = crear(cliente_empleado)
     cliente_empleado.post(reverse("cartas:cobrar", args=[c.pk]), POST)
     r = cliente_empleado.post(reverse("cartas:word", args=[c.pk]), POST)
-    assert "Carta de trabajo - Rafael Rey Lantigua Jorge.docx" in r["Content-Disposition"]
+    assert "Carta de trabajo - Pedro Luis Ramos Luna.docx" in r["Content-Disposition"]
     d = docx.Document(io.BytesIO(b"".join(r.streaming_content)))
     assert sello.leer(d.core_properties.keywords, "carta") == c.pk
-    assert any("Rafael Rey Lantigua Jorge" in p.text for p in d.paragraphs)
+    assert any("Pedro Luis Ramos Luna" in p.text for p in d.paragraphs)
 
 
 def test_solo_el_dueno(cliente_empleado, client):
@@ -145,14 +145,14 @@ def test_plantilla_word_del_dueno(client, cliente_empleado):
     cliente_empleado.post(reverse("cartas:cobrar", args=[c.pk]), {**POST, "plantilla": p.clave})
     r = cliente_empleado.post(reverse("cartas:word", args=[c.pk]), {**POST, "plantilla": p.clave})
     d = docx.Document(io.BytesIO(b"".join(r.streaming_content)))
-    assert d.paragraphs[0].text == "el señor Rafael Rey Lantigua Jorge gana cincuenta mil pesos dominicanos con 00/100"
+    assert d.paragraphs[0].text == "el señor Pedro Luis Ramos Luna gana cincuenta mil pesos dominicanos con 00/100"
 
 
 def test_lista_busca_por_persona_o_empresa(cliente_empleado):
     crear(cliente_empleado)
     crear(cliente_empleado, nombre="Ana Pérez", empresa="Farmacia Carol", genero="F")
     html = cliente_empleado.get(reverse("cartas:lista"), {"q": "carol"}).content.decode()
-    assert "Ana Pérez" in html and "Rafael" not in html
+    assert "Ana Pérez" in html and "Pedro" not in html
 
 
 def test_la_fecha_vacia_queda_fija_al_guardar(cliente_empleado):
@@ -177,14 +177,14 @@ def test_el_word_descargado_no_queda_regado_en_temporales(cliente_empleado, sett
     r = cliente_empleado.post(reverse("cartas:word", args=[c.pk]), POST)
     b"".join(r.streaming_content)
     assert set(Path(tempfile.gettempdir()).iterdir()) - antes == set()
-    assert (c.carpeta / "Carta de trabajo - Rafael Rey Lantigua Jorge.docx").exists()
+    assert (c.carpeta / "Carta de trabajo - Pedro Luis Ramos Luna.docx").exists()
 
 
 def test_la_empresa_recuerda_rnc_y_telefono(cliente_empleado):
     crear(cliente_empleado, rnc="131123456", telefono_empresa="8095551234")
     # otra carta de la misma empresa que no lleva esos campos no los borra
     crear(cliente_empleado, tipo="recomendacion")
-    r = cliente_empleado.get(reverse("cartas:empresa"), {"nombre": "G Soto Inventory"}).json()
+    r = cliente_empleado.get(reverse("cartas:empresa"), {"nombre": "Comercial Ejemplo"}).json()
     assert (r["rnc"], r["telefono_empresa"]) == ("1-31-12345-6", "809-555-1234")
 
 

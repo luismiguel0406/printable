@@ -79,6 +79,22 @@ try {
 Write-Host "Paso de Ctrl+P terminado"
 Get-ChildItem "$Datos\entrada" -Recurse | Format-Table FullName, Length | Out-String | Write-Host
 
+function ClavesCerradas {
+    foreach ($r in "$Datos\protegido", "$Datos\protegido\correo.clave") {
+        $sids = (Get-Acl $r).GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier]).IdentityReference.Value | Sort-Object -Unique
+        Write-Host "$r -> $($sids -join ', ')"
+        if ($sids | Where-Object { $_ -notin "S-1-5-18", "S-1-5-32-544" }) { return $false }
+    }
+    return $true
+}
+Paso "Solo el sistema y los administradores abren las claves"
+Set-Content "$Datos\correo_pendiente.txt" "clave-falsa" -NoNewline
+Esperar { Test-Path "$Datos\protegido\correo.clave" } 40 "que el vigilante guarde la clave"
+if (-not (ClavesCerradas)) { throw "Cualquier usuario puede abrir las claves" }
+# Como quedaba con los instaladores anteriores: la actualización tiene que repararlo.
+icacls "$Datos\protegido" /grant "*S-1-5-32-545:(OI)(CI)M" /T /Q | Out-Null
+if (ClavesCerradas) { throw "La prueba no reprodujo la carpeta abierta" }
+
 Paso "Actualizar (reinstalar) conserva los datos"
 & $Py "$App\app\instalador\prueba_humo.py" datos
 Get-ChildItem $Datos -Force | Format-Table Name, Length, LastWriteTime | Out-String | Write-Host
@@ -92,6 +108,11 @@ if ($Setup -notlike "*$($Estado.version).exe") { throw "La versión instalada no
 Get-ChildItem $Datos -Force | Format-Table Name, Length, LastWriteTime | Out-String | Write-Host
 & $Py "$App\app\instalador\prueba_humo.py" datos
 if ($LASTEXITCODE -ne 0) { throw "Se perdieron los datos al reinstalar" }
+
+if (-not (ClavesCerradas)) { throw "La actualización dejó las claves abiertas" }
+if ((Get-Content "$Datos\protegido\correo.clave" -Raw) -ne "clave-falsa") { throw "La actualización perdió la clave" }
+$u = (icacls "$Datos\db.sqlite3") -join " "
+if ($u -notmatch "Users:.*\(M\)") { throw "Los usuarios ya no pueden escribir en la base: $u" }
 
 Paso "Desinstalar conserva los datos"
 $p = Start-Process "$App\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru

@@ -55,7 +55,7 @@ def _carta(): return [Campo("ciudad", "Ciudad", defecto=CIUDAD, grupo="Carta"),
 
 
 def _empresa(): return [Campo("empresa", "Empresa", requerido=True, grupo="Empresa"),
-                        Campo("firmante", "Quién firma", requerido=True, ayuda="Ej.: Lic. Gabriel Soto", grupo="Empresa"),
+                        Campo("firmante", "Quién firma", requerido=True, ayuda="Ej.: Lic. Ana Pérez", grupo="Empresa"),
                         Campo("cargo_firmante", "Cargo de quien firma", ayuda="Opcional. Ej.: Gerente General", grupo="Empresa"),
                         Campo("dirigida", "Dirigida a", defecto="A quien pueda interesar", grupo="Empresa"),
                         Campo("logo_posicion", "Logo de la empresa", "logo", defecto="encima", grupo="Empresa")]

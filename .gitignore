@@ -9,3 +9,6 @@ spike_perfil.bin
 .clave_secreta
 .descargas/
 dist/
+escaneos/
+entrada/
+*.lock.tmp

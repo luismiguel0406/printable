@@ -20,26 +20,6 @@ MUTEX = "Global\\PrintableVigilante"
 log = logging.getLogger("printable.vigilante")
 
 
-class LimpiezaDiaria:
-    """Borra los archivos viejos de clientes una vez al día (al arrancar y luego cada 24 h)."""
-
-    CADA = 24 * 60 * 60
-
-    def __init__(self):
-        self.ultima: float | None = None
-
-    def quizas(self, ahora: float) -> None:
-        if self.ultima is not None and ahora - self.ultima < self.CADA:
-            return
-        self.ultima = ahora
-        from config import retencion
-
-        try:
-            retencion.limpiar()
-        except Exception:
-            log.exception("Error borrando archivos viejos")
-
-
 def preparar_entorno() -> None:
     os.environ.setdefault("PRINTABLE_DATOS", str(Path(os.environ.get("PROGRAMDATA", r"C:\ProgramData")) / "Printable"))
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
@@ -84,6 +64,9 @@ def main() -> int:
     from django.conf import settings
     from django.db import close_old_connections
 
+    from cuadre import secreto
+
+    secreto.asegurar()
     from auditoria.motor import Auditor, leer_windows
     from auditoria.programas import listar_procesos_windows
     from trabajos.vigilancia import Vigilante
@@ -95,10 +78,8 @@ def main() -> int:
     threading.Thread(target=hilo_ia, name="ia", daemon=True).start()
     auditor = Auditor(leer_windows, procesos=listar_procesos_windows)
     arrancado = False
-    limpieza = LimpiezaDiaria()
     while True:
         close_old_connections()
-        limpieza.quizas(time.time())
         try:
             from cuadre import correo, secreto
 

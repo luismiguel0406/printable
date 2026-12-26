@@ -197,12 +197,12 @@ def test_borra_paginas_escaneadas_viejas(settings, tmp_path):
     assert not ruta.exists() and e.estado == "descartado"
 
 
-def test_el_vigilante_limpia_una_vez_al_dia(monkeypatch):
-    import vigilante_servicio
+def test_limpia_una_vez_al_dia(monkeypatch):
+    from config import retencion
 
     llamadas = []
     monkeypatch.setattr("config.retencion.limpiar", lambda dias=None: llamadas.append(dias) or 0)
-    tarea = vigilante_servicio.LimpiezaDiaria()
+    tarea = retencion.LimpiezaDiaria()
     tarea.quizas(1000.0)
     tarea.quizas(1000.0 + 3600)
     tarea.quizas(1000.0 + 86400 + 1)

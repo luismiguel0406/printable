@@ -151,4 +151,5 @@ def test_permisos_tambien_en_la_carpeta_de_documentos(monkeypatch, tmp_path):
     configurar.permisos()
     documentos = tmp_path / "Public" / "Documents" / "Printable"
     assert documentos.is_dir()
-    assert configurar.comando_permisos(documentos) in hechos and configurar.comando_permisos(tmp_path / "datos") in hechos
+    assert configurar.comando_permisos(documentos) in hechos
+    assert configurar.comandos_permisos_datos(tmp_path / "datos")[0] in hechos
