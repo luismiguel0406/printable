@@ -1,19 +1,18 @@
-from decimal import Decimal, InvalidOperation
 import re
+from decimal import InvalidOperation
 from pathlib import Path
 from urllib.parse import urlencode
 
-from django.conf import settings
 from django.contrib import messages
-from django.http import FileResponse, HttpResponse, JsonResponse
+from django.http import FileResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.html import escape
 from django.views.decorators.http import require_POST
 
 from config.permisos import solo_dueno
 from curriculos import pdf, sello, word
+from documentos import vistas as V
 from trabajos import servicios
 from trabajos.conversion import ArchivoNoValido
 
@@ -168,24 +167,14 @@ def vista(request):
     tipo = _tipo(request.POST.get("tipo"))
     datos = T.limpiar(tipo, request.POST)
     if ruta := _ruta_plantilla(_plantilla(request.POST, tipo)):
-        try:
-            html = word.vista_png(ruta, T.contexto(tipo, datos), None)
-        except word.ErrorPlantilla as e:
-            html = f'<p style="font:16px sans-serif;padding:2rem;color:#b3261e">{escape(str(e))}</p>'
-        return HttpResponse(_con_marca(html, request), content_type="text/html; charset=utf-8")
-    logo = request.POST.get("logo_url", "")
-    if not re.match(r"^(blob:|/cartas/[0-9A-Z]{1,12}/logo/|/cartas/empresa-logo/\?)", logo):
-        logo = ""
-    return HttpResponse(_con_marca(R.html(T.bloques(tipo, datos, logo=logo or None)), request),
-                        content_type="text/html; charset=utf-8")
-
-
-def _con_marca(html: str, request) -> str:
-    """Sin cobrar, la vista previa lleva la marca de agua: una captura no le sirve al cliente."""
-    from documentos.marca import marcar
-
+        html = V.vista_word(ruta, T.contexto(tipo, datos), None)
+    else:
+        logo = request.POST.get("logo_url", "")
+        if not re.match(r"^(blob:|/cartas/[0-9A-Z]{1,12}/logo/|/cartas/empresa-logo/\?)", logo):
+            logo = ""
+        html = R.html(T.bloques(tipo, datos, logo=logo or None))
     c = almacen.obtener(request.POST.get("carta") or "")
-    return html if c is not None and C.estado(c).al_dia else marcar(html)
+    return V.vista_previa(html, cobrado=c is not None and C.estado(c).al_dia)
 
 
 def empresa(request):
@@ -200,21 +189,11 @@ def empresa(request):
 
 
 def logo(request, pk):
-    c = almacen.obtener_o_404(pk)
-    if not c.logo:
-        from django.http import Http404
-
-        raise Http404("Sin logo.")
-    return FileResponse(open(c.logo, "rb"), content_type="image/png")
+    return V.archivo(almacen.obtener_o_404(pk).logo, "Sin logo.", content_type="image/png")
 
 
 def logo_empresa(request):
-    ruta = almacen.logo_empresa(request.GET.get("nombre") or "")
-    if not ruta:
-        from django.http import Http404
-
-        raise Http404("Sin logo.")
-    return FileResponse(open(ruta, "rb"), content_type="image/png")
+    return V.archivo(almacen.logo_empresa(request.GET.get("nombre") or ""), "Sin logo.", content_type="image/png")
 
 
 # --- cobro, impresión y Word ----------------------------------------------------------------------------------------
@@ -229,13 +208,7 @@ def _preparar(request, pk, ya_guardado):
 
 
 def _falta_cobro(request, c: Carta):
-    e = C.estado(c)
-    if e.al_dia:
-        if e.ultimo.huella != C.huella(c):
-            CobroCarta.objects.filter(pk=e.ultimo.pk).update(huella=C.huella(c))
-        return None
-    messages.error(request, f"Cobra la carta antes de imprimir o descargar: RD$ {e.precio:,.2f}.")
-    return redirect("cartas:editar", c.pk)
+    return V.falta_cobro(request, C.estado(c), C.huella(c), "la carta", ("cartas:editar", c.pk))
 
 
 @require_POST
@@ -262,30 +235,15 @@ def _word(c: Carta, destino: Path) -> Path:
 
 
 def _pdf(c: Carta) -> Path:
-    destino = Path(settings.MEDIA_ROOT) / "trabajos" / f"{timezone.localdate():%Y/%m}" / f"carta-{c.pk}-{timezone.now():%H%M%S}.pdf"
-    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino = V.ruta_pdf_nuevo("carta", c)
     if _ruta_plantilla(c.plantilla):
-        try:
-            hecho = word.a_pdf(_word(c, destino.with_suffix(".docx")), destino.parent / f"{destino.stem}_pdf")
-        except word.ErrorPlantilla as e:
-            raise pdf.ErrorPDF(str(e)) from e
-        hecho.replace(destino)
+        V.pdf_desde_word(destino, lambda docx: _word(c, docx))
     else:
         pdf.html_a_pdf(R.html(T.bloques(c.tipo, c.datos, logo=c.logo), para_pdf=True), destino)
     sello.sellar(destino, c.pk, ESPACIO)
     id_cartas.registrar(destino, carta=c)
-    _copia_en_carpeta(c, destino, ".pdf")
+    V.copia_en_carpeta(c, destino, almacen.nombre_valido(c.titulo))
     return destino
-
-
-def _copia_en_carpeta(c: Carta, archivo: Path, extension: str) -> None:
-    import shutil
-
-    if c.carpeta:
-        try:
-            shutil.copyfile(archivo, c.carpeta / f"{almacen.nombre_valido(c.titulo)}{extension}")
-        except OSError:  # abierto en Word o en el visor de PDF: se queda la copia anterior
-            pass
 
 
 @require_POST
@@ -342,7 +300,7 @@ def decidir(request, pk):
         return redirect(url)
     precio = ConfigCartas.cargar().precio
     if precio <= 0:
-        messages.error(request, "Falta poner el precio de las cartas. Pídele al dueño que lo ponga en Cartas → Precio.")
+        messages.error(request, C.SIN_PRECIO)
         return redirect(url)
     cobro_ = CobroCarta.objects.create(documento=trabajo.nombre_original[:255], total=precio,
                                        usuario=request.user if request.user.is_authenticated else None)
@@ -353,23 +311,14 @@ def decidir(request, pk):
 
 
 def original(request, pk):
-    """El archivo de antes de Printable (la copia marcada que quedó en su carpeta)."""
-    doc = almacen.obtener_o_404(pk)
-    if not doc.original:
-        from django.http import Http404
-
-        raise Http404("Este documento no tiene archivo original.")
-    return FileResponse(open(doc.original, "rb"), as_attachment=True, filename=doc.original.name)
+    return V.original(almacen.obtener_o_404(pk))
 
 
 # --- solo el dueño --------------------------------------------------------------------------------------------------
 @solo_dueno
 @require_POST
 def anular(request, pk):
-    c = get_object_or_404(CobroCarta, pk=pk)
-    CobroCarta.objects.filter(pk=c.pk).update(anulada=True)
-    messages.info(request, f"Cobro de RD$ {c.total:,.2f} anulado.")
-    return redirect("cartas:editar", c.carta_codigo) if c.carta_codigo else redirect("trabajos:historial")
+    return V.anular_cobro(request, Carta, pk, "cartas:editar")
 
 
 @solo_dueno
@@ -377,9 +326,7 @@ def precio(request):
     cfg = ConfigCartas.cargar()
     if request.method == "POST":
         try:
-            valor = Decimal(request.POST.get("precio") or "0")
-            if not 0 <= valor <= 999999:
-                raise InvalidOperation
+            valor = V.leer_precio(request.POST.get("precio"))
         except InvalidOperation:
             messages.error(request, "Escribe un precio válido (un número de 0 en adelante).")
         else:
@@ -408,28 +355,12 @@ def _permitidas() -> set[str]:
 def plantillas(request):
     error = None
     if request.method == "POST":
-        tipo = request.POST.get("tipo")
-        nombre = " ".join((request.POST.get("nombre") or "").split())[:60]
-        archivo = request.FILES.get("archivo")
+        tipo, nombre, archivo = request.POST.get("tipo"), V.nombre_plantilla(request), request.FILES.get("archivo")
         if tipo not in T.TIPOS or not nombre or not archivo:
             error = "Elige el tipo de carta, ponle un nombre y elige el archivo de Word (.docx)."
-        elif not archivo.name.lower().endswith(".docx") or archivo.size > 15 * 1024 * 1024:
-            error = "La plantilla debe ser un Word .docx de menos de 15 MB."
-        else:
-            p = PlantillaCarta(tipo=tipo, nombre=nombre)
-            p.archivo.save(f"carta-{timezone.now():%Y%m%d%H%M%S}.docx", archivo, save=False)
-            try:
-                malas = word.validar(Path(p.archivo.path), _permitidas())
-            except word.ErrorPlantilla as e:
-                malas, error = None, str(e)
-            if malas:
-                error = "Estas marcas no existen: " + ", ".join(f"«{m}»" for m in malas) + ". Revisa cómo están escritas."
-            if error:
-                p.archivo.delete(save=False)
-            else:
-                p.save()
-                messages.success(request, f"Plantilla «{p.nombre}» agregada para {p.get_tipo_display().lower()}.")
-                return redirect("cartas:plantillas")
+        elif not (error := V.subir_plantilla(p := PlantillaCarta(tipo=tipo, nombre=nombre), archivo, "carta", _permitidas())):
+            messages.success(request, f"Plantilla «{p.nombre}» agregada para {p.get_tipo_display().lower()}.")
+            return redirect("cartas:plantillas")
     marcas = [(t.nombre, [(f"{{{{ {c.nombre} }}}}", c.etiqueta) for c in t.campos]) for t in T.TIPOS.values()]
     return render(request, "cartas/plantillas.html", {
         "plantillas": PlantillaCarta.objects.all(), "error": error, "tipos": T.TIPOS,
@@ -439,12 +370,4 @@ def plantillas(request):
 @solo_dueno
 @require_POST
 def plantilla_borrar(request, pk):
-    p = get_object_or_404(PlantillaCarta, pk=pk)
-    for c in almacen.todas():
-        if c.plantilla == p.clave:
-            c.plantilla = "fabrica"
-            c.save(tocar=False)
-    p.archivo.delete(save=False)
-    p.delete()
-    messages.info(request, f"Plantilla «{p.nombre}» borrada.")
-    return redirect("cartas:plantillas")
+    return V.borrar_plantilla(request, PlantillaCarta, pk, Carta, "cartas:plantillas")

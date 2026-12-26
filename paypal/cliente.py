@@ -1,11 +1,10 @@
 """Cliente mínimo de PayPal Transaction Search (Live). `http` se inyecta en las pruebas."""
 
 import base64
-import json
-import urllib.error
 import urllib.parse
-import urllib.request
 from datetime import datetime, timedelta
+
+from config.http import pedir_json
 
 API = "https://api-m.paypal.com"
 MAX_DIAS = 31
@@ -15,17 +14,7 @@ class ErrorPayPal(Exception):
     pass
 
 
-def http_real(metodo, url, headers, datos=None):
-    req = urllib.request.Request(url, data=datos.encode() if isinstance(datos, str) else datos, headers=headers, method=metodo)
-    try:
-        with urllib.request.urlopen(req, timeout=40) as r:
-            return r.status, json.loads(r.read() or b"{}")
-    except urllib.error.HTTPError as e:
-        try:
-            cuerpo = json.loads(e.read() or b"{}")
-        except ValueError:
-            cuerpo = {}
-        return e.code, cuerpo
+http_real = pedir_json
 
 
 def _llamar(http, metodo, url, headers, datos=None):

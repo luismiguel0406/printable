@@ -1,15 +1,18 @@
-"""Reglas del cobro del servicio: siempre se cobra «Hacer» la primera vez; si otro día cambian los datos, «Actualizar».
-Los cambios del mismo día del cobro están incluidos; reimprimir sin cambios no se vuelve a cobrar."""
+"""Cobro del currículum: «Hacer» la primera vez; si otro día cambian los datos, «Actualizar».
+La regla de cuándo se cobra es la misma de las cartas y está en documentos/cobro.py."""
 
 import hashlib
 import json
 from dataclasses import dataclass
 from decimal import Decimal
 
-from django.utils import timezone
+from documentos import cobro as regla
+from documentos.cobro import SinPrecio  # noqa: F401
 
 from .almacen import Curriculum
 from .models import CobroCurriculum, ConfigCurriculos
+
+SIN_PRECIO = "Falta poner el precio del servicio. Pídele al dueño que lo ponga en Currículums → Precios."
 
 
 def huella(cv: Curriculum) -> str:
@@ -29,36 +32,17 @@ class Estado:
 
 
 def estado(cv: Curriculum, ultimo=..., cfg=None) -> Estado:
-    if ultimo is ...:
-        ultimo = cv.cobros.filter(anulada=False).order_by("-fecha", "-pk").first() if cv.pk else None
+    ultimo = regla.vigente(cv) if ultimo is ... else ultimo
     cfg = cfg or ConfigCurriculos.cargar()
     tipo = "actualizar" if ultimo or cv.importado else "hacer"
-    precio = cfg.precio_actualizar if tipo == "actualizar" else cfg.precio_hacer
-    al_dia = bool(ultimo) and (timezone.localdate(ultimo.fecha) == timezone.localdate() or ultimo.huella == huella(cv))
-    return Estado(al_dia, tipo, precio, ultimo)
+    return Estado(regla.al_dia(cv, ultimo, huella), tipo, cfg.precio(tipo), ultimo)
 
 
 def estados(cvs: list[Curriculum]) -> dict[str, Estado]:
-    """El estado de muchos currículums con una sola consulta (para las listas)."""
-    cfg = ConfigCurriculos.cargar()
-    ultimos = {}
-    for c in CobroCurriculum.objects.filter(anulada=False, curriculum_codigo__in=[cv.pk for cv in cvs]).order_by("-fecha", "-pk"):
-        ultimos.setdefault(c.curriculum_codigo, c)
+    cfg, ultimos = ConfigCurriculos.cargar(), regla.vigentes(Curriculum, cvs)
     return {cv.pk: estado(cv, ultimos.get(cv.pk), cfg) for cv in cvs}
 
 
-class SinPrecio(Exception):
-    pass
-
-
 def cobrar(cv: Curriculum, usuario) -> CobroCurriculum | None:
-    """Registra el cobro que toque. Devuelve None si ya estaba al día."""
     e = estado(cv)
-    if e.al_dia:
-        if e.ultimo and e.ultimo.huella != huella(cv):  # cambios del mismo día: quedan cubiertos por ese cobro
-            CobroCurriculum.objects.filter(pk=e.ultimo.pk).update(huella=huella(cv))
-        return None
-    if e.precio <= 0:
-        raise SinPrecio("Falta poner el precio del servicio. Pídele al dueño que lo ponga en Currículums → Precios.")
-    return CobroCurriculum.objects.create(curriculum_codigo=cv.pk, documento=f"Currículum de {cv.cliente}"[:255], tipo=e.tipo, total=e.precio, huella=huella(cv),
-                                          usuario=usuario if getattr(usuario, "is_authenticated", False) else None)
+    return regla.cobrar(cv, e, huella, usuario, SIN_PRECIO, documento=f"Currículum de {cv.cliente}"[:255], tipo=e.tipo)

@@ -6,9 +6,10 @@ Solo lo usa el vigilante (SYSTEM), que es quien puede leer la clave guardada en 
 import base64
 import json
 import re
-import urllib.error
-import urllib.request
+from functools import partial
 from pathlib import Path
+
+from config.http import pedir_json
 
 API = "https://generativelanguage.googleapis.com/v1beta"
 MAX_AUDIO = 19 * 1024 * 1024  # el pedido completo no puede pasar de 20 MB
@@ -22,17 +23,7 @@ class ErrorIA(Exception):
         self.reintentable = reintentable
 
 
-def http_real(metodo, url, headers, datos=None):
-    req = urllib.request.Request(url, data=datos.encode() if isinstance(datos, str) else datos, headers=headers, method=metodo)
-    try:
-        with urllib.request.urlopen(req, timeout=120) as r:
-            return r.status, json.loads(r.read() or b"{}")
-    except urllib.error.HTTPError as e:
-        try:
-            cuerpo = json.loads(e.read() or b"{}")
-        except ValueError:
-            cuerpo = {}
-        return e.code, cuerpo
+http_real = partial(pedir_json, espera=120)
 
 
 def tipo_de_audio(nombre: str) -> str:

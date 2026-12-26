@@ -44,6 +44,9 @@ class ConfigCurriculos(models.Model):
                 cfg.save(update_fields=["autores_negocio"])
         return cfg
 
+    def precio(self, tipo: str):
+        return self.precio_actualizar if tipo == "actualizar" else self.precio_hacer
+
     def lista_autores(self) -> list[str]:
         return [a for a in (self.autores_negocio or "").split(",") if a]
 

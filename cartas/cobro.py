@@ -1,17 +1,17 @@
-"""Cobro de la carta: se cobra la primera vez; reimprimir sin cambios no se cobra; cambios del mismo día van
-incluidos; cambios otro día = otro cobro."""
+"""Cobro de la carta: un solo precio. La regla de cuándo se cobra está en documentos/cobro.py."""
 
 import hashlib
 import json
 from dataclasses import dataclass
 from decimal import Decimal
 
-from django.utils import timezone
+from documentos import cobro as regla
+from documentos.cobro import SinPrecio  # noqa: F401
 
 from .almacen import Carta
 from .models import CobroCarta, ConfigCartas
 
-
+SIN_PRECIO = "Falta poner el precio de las cartas. Pídele al dueño que lo ponga en Cartas → Precio."
 CAMPOS_NUEVOS = ("rnc", "telefono_empresa")  # vacíos no cuentan: las cartas cobradas antes de existir siguen pagadas
 
 
@@ -30,33 +30,14 @@ class Estado:
 
 
 def estado(c: Carta, ultimo=..., precio=None) -> Estado:
-    if ultimo is ...:
-        ultimo = c.cobros.filter(anulada=False).order_by("-fecha", "-pk").first() if c.pk else None
-    al_dia = bool(ultimo) and (timezone.localdate(ultimo.fecha) == timezone.localdate() or ultimo.huella == huella(c))
-    return Estado(al_dia, ConfigCartas.cargar().precio if precio is None else precio, ultimo)
+    ultimo = regla.vigente(c) if ultimo is ... else ultimo
+    return Estado(regla.al_dia(c, ultimo, huella), ConfigCartas.cargar().precio if precio is None else precio, ultimo)
 
 
 def estados(cartas: list[Carta]) -> dict[str, Estado]:
-    """El estado de muchas cartas con una sola consulta (para las listas)."""
-    precio = ConfigCartas.cargar().precio
-    ultimos = {}
-    for cobro_ in CobroCarta.objects.filter(anulada=False, carta_codigo__in=[c.pk for c in cartas]).order_by("-fecha", "-pk"):
-        ultimos.setdefault(cobro_.carta_codigo, cobro_)
+    precio, ultimos = ConfigCartas.cargar().precio, regla.vigentes(Carta, cartas)
     return {c.pk: estado(c, ultimos.get(c.pk), precio) for c in cartas}
 
 
-class SinPrecio(Exception):
-    pass
-
-
 def cobrar(c: Carta, usuario) -> CobroCarta | None:
-    e = estado(c)
-    if e.al_dia:
-        if e.ultimo.huella != huella(c):  # cambios del mismo día: quedan cubiertos por ese cobro
-            CobroCarta.objects.filter(pk=e.ultimo.pk).update(huella=huella(c))
-        return None
-    if e.precio <= 0:
-        raise SinPrecio("Falta poner el precio de las cartas. Pídele al dueño que lo ponga en Cartas → Precio.")
-    return CobroCarta.objects.create(carta_codigo=c.pk, tipo=c.tipo, documento=(c.persona or "Sin nombre")[:255],
-                                     total=e.precio, huella=huella(c),
-                                     usuario=usuario if getattr(usuario, "is_authenticated", False) else None)
+    return regla.cobrar(c, estado(c), huella, usuario, SIN_PRECIO, documento=(c.persona or "Sin nombre")[:255], tipo=c.tipo)

@@ -28,7 +28,7 @@ def valida(texto: str) -> bool:
     return leer(texto) is not None
 
 
-def leer_archivo(ruta: Path) -> str | None:
+def leer_archivo(ruta: Path, espacio: str = "cv") -> str | None:
     """Referencia guardada en un PDF (palabras clave o texto) o en un Word (palabras clave del archivo)."""
     ruta = Path(ruta)
     try:
@@ -36,9 +36,10 @@ def leer_archivo(ruta: Path) -> str | None:
             import zipfile
 
             with zipfile.ZipFile(ruta) as z:
-                return leer(z.read("docProps/core.xml").decode("utf-8", "replace"))
+                return leer(z.read("docProps/core.xml").decode("utf-8", "replace"), espacio)
         with fitz.open(ruta) as doc:
-            return leer((doc.metadata or {}).get("keywords", "")) or leer(" ".join(p.get_text() for p in doc))
+            return (leer((doc.metadata or {}).get("keywords", ""), espacio)
+                    or leer(" ".join(p.get_text() for p in doc), espacio))
     except Exception:
         return None
 

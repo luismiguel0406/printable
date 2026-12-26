@@ -5,6 +5,7 @@ from pathlib import Path
 
 from django.conf import settings
 from django.contrib import messages
+from config import catalogo
 from config.permisos import solo_dueno
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -126,7 +127,7 @@ def estimacion(request, pk):
         ctx["error"] = "Este trabajo ya se imprimió. Sube el archivo otra vez para reimprimir."
         return render(request, "trabajos/_estimacion.html", ctx)
     if not form.is_valid():
-        ctx["error"] = " ".join(e for errs in form.errors.values() for e in errs)
+        ctx["error"] = catalogo.errores(form)
         return render(request, "trabajos/_estimacion.html", ctx)
     d = form.cleaned_data
     impresora, perfil = d["impresora"], d["perfil"]

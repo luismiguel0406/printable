@@ -50,16 +50,17 @@ def huella_de(ruta: Path) -> str:
     return huella_texto(detector.texto(ruta))
 
 
-def huellas_de(ruta: Path, texto: str | None = None) -> tuple[str, str]:
-    texto = detector.texto(ruta) if texto is None else texto
+def huellas_del_texto(texto: str) -> tuple[str, str]:
     return huella_texto(texto), huella_palabras(texto)
 
 
+def huellas_para_guardar(texto: str) -> tuple[str, ...]:
+    """Ninguna si no hay texto (una imagen): una huella vacía haría pasar por pagada cualquier otra imagen."""
+    return huellas_del_texto(texto) if sello.PATRON.sub("", detector.plano(texto)).strip() else ()
+
+
 def registrar(ruta: Path, curriculum: Curriculum | None = None, cobro: CobroCurriculum | None = None) -> None:
-    texto = detector.texto_cv(ruta)
-    if not sello.PATRON.sub("", detector.plano(texto)).strip():
-        return  # sin texto: una huella vacía haría pasar por pagado cualquier otra imagen
-    for h in huellas_de(ruta, texto):
+    for h in huellas_para_guardar(detector.texto_cv(ruta)):
         HuellaDocumento.objects.create(huella=h, curriculum_codigo=curriculum.pk if curriculum else "", cobro=cobro)
 
 
