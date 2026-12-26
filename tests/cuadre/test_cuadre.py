@@ -74,6 +74,74 @@ def test_contenido_del_cuadre(cfg):
     assert "Cuadre del sábado 12 de diciembre" in asunto and "RD$ 150.00" in texto and "<table" in html
 
 
+DIA = date(2026, 12, 13)
+
+
+def test_dia_sin_movimientos_sale_como_no_trabajado(cfg):
+    _venta(DIA - timedelta(days=7), Decimal("100"))
+    _venta(DIA - timedelta(days=1), Decimal("80"))  # el día de al lado no cuenta
+    _venta(DIA + timedelta(days=1), Decimal("80"))
+    datos = correo.armar(DIA)
+    asunto, texto, html = correo.componer(datos)
+    assert asunto == "Cuadre del domingo 13 de diciembre: no trabajado"
+    for cuerpo in (texto, html):
+        assert "No trabajado" in cuerpo and "RD$" not in cuerpo and "%)" not in cuerpo  # ni ceros ni «-100%»
+        assert "alquiler" not in cuerpo
+
+
+def test_dia_no_trabajado_conserva_el_aviso_del_respaldo(cfg, monkeypatch):
+    monkeypatch.setattr("respaldo.tareas.alerta", lambda: "El respaldo lleva 4 días sin hacerse")
+    _, texto, html = correo.componer(correo.armar(DIA))
+    assert "No trabajado" in texto and "4 días sin hacerse" in texto and "4 días sin hacerse" in html
+
+
+def _anulada():
+    _venta(DIA, Decimal("50"))
+    from papeleria.models import Venta
+    Venta.objects.update(anulada=True)
+
+
+def _fuera():
+    from auditoria.models import ImpresionFuera
+    ImpresionFuera.objects.create(id_registro=1, fecha=local(DIA, 11), impresora="EPSON", documento="tarea.pdf")
+
+
+def _programa_fuera():
+    from auditoria.models import ProgramaFuera
+    ProgramaFuera.objects.create(fecha=local(DIA, 11), programa="Epson Scan 2")
+
+
+def _trabajo_sin_imprimir():
+    from trabajos.models import Trabajo
+    t = Trabajo.objects.create(nombre_original="tarea.pdf")
+    Trabajo.objects.filter(pk=t.pk).update(creado=local(DIA, 11))
+
+
+def _alquiler_cancelado():
+    from consolas.models import Alquiler, Consola
+    Alquiler.objects.create(consola=Consola.objects.create(nombre="PS5 X", precio_hora=100, precio_media_hora=60), minutos=30, total=60, estado="cancelado",
+                            inicio=local(DIA, 11), fin=local(DIA, 12))
+
+
+def _carta_anulada():
+    from cartas.models import CobroCarta
+    c = CobroCarta.objects.create(carta_codigo="ABC123", total=200, huella="x", anulada=True)
+    CobroCarta.objects.filter(pk=c.pk).update(fecha=local(DIA, 11))
+
+
+@pytest.mark.parametrize("movimiento", [_anulada, _fuera, _programa_fuera, _trabajo_sin_imprimir, _alquiler_cancelado, _carta_anulada])
+def test_un_dia_sin_cobros_pero_con_movimiento_si_se_trabajo(cfg, movimiento):
+    """Si alguien usó la PC y no cobró nada, el dueño tiene que ver el RD$ 0.00, no «no trabajado»."""
+    movimiento()
+    asunto, texto, html = correo.componer(correo.armar(DIA))
+    assert asunto.endswith("RD$ 0.00") and "No trabajado" not in texto + html
+
+
+def test_las_cartas_anuladas_tambien_se_avisan(cfg):
+    _carta_anulada()
+    assert "1 venta(s) anulada(s)" in correo.componer(correo.armar(DIA))[1]
+
+
 def test_envia_a_la_hora_una_sola_vez(cfg):
     hoy = date(2026, 12, 12)
     assert correo.tick(local(hoy, 20, 59), smtp=SmtpFalso) == []

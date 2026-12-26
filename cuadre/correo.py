@@ -6,7 +6,7 @@ from datetime import datetime, time, timedelta
 from decimal import Decimal
 from email.message import EmailMessage
 
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.template.loader import render_to_string
 from django.utils import timezone
 
@@ -52,8 +52,32 @@ def _por_categoria(dia) -> dict:
     return {nombre: (getattr(r, clave) if r else Decimal("0")) for clave, nombre in NOMBRES.items()}
 
 
+def hubo_movimiento(dia) -> bool:
+    """Si alguien usó Printable ese día, aunque no cobrara nada: lo anulado, lo cancelado, lo que llegó y no se imprimió
+    y lo hecho fuera del sistema cuentan, para que el dueño vea esos RD$ 0.00 y no un «no trabajado»."""
+    from auditoria.models import ImpresionFuera, ProgramaFuera
+    from cartas.models import CobroCarta
+    from consolas.models import Alquiler, LogroDado
+    from curriculos.models import CobroCurriculum
+    from monedas.models import VentaMoneda
+    from papeleria.models import Venta
+    from trabajos.models import Bloqueo, Trabajo, VentaCopia
+
+    ini, fin = _rango(dia)
+    fechas = {Trabajo: ("creado", "enviado_en", "curriculum_cuando"), Alquiler: ("inicio",)}
+    for modelo in (Trabajo, VentaCopia, Venta, Alquiler, VentaMoneda, CobroCurriculum, CobroCarta, ImpresionFuera, ProgramaFuera,
+                   Bloqueo, LogroDado):
+        en_el_dia = Q()
+        for campo in fechas.get(modelo, ("fecha",)):
+            en_el_dia |= Q(**{f"{campo}__gte": ini, f"{campo}__lt": fin})
+        if modelo.objects.filter(en_el_dia).exists():
+            return True
+    return False
+
+
 def armar(dia) -> dict:
     from auditoria.models import ImpresionFuera
+    from cartas.models import CobroCarta
     from consolas.models import Alquiler, LogroDado
     from curriculos.models import CobroCurriculum
     from monedas.models import VentaMoneda
@@ -69,7 +93,7 @@ def armar(dia) -> dict:
     consolas = alquileres.aggregate(m=Sum("minutos"), g=Sum("minutos_gratis"))
     recargas = VentaMoneda.objects.filter(anulada=False, fecha__gte=ini, fecha__lt=fin).aggregate(t=Sum("total"), c=Sum("costo"))
     return {
-        "respaldo": respaldo.alerta(),
+        "respaldo": respaldo.alerta(), "trabajado": hubo_movimiento(dia),
         "dia": dia, "fecha": fecha_larga(dia), "categorias": categorias, "total": total,
         "semana_pasada": semana, "cambio": round((total - semana) * 100 / semana) if semana else None,
         "horas_consola": horas(consolas["m"]), "horas_gratis": horas(consolas["g"]) if consolas["g"] else "",
@@ -82,11 +106,23 @@ def armar(dia) -> dict:
         "ventas_anuladas": Venta.objects.filter(anulada=True, fecha__gte=ini, fecha__lt=fin).count()
                            + VentaCopia.objects.filter(anulada=True, fecha__gte=ini, fecha__lt=fin).count()
                            + VentaMoneda.objects.filter(anulada=True, fecha__gte=ini, fecha__lt=fin).count()
-                           + CobroCurriculum.objects.filter(anulada=True, fecha__gte=ini, fecha__lt=fin).count(),
+                           + CobroCurriculum.objects.filter(anulada=True, fecha__gte=ini, fecha__lt=fin).count()
+                           + CobroCarta.objects.filter(anulada=True, fecha__gte=ini, fecha__lt=fin).count(),
     }
 
 
+def _no_trabajado(d: dict) -> tuple[str, str, str]:
+    alertas = _alertas(d)
+    lineas = [f"Cuadre del {d['fecha']}", "", "No trabajado", "Printable no registró ningún movimiento este día."]
+    if alertas:
+        lineas += ["", "Para revisar:", *[f"- {a}" for a in alertas]]
+    return (f"Cuadre del {d['fecha']}: no trabajado", "\n".join(lineas),
+            render_to_string("cuadre/correo.html", {**d, "alertas": alertas}))
+
+
 def componer(d: dict) -> tuple[str, str, str]:
+    if not d["trabajado"]:
+        return _no_trabajado(d)
     asunto = f"Cuadre del {d['fecha']}: {plata(d['total'])}"
     lineas = [f"Cuadre del {d['fecha']}", "", *[f"{n}: {plata(v)}" for n, v in d["categorias"].items()],
               f"TOTAL: {plata(d['total'])}", ""]
