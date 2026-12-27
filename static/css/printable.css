@@ -374,6 +374,11 @@
   .vida.media .vida-relleno { background-color:#ffd23f; box-shadow:0 0 8px #ffd23f; }
   .vida.baja .vida-relleno { background-color:#ff3b5c; box-shadow:0 0 10px #ff3b5c; animation:parpadeo .5s steps(2, start) infinite; }
   .consola.terminado .vida { visibility:hidden; }
+  .consola.terminado .form-pausar { display:none; }
+  .consola.en-pausa { border-color:var(--amarillo-boton); box-shadow:0 0 0 2px var(--amarillo-boton); }
+  .consola.en-pausa .contador { color:#ffe9b0; text-shadow:0 0 4px var(--amarillo-boton), 0 0 16px var(--amarillo-boton); animation:pausa 1.6s steps(1) infinite; }
+  .consola.en-pausa .etq-pausa { color:#ffe08a; }
+  @keyframes pausa { 60% { opacity:.35; } }
   .consola.terminado .contador { font-size:1.75rem; color:#ff4f7b; white-space:nowrap;
       text-shadow:3px 0 #00e5ff, -3px 0 #ff00c8, 0 0 18px #ff4f7b; animation:caer .7s cubic-bezier(.3,1.6,.5,1) both, glitch 2.4s steps(1) .7s infinite; }
   .consola.terminado.sin-caida .contador { animation:glitch 2.4s steps(1) infinite; }
@@ -384,6 +389,7 @@
                   font-family:"Press Start 2P", monospace; font-size:1.8rem; color:#fff; text-align:center; line-height:1.4; }
   .aviso-evento.listo { animation:aviso-listo 1.6s ease-out both; text-shadow:0 0 8px var(--cian), 0 0 26px var(--cian); background:rgba(5,6,12,.6); }
   .aviso-evento.listo.go { color:#b6ffcf; text-shadow:0 0 8px #39e66b, 0 0 26px #39e66b; }
+  .aviso-evento.listo.pausa { color:#ffe9b0; text-shadow:0 0 8px var(--amarillo-boton), 0 0 26px var(--amarillo-boton); }
   .aviso-evento.fin { opacity:1; font-size:2rem; color:#ff4f7b; background:rgba(5,6,12,.78);
                       text-shadow:3px 0 #00e5ff, -3px 0 #ff00c8, 0 0 20px #ff4f7b;
                       animation:caer .7s cubic-bezier(.3,1.6,.5,1) both, glitch 2.4s steps(1) .7s infinite;
@@ -419,7 +425,7 @@
   .cerrar-grande { position:absolute; top:.8rem; right:.8rem; z-index:10; font-size:1.1rem; padding:.3rem .7rem; }
   @media (prefers-reduced-motion: reduce) {
     .consola, .consola:hover { transform:none; }
-    .consola.golpe, .press-start, .vida .vida-relleno, .consola.terminado .contador, .aviso-evento, .aviso-evento .moneda-icono { animation:none !important; }
+    .consola.golpe, .consola.en-pausa .contador, .press-start, .vida .vida-relleno, .consola.terminado .contador, .aviso-evento, .aviso-evento .moneda-icono { animation:none !important; }
     .aviso-evento.listo, .aviso-evento.moneda, .aviso-evento.perder { opacity:1; }
   }
   .consola-miniatura { height:140px; border-radius:var(--radio-control); background:var(--imagen) center/cover no-repeat; margin-bottom:.5rem; }

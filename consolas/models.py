@@ -1,7 +1,9 @@
+from datetime import timedelta
 from decimal import Decimal
 
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 
 class Consola(models.Model):
@@ -95,12 +97,31 @@ class Alquiler(models.Model):
     controles = models.PositiveSmallIntegerField(default=1)
     jugadores = models.ManyToManyField(Cliente, blank=True, related_name="alquileres_jugados")  # además del cliente
     acreditado = models.PositiveIntegerField(default=0)  # minutos sumados a la tarjeta de CADA jugador con nombre
+    # Al reanudar, `fin` se corre lo que duró la pausa. En pausa sigue «activo»: la consola no se puede alquilar a otro.
+    pausado_desde = models.DateTimeField(null=True, blank=True)
+    pausado = models.DurationField("tiempo en pausa", default=timedelta(0))  # pausas ya terminadas
+    pausas = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
         ordering = ["-inicio"]
         constraints = [
             models.UniqueConstraint(fields=["consola"], condition=models.Q(estado="activo"), name="un_alquiler_activo_por_consola")
         ]
+
+    @property
+    def reloj(self):
+        """La hora para este alquiler: detenida mientras está en pausa."""
+        return self.pausado_desde or timezone.now()
+
+    @property
+    def inicio_de_juego(self):
+        """El inicio corrido lo que duraron las pausas: de aquí a `fin` solo hay tiempo de juego."""
+        return self.inicio + self.pausado
+
+    @property
+    def tiempo_pausado(self) -> timedelta:
+        """Todo lo que ha estado en pausa, contando la de ahora."""
+        return self.pausado + (timezone.now() - self.pausado_desde if self.pausado_desde else timedelta(0))
 
 
 class LogroMuro(models.Model):

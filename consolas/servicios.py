@@ -3,6 +3,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.db import IntegrityError, transaction
+from django.db.models import F
 from django.utils import timezone
 
 from . import fidelidad, logros
@@ -103,11 +104,38 @@ def iniciar(consola: Consola, minutos: int, usuario=None, cliente=None, premio: 
 
 def extender(alquiler: Alquiler, minutos: int) -> None:
     """Suma tiempo y cobro. Si ya venció, el tiempo nuevo cuenta desde ahora."""
-    ahora = timezone.now()
-    alquiler.fin = max(alquiler.fin, ahora) + timedelta(minutes=minutos)
+    alquiler.fin = max(alquiler.fin, alquiler.reloj) + timedelta(minutes=minutos)
     alquiler.minutos += minutos
     alquiler.total = _cobro(alquiler)
     alquiler.save(update_fields=["fin", "minutos", "total"])
+
+
+def en_pausa(alquiler: Alquiler) -> str:
+    """«25 min», o vacío si no hubo pausas (o duraron menos de un minuto)."""
+    from cuadre.correo import horas
+
+    minutos = int(alquiler.tiempo_pausado.total_seconds() // 60)
+    return horas(minutos) if minutos else ""
+
+
+def pausar(alquiler: Alquiler) -> bool:
+    """Detiene el tiempo. False si no se puede: ya estaba en pausa, terminó o se le acabó el tiempo."""
+    ahora = timezone.now()
+    hecho = Alquiler.objects.filter(pk=alquiler.pk, estado="activo", pausado_desde=None, fin__gt=ahora).update(
+        pausado_desde=ahora, pausas=F("pausas") + 1)
+    alquiler.refresh_from_db()
+    return bool(hecho)
+
+
+def reanudar(alquiler: Alquiler) -> bool:
+    """El tiempo sigue donde quedó. Con dos clics (o dos ventanas) la hora final se corre una sola vez."""
+    with transaction.atomic():
+        a = Alquiler.objects.select_for_update().get(pk=alquiler.pk)
+        duro = timezone.now() - a.pausado_desde if a.pausado_desde else timedelta(0)
+        hecho = a.pausado_desde and Alquiler.objects.filter(pk=a.pk, pausado_desde=a.pausado_desde).update(
+            pausado_desde=None, pausado=a.pausado + duro, fin=a.fin + duro)
+    alquiler.refresh_from_db()
+    return bool(hecho)
 
 
 MINIMO = 30
@@ -145,11 +173,13 @@ def cambiar_controles(alquiler: Alquiler, controles: int) -> None:
 
 def terminar(alquiler: Alquiler, estado: str = "terminado") -> int:
     """Termina o cancela. Devuelve cuántas tarjetas completó el cliente con este alquiler."""
+    if alquiler.pausado_desde:
+        reanudar(alquiler)
     ahora = timezone.now()
     campos = ["estado", "terminado_en"]
     if estado == "terminado" and ahora < alquiler.fin:
         # Se cobra solo lo jugado: eso es lo que pasa a «Hoy en caja».
-        alquiler.minutos = minutos_a_cobrar(ahora - alquiler.inicio, alquiler.minutos)
+        alquiler.minutos = minutos_a_cobrar(ahora - alquiler.inicio_de_juego, alquiler.minutos)
         alquiler.total = _cobro(alquiler)
         alquiler.fin = ahora
         campos += ["minutos", "total", "fin"]

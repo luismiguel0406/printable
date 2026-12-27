@@ -231,11 +231,11 @@ def _auditoria() -> dict:
 def _alquileres() -> list:
     """Últimos alquileres de consolas con sus jugadores y el tiempo legible."""
     from consolas.models import Alquiler
-    from consolas.servicios import jugadores_de
+    from consolas.servicios import en_pausa, jugadores_de
     from cuadre.correo import horas
 
     qs = Alquiler.objects.select_related("consola", "cliente", "usuario").prefetch_related("jugadores")[:200]
-    return [{"a": a, "tiempo": horas(a.minutos), "gratis": horas(a.minutos_gratis) if a.minutos_gratis else "",
+    return [{"a": a, "tiempo": horas(a.minutos), "gratis": horas(a.minutos_gratis) if a.minutos_gratis else "", "pausa": en_pausa(a),
              "jugadores": ", ".join(j.nombre for j in jugadores_de(a))} for a in qs]
 
 

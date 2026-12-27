@@ -1,18 +1,20 @@
 {% for t in tarjetas %}{% with c=t.consola a=t.alquiler %}
-<article data-extra-hora="{{ c.extra_control_hora }}" data-extra-media="{{ c.extra_control_media_hora }}" class="consola{% if a %} ocupada{% endif %}" data-consola="{{ c.pk }}"
+<article data-extra-hora="{{ c.extra_control_hora }}" data-extra-media="{{ c.extra_control_media_hora }}" class="consola{% if a %} ocupada{% endif %}{% if a.pausado_desde %} en-pausa{% endif %}" data-consola="{{ c.pk }}"
          style="--imagen:url('{% if c.imagen %}{{ c.imagen.url }}{% else %}/static/img/control.svg{% endif %}')">
   <div class="consola-imagen" aria-hidden="true"></div>
   <div class="aviso-evento" aria-hidden="true"></div>
   <div class="consola-contenido">
     <h3>{{ c.nombre }}</h3>
     {% if a %}
-      <div class="contador" data-fin="{{ a.fin|date:'c' }}" data-inicio="{{ a.inicio|date:'c' }}" data-alquiler="{{ a.pk }}" data-al-terminar="GAME OVER" role="timer" aria-live="off">--:--</div>
+      <div class="contador" data-fin="{{ a.fin|date:'c' }}" data-inicio="{{ a.inicio_de_juego|date:'c' }}"{% if a.pausado_desde %} data-pausa="{{ a.pausado_desde|date:'c' }}"{% endif %} data-alquiler="{{ a.pk }}" data-al-terminar="GAME OVER" role="timer" aria-live="off">--:--</div>
       <div class="vida" aria-hidden="true"><div class="vida-relleno"></div></div>
-      <p class="consola-detalle">Hasta las {{ a.fin|time:"g:i A" }} · {{ a.minutos }} min · RD$ {{ a.total|floatformat:2 }}{% if a.premio %} · <b class="etq-premio">Hora gratis</b>{% endif %} · <span class="chip-controles" title="Controles en uso">🎮×{{ a.controles }}</span></p>
+      <p class="consola-detalle">{% if a.pausado_desde %}<b class="etq-pausa">En pausa desde las {{ a.pausado_desde|time:"g:i A" }}</b>{% else %}Hasta las {{ a.fin|time:"g:i A" }}{% endif %} · {{ a.minutos }} min · RD$ {{ a.total|floatformat:2 }}{% if a.premio %} · <b class="etq-premio">Hora gratis</b>{% endif %} · <span class="chip-controles" title="Controles en uso">🎮×{{ a.controles }}</span></p>
       {% if a.cliente %}
       <p class="consola-cliente">{% if t.jugadores|length > 1 %}<b>{% for j in t.jugadores %}{{ j.nombre }}{% if not forloop.last %}, {% endif %}{% endfor %}</b> <small class="reparto">(se reparte)</small>{% else %}<b>{{ a.cliente.nombre }}</b>{% endif %}{% if a.cliente.plan == "black" %} <span class="corona" title="Plan Black">♛</span>{% endif %} {% include "consolas/_xp_mini.html" with c=a.cliente xp=t.xp %}</p>
       {% endif %}
       <div class="fila consola-botones">
+        {% if a.pausado_desde %}<form method="post" action="{% url 'consolas:reanudar' a.pk %}">{% csrf_token %}<button class="reanudar">▶ Reanudar</button></form>
+        {% else %}<form method="post" action="{% url 'consolas:pausar' a.pk %}" class="form-pausar">{% csrf_token %}<button class="secundario">❚❚ Pausar</button></form>{% endif %}
         <form method="post" action="{% url 'consolas:extender' a.pk %}">{% csrf_token %}<input type="hidden" name="minutos" value="30"><button class="secundario">+30 min</button></form>
         <form method="post" action="{% url 'consolas:extender' a.pk %}">{% csrf_token %}<input type="hidden" name="minutos" value="60"><button class="secundario">+1 h</button></form>
         {% if a.minutos > 30 %}<form method="post" action="{% url 'consolas:restar' a.pk %}">{% csrf_token %}<input type="hidden" name="minutos" value="30"><button class="secundario restar">−30 min</button></form>{% endif %}

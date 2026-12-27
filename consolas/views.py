@@ -174,15 +174,37 @@ def restar(request, pk):
 
 
 @require_POST
+def pausar(request, pk):
+    alquiler = get_object_or_404(Alquiler, pk=pk, estado="activo")
+    if servicios.pausar(alquiler):
+        messages.info(request, f"{alquiler.consola} en pausa: el tiempo no corre hasta que la reanudes.")
+        return redirect(f"{reverse('consolas:lista')}?evento=pausa&alquiler={alquiler.pk}")
+    messages.error(request, f"{alquiler.consola} ya estaba en pausa." if alquiler.pausado_desde
+                   else f"{alquiler.consola}: ya se acabó el tiempo. Suma tiempo o usa Terminar.")
+    return redirect("consolas:lista")
+
+
+@require_POST
+def reanudar(request, pk):
+    alquiler = get_object_or_404(Alquiler, pk=pk, estado="activo")
+    if servicios.reanudar(alquiler):
+        messages.info(request, f"{alquiler.consola} sigue: termina a las {timezone.localtime(alquiler.fin):%I:%M %p}.".replace(" 0", " "))
+        return redirect(f"{reverse('consolas:lista')}?evento=reanudar&alquiler={alquiler.pk}")
+    messages.error(request, f"{alquiler.consola} no estaba en pausa.")
+    return redirect("consolas:lista")
+
+
+@require_POST
 def terminar(request, pk):
     alquiler = get_object_or_404(Alquiler, pk=pk, estado="activo")
-    antes_de_tiempo = timezone.now() < alquiler.fin
+    antes_de_tiempo = alquiler.reloj < alquiler.fin
     completadas = servicios.terminar(alquiler)
     _celebrar(request, alquiler)
     if alquiler.minutos == 0:
         messages.info(request, f"{alquiler.consola} quedó libre. Terminó en los primeros 2 minutos: no se cobra.")
     else:
-        messages.info(request, f"{alquiler.consola} quedó libre. Se cobran {alquiler.minutos} min: RD$ {alquiler.total:,.2f}")
+        pausa = f" (estuvo {servicios.en_pausa(alquiler)} en pausa, que no se cobra)" if servicios.en_pausa(alquiler) else ""
+        messages.info(request, f"{alquiler.consola} quedó libre. Se cobran {alquiler.minutos} min: RD$ {alquiler.total:,.2f}{pausa}")
     _mensaje_tarjeta(request, alquiler)
     if completadas:
         extra = f"&consola={alquiler.consola_id}" + ("&fin=1" if antes_de_tiempo else "")

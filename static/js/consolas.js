@@ -70,6 +70,22 @@
     nota(ctx, 110, t + 0.36, 0.18, "triangle", 0.22);
   }
 
+  function sonidoPausa() {
+    const ctx = listo(); if (!ctx) return;
+    const t = ctx.currentTime + 0.03;
+    // Dos notas suaves que bajan (original).
+    nota(ctx, 659, t, 0.12, "triangle", 0.18);
+    nota(ctx, 440, t + 0.14, 0.28, "triangle", 0.18);
+  }
+
+  function sonidoReanudar() {
+    const ctx = listo(); if (!ctx) return;
+    const t = ctx.currentTime + 0.03;
+    nota(ctx, 440, t, 0.1, "triangle", 0.18);
+    nota(ctx, 659, t + 0.12, 0.1, "triangle", 0.18);
+    nota(ctx, 880, t + 0.24, 0.25, "triangle", 0.18);
+  }
+
   function sonidoPremio() {
     const ctx = listo(); if (!ctx) return;
     let t = ctx.currentTime + 0.05;
@@ -185,11 +201,13 @@
 
   function tic() {
     document.querySelectorAll(".contador[data-fin]").forEach(el => {
-      const restante = new Date(el.dataset.fin) - Date.now();
+      const pausa = el.dataset.pausa;  // en pausa el reloj se queda en esa hora
+      const restante = new Date(el.dataset.fin) - (pausa ? new Date(pausa) : Date.now());
       const id = el.dataset.alquiler;
       el.textContent = texto(restante);
       const tarjeta = el.closest(".consola");
       vida(tarjeta, el, restante);
+      if (pausa) return;
       tarjeta.classList.toggle("ultimos-minutos", restante > 0 && restante <= 5 * 60 * 1000);
       const segundos = Math.ceil(restante / 1000);
       if (segundos > 0 && segundos <= 10 && ultimoPitido[id] !== segundos) {
@@ -254,6 +272,12 @@
       mostrarAviso(tarjeta, "listo", "READY?", 1000);
       sonidoInicio();
       setTimeout(() => mostrarAviso(tarjeta, "listo go", "GO!", 900), 1050);
+    } else if (tipo === "pausa") {
+      mostrarAviso(tarjeta, "listo pausa", "PAUSA", 1200);
+      sonidoPausa();
+    } else if (tipo === "reanudar") {
+      mostrarAviso(tarjeta, "listo go", "GO!", 900);
+      sonidoReanudar();
     } else if (tipo === "restar") {
       const minutos = parseInt(params.get("minutos"), 10) || 0;
       mostrarAviso(tarjeta, "perder", `<span><span class="moneda-icono moneda-perdida"></span>−${minutos} MIN</span>`, 1300);
