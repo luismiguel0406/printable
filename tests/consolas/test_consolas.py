@@ -93,7 +93,7 @@ def test_pantalla_muestra_libre_y_ocupada(client, ps):
     iniciar(client, ps, 60)
     html = client.get(reverse("consolas:lista")).content.decode()
     assert "PlayStation 1" in html and "Xbox" in html
-    assert 'data-fin="' in html and "1 h · RD$ 120.00" in html and "30 min · RD$ 70.00" in html
+    assert 'data-fin="' in html and "<b>1 h</b><small>RD$ 120.00" in html and "<b>30 min</b><small>RD$ 70.00" in html
     assert otra
 
 

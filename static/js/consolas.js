@@ -141,7 +141,7 @@
     form.querySelectorAll("button[data-precio]").forEach(b => {
       const m = parseInt(b.value, 10);
       const extra = extras * (Math.floor(m / 60) * hora + (m % 60 ? media : 0));
-      b.textContent = `${b.dataset.texto} · ${plata(parseFloat(b.dataset.precio) + extra)}`;
+      b.querySelector("small").textContent = plata(parseFloat(b.dataset.precio) + extra);
     });
     const nota = form.querySelector(".nota-extra");
     if (nota) { nota.hidden = !extras; nota.textContent = extras ? `+${extras} control${extras > 1 ? "es" : ""} extra` : ""; }
