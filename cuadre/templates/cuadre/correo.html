@@ -11,7 +11,7 @@
     <tr><td style="padding:12px 0;font-weight:700;font-size:17px">Total</td><td style="padding:12px 0;text-align:right;font-weight:700;font-size:17px">{{ total_txt }}</td></tr>
   </table>
   {% if cambio is not None %}<p style="margin:8px 0;color:{% if cambio >= 0 %}#127a4a{% else %}#b3261e{% endif %}">{% if cambio >= 0 %}▲{% else %}▼{% endif %} {{ cambio }}% frente al mismo día de la semana pasada ({{ semana_txt }})</p>{% endif %}
-  <p style="margin:8px 0;color:#3d4757">Consolas: {{ alquileres }} alquiler{{ alquileres|pluralize:"es" }}, {{ horas_consola }}{% if horas_gratis %} ({{ horas_gratis }} gratis){% endif %}</p>
+  <p style="margin:8px 0;color:#3d4757">Consolas: {{ alquileres }} alquiler{{ alquileres|pluralize:"es" }}, {{ horas_consola }}{% if horas_gratis %} ({{ horas_gratis }} gratis){% endif %}{% if linea_pausas %}, {{ linea_pausas }}{% endif %}</p>
   {% if linea_cv %}<p style="margin:8px 0;color:#3d4757">{{ linea_cv }}</p>{% endif %}
   {% if ganancia_monedas_txt %}<p style="margin:8px 0;color:#3d4757">Ganancia en monedas: {{ ganancia_monedas_txt }}</p>{% endif %}
   {% endif %}

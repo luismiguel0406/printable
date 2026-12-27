@@ -75,6 +75,14 @@ def hubo_movimiento(dia) -> bool:
     return False
 
 
+def _pausas(alquileres) -> str:
+    """«3 pausas (45 min)»: mucho tiempo en pausa puede ser juego sin cobrar."""
+    lista = list(alquileres)
+    n = sum(a.pausas for a in lista)
+    tiempo = sum((a.tiempo_pausado for a in lista), timedelta(0))
+    return f"{n} pausa{'s' if n != 1 else ''} ({horas(tiempo.total_seconds() // 60)})" if n else ""
+
+
 def armar(dia) -> dict:
     from auditoria.models import ImpresionFuera
     from cartas.models import CobroCarta
@@ -97,7 +105,7 @@ def armar(dia) -> dict:
         "dia": dia, "fecha": fecha_larga(dia), "categorias": categorias, "total": total,
         "semana_pasada": semana, "cambio": round((total - semana) * 100 / semana) if semana else None,
         "horas_consola": horas(consolas["m"]), "horas_gratis": horas(consolas["g"]) if consolas["g"] else "",
-        "alquileres": alquileres.count(),
+        "alquileres": alquileres.count(), "linea_pausas": _pausas(alquileres.filter(pausas__gt=0)),
         "cv_cobrados": CobroCurriculum.objects.filter(anulada=False, fecha__gte=ini, fecha__lt=fin).count(),
         "cv_traidos": Trabajo.objects.filter(curriculum_estado="trajo", curriculum_cuando__gte=ini, curriculum_cuando__lt=fin).count(),
         "ganancia_monedas": (recargas["t"] or Decimal("0")) - (recargas["c"] or Decimal("0")) if recargas["t"] else None,
@@ -129,7 +137,8 @@ def componer(d: dict) -> tuple[str, str, str]:
     if d["cambio"] is not None:
         lineas.append(f"Mismo día la semana pasada: {plata(d['semana_pasada'])} ({d['cambio']:+d}%)")
     lineas.append(f"Consolas: {d['alquileres']} alquiler(es), {d['horas_consola']}"
-                  + (f" ({d['horas_gratis']} gratis)" if d["horas_gratis"] else ""))
+                  + (f" ({d['horas_gratis']} gratis)" if d["horas_gratis"] else "")
+                  + (f", {d['linea_pausas']}" if d.get("linea_pausas") else ""))
     if d.get("ganancia_monedas") is not None:
         lineas.append(f"Ganancia en monedas: {plata(d['ganancia_monedas'])}")
     if linea_cv := _linea_cv(d):

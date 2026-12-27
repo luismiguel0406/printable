@@ -32,11 +32,11 @@
   <tr{% if f.a.estado == "cancelado" %} style="opacity:.5"{% endif %}>
     <td>{{ f.a.inicio|date:"d/m/Y H:i" }}</td>
     <td>{{ f.a.consola.nombre }}</td>
-    <td>{{ f.tiempo }}{% if f.gratis %} <small>({{ f.gratis }} gratis)</small>{% endif %}</td>
+    <td>{{ f.tiempo }}{% if f.gratis %} <small>({{ f.gratis }} gratis)</small>{% endif %}{% if f.pausa %} <small>(+{{ f.pausa }} en pausa)</small>{% endif %}</td>
     <td>🎮×{{ f.a.controles }}</td>
     <td>{{ f.jugadores|default:"—" }}</td>
     <td class="numero">RD$ {{ f.a.total|floatformat:2 }}</td>
-    <td>{{ f.a.get_estado_display }}</td>
+    <td>{% if f.a.pausado_desde %}En pausa{% else %}{{ f.a.get_estado_display }}{% endif %}</td>
   </tr>
   {% empty %}<tr><td colspan="7">Todavía no hay alquileres.</td></tr>
   {% endfor %}

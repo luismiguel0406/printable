@@ -1,24 +1,31 @@
 {% for t in tarjetas %}{% with c=t.consola a=t.alquiler %}
-<article data-extra-hora="{{ c.extra_control_hora }}" data-extra-media="{{ c.extra_control_media_hora }}" class="consola{% if a %} ocupada{% endif %}" data-consola="{{ c.pk }}"
+<article data-extra-hora="{{ c.extra_control_hora }}" data-extra-media="{{ c.extra_control_media_hora }}" class="consola{% if a %} ocupada{% endif %}{% if a.pausado_desde %} en-pausa{% endif %}" data-consola="{{ c.pk }}"
          style="--imagen:url('{% if c.imagen %}{{ c.imagen.url }}{% else %}/static/img/control.svg{% endif %}')">
   <div class="consola-imagen" aria-hidden="true"></div>
   <div class="aviso-evento" aria-hidden="true"></div>
   <div class="consola-contenido">
     <h3>{{ c.nombre }}</h3>
     {% if a %}
-      <div class="contador" data-fin="{{ a.fin|date:'c' }}" data-inicio="{{ a.inicio|date:'c' }}" data-alquiler="{{ a.pk }}" data-al-terminar="GAME OVER" role="timer" aria-live="off">--:--</div>
+      <div class="contador" data-fin="{{ a.fin|date:'c' }}" data-inicio="{{ a.inicio_de_juego|date:'c' }}"{% if a.pausado_desde %} data-pausa="{{ a.pausado_desde|date:'c' }}"{% endif %} data-alquiler="{{ a.pk }}" data-al-terminar="GAME OVER" role="timer" aria-live="off">--:--</div>
       <div class="vida" aria-hidden="true"><div class="vida-relleno"></div></div>
-      <p class="consola-detalle">Hasta las {{ a.fin|time:"g:i A" }} · {{ a.minutos }} min · RD$ {{ a.total|floatformat:2 }}{% if a.premio %} · <b class="etq-premio">Hora gratis</b>{% endif %} · <span class="chip-controles" title="Controles en uso">🎮×{{ a.controles }}</span></p>
+      <p class="consola-detalle">{% if a.pausado_desde %}<b class="etq-pausa">En pausa desde las {{ a.pausado_desde|time:"g:i A" }}</b>{% else %}Hasta las {{ a.fin|time:"g:i A" }} · {{ a.minutos }} min{% endif %} · RD$ {{ a.total|floatformat:2 }}{% if a.premio %} · <b class="etq-premio">Hora gratis</b>{% endif %}</p>
       {% if a.cliente %}
       <p class="consola-cliente">{% if t.jugadores|length > 1 %}<b>{% for j in t.jugadores %}{{ j.nombre }}{% if not forloop.last %}, {% endif %}{% endfor %}</b> <small class="reparto">(se reparte)</small>{% else %}<b>{{ a.cliente.nombre }}</b>{% endif %}{% if a.cliente.plan == "black" %} <span class="corona" title="Plan Black">♛</span>{% endif %} {% include "consolas/_xp_mini.html" with c=a.cliente xp=t.xp %}</p>
       {% endif %}
-      <div class="fila consola-botones">
-        <form method="post" action="{% url 'consolas:extender' a.pk %}">{% csrf_token %}<input type="hidden" name="minutos" value="30"><button class="secundario">+30 min</button></form>
-        <form method="post" action="{% url 'consolas:extender' a.pk %}">{% csrf_token %}<input type="hidden" name="minutos" value="60"><button class="secundario">+1 h</button></form>
-        {% if a.minutos > 30 %}<form method="post" action="{% url 'consolas:restar' a.pk %}">{% csrf_token %}<input type="hidden" name="minutos" value="30"><button class="secundario restar">−30 min</button></form>{% endif %}
-        <form method="post" action="{% url 'consolas:terminar' a.pk %}">{% csrf_token %}<button>Terminar</button></form>
+      <div class="consola-botones">
+      <div class="botones-juego">
+        {% if a.pausado_desde %}<form method="post" action="{% url 'consolas:reanudar' a.pk %}">{% csrf_token %}<button>▶ Reanudar</button></form>
+        {% else %}<form method="post" action="{% url 'consolas:pausar' a.pk %}" class="form-pausar">{% csrf_token %}<button class="suave"><span aria-hidden="true">❚❚</span> Pausar</button></form>{% endif %}
+        <form method="post" action="{% url 'consolas:terminar' a.pk %}">{% csrf_token %}<button{% if a.pausado_desde %} class="suave"{% endif %}>Terminar</button></form>
+      </div>
+      <div class="botones-tiempo" role="group" aria-label="Cambiar el tiempo">
+        {% if a.minutos > 30 %}<form method="post" action="{% url 'consolas:restar' a.pk %}">{% csrf_token %}<input type="hidden" name="minutos" value="30"><button class="restar">−30 min</button></form>{% endif %}
+        <form method="post" action="{% url 'consolas:extender' a.pk %}">{% csrf_token %}<input type="hidden" name="minutos" value="30"><button>+30 min</button></form>
+        <form method="post" action="{% url 'consolas:extender' a.pk %}">{% csrf_token %}<input type="hidden" name="minutos" value="60"><button>+1 h</button></form>
+      </div>
+      <div class="botones-mas">
         <details class="asignar-cliente cambiar-controles">
-          <summary class="boton-cliente">🎮 Controles</summary>
+          <summary class="boton-cliente" title="Cambiar los controles en uso"><span class="chip-controles">🎮×{{ a.controles }}</span> Controles</summary>
           <form method="post" action="{% url 'consolas:controles' a.pk %}" class="fila">{% csrf_token %}
             {% include "consolas/_selector_controles.html" with valor=a.controles %}
             <button class="secundario">Guardar</button>
@@ -52,26 +59,27 @@
           </form>
         </details>
         {% endif %}
-        {% if user.is_superuser %}<form method="post" action="{% url 'consolas:cancelar' a.pk %}" onsubmit="return confirm('¿Cancelar este alquiler? No contará en la caja.')">{% csrf_token %}<button class="peligro">Cancelar</button></form>{% endif %}
+        {% if user.is_superuser %}<form method="post" class="form-cancelar" action="{% url 'consolas:cancelar' a.pk %}" onsubmit="return confirm('¿Cancelar este alquiler? No contará en la caja.')">{% csrf_token %}<button class="cancelar">Cancelar</button></form>{% endif %}
+      </div>
       </div>
     {% else %}
       <span class="press-start" aria-hidden="true">PRESS START</span>
       <form method="post" action="{% url 'consolas:iniciar' c.pk %}" class="form-iniciar">{% csrf_token %}
         <div class="fila fila-controles">
           {% include "consolas/_selector_controles.html" with valor=1 %}
-          <small class="nota-extra" hidden></small>
-        </div>
-        <details class="cliente-plegable">
+          <details class="cliente-plegable">
           <summary class="boton-cliente">+ Cliente</summary>
           {% include "consolas/_campo_cliente.html" with texto="Nombre del jugador 1 (o el que paga)" %}
           <div class="mas-jugadores" hidden>
             <small>Otros jugadores que aportaron (opcional): el tiempo se reparte entre los que tengan nombre.</small>
             {% for i in "234" %}<input name="jugadores" class="campo-cliente jugador-extra" list="lista-clientes" placeholder="Jugador {{ i }}" aria-label="Jugador {{ i }}" hidden>{% endfor %}
           </div>
-        </details>
-        <div class="fila consola-botones">
+          </details>
+          <small class="nota-extra" hidden></small>
+        </div>
+        <div class="consola-botones botones-precio">
           {% for minutos, texto, precio in t.opciones %}
-          <button name="minutos" value="{{ minutos }}" data-texto="{{ texto }}" data-precio="{{ precio|stringformat:'s' }}">{{ texto }} · RD$ {{ precio|floatformat:2 }}</button>
+          <button name="minutos" value="{{ minutos }}" data-texto="{{ texto }}" data-precio="{{ precio|stringformat:'s' }}"><b>{{ texto }}</b><small>RD$ {{ precio|floatformat:2 }}</small></button>
           {% endfor %}
         </div>
       </form>
